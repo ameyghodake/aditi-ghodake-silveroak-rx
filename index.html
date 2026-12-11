@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silver Oak Dental Clinic – Prescriptions</title>
+<style>
+:root{
+  --ink:#1f2d2b;--mut:#7a8785;--bg:#f4f1ea;--card:#fffdf9;--line:#e7e2d6;
+  --g1:#2f6f64;--g2:#1f4f47;--gold:#b98a3e;--wa:#25d366;--wa-d:#128c4a;--red:#b4432f;--soft:#e8f1ee;
+  --sh:0 1px 2px rgba(31,45,43,.05),0 8px 24px rgba(31,45,43,.07);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+  background:radial-gradient(1200px 520px at 85% -10%,#dcebe5 0,transparent 60%),radial-gradient(900px 500px at -10% 110%,#f1e6cf 0,transparent 60%),var(--bg);
+  background-attachment:fixed}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,211,102,.5)}70%{box-shadow:0 0 0 14px rgba(37,211,102,0)}100%{box-shadow:0 0 0 0 rgba(37,211,102,0)}}
+@keyframes flash{0%{background:#fff3c4;transform:translateX(6px)}100%{background:transparent;transform:none}}
+@keyframes shine{from{background-position:-200% 0}to{background-position:200% 0}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes ripple{to{transform:scale(3.2);opacity:0}}
+
+header{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:16px 28px;animation:fadeDown .6s var(--ease) both}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--g1),var(--g2));display:grid;place-items:center;color:#fff;font-size:22px;box-shadow:var(--sh)}
+.logo span{display:block;animation:float 4s ease-in-out infinite}
+.brand h1{margin:0;font-size:19px;color:var(--g2);letter-spacing:.2px}
+.brand small{display:block;color:var(--mut);font-size:12px;margin-top:-2px}
+nav{margin-left:auto;display:flex;gap:2px;background:#ebe6d9;padding:4px;border-radius:999px;position:relative}
+nav .ind{position:absolute;top:4px;bottom:4px;left:4px;width:0;background:#fff;border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.12);transition:left .35s var(--ease),width .35s var(--ease)}
+nav button{position:relative;z-index:1;border:0;background:transparent;padding:8px 18px;border-radius:999px;font:inherit;color:#5d6b68;cursor:pointer;transition:color .2s}
+nav button:hover{color:var(--g2)}
+nav button.on{color:var(--g2);font-weight:600}
+main{padding:6px 28px 50px;max-width:1280px;margin:auto}
+section.sect{animation:fadeUp .45s var(--ease) both}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:1fr}header{padding:14px}nav{margin-left:0;width:100%;overflow:auto}main{padding:6px 14px 50px}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:var(--sh);
+  animation:fadeUp .55s var(--ease) both;transition:box-shadow .25s,transform .25s}
+.card:hover{box-shadow:0 2px 4px rgba(31,45,43,.06),0 14px 34px rgba(31,45,43,.11)}
+.sect .card:nth-child(1){animation-delay:.05s}.sect .card:nth-child(2){animation-delay:.12s}
+.sect .card:nth-child(3){animation-delay:.19s}.sect .card:nth-child(4){animation-delay:.26s}
+.card h3{margin:0 0 12px;font-size:16px;color:var(--g2);display:flex;align-items:center;gap:9px}
+.card h3 i{font-style:normal;width:28px;height:28px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-size:14px;transition:transform .3s var(--ease)}
+.card:hover h3 i{transform:rotate(-8deg) scale(1.12)}
+label{display:block;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink);transition:border-color .2s,box-shadow .2s,transform .2s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--g1);box-shadow:0 0 0 4px rgba(47,111,100,.14);transform:translateY(-1px)}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+
+.btn{position:relative;overflow:hidden;border:0;padding:11px 18px;border-radius:12px;cursor:pointer;font:inherit;font-weight:600;
+  background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 4px 12px rgba(31,79,71,.25);transition:transform .2s var(--ease),box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,79,71,.28)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.sec{background:#fff;color:var(--g2);border:1px solid var(--line);box-shadow:none}
+.btn.sec:hover{background:var(--soft);box-shadow:0 4px 12px rgba(31,79,71,.1)}
+.btn.wa{background:linear-gradient(135deg,var(--wa),var(--wa-d));box-shadow:0 4px 14px rgba(18,140,74,.35);padding:12px 22px;animation:pulse 2.6s infinite}
+.btn.wa::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);background-size:200% 100%;animation:shine 3.2s linear infinite}
+.btn.x{background:#fbe9e5;color:var(--red);box-shadow:none;padding:9px 12px}
+.btn.x:hover{background:var(--red);color:#fff}
+.btn .rip{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}
+.btn.sec .rip{background:rgba(47,111,100,.25)}
+
+.med{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fff;transition:opacity .25s,transform .25s,max-height .3s,margin .3s,padding .3s}
+.med.in{animation:slideIn .4s var(--ease)}
+.med.out{opacity:0;transform:translateX(30px) scale(.96)}
+.med .row{grid-template-columns:2.2fr 1fr 1fr 2fr auto;align-items:end}
+@media(max-width:700px){.med .row{grid-template-columns:1fr 1fr}}
+.chips{margin-top:8px}
+.chips button{margin:3px 3px 0 0;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:12.5px;color:#41524f;transition:all .2s var(--ease)}
+.chips button:hover{background:var(--soft);border-color:var(--g1);color:var(--g2);transform:translateY(-2px) scale(1.03)}
+.chips button:active{transform:scale(.94)}
+.warn{background:#fff6e0;border:1px solid #f0d58a;color:#7a5600;padding:10px 12px;border-radius:12px;margin:10px 0;font-size:13.5px;animation:pop .4s var(--ease)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.note{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(40px) scale(.95);background:var(--g2);color:#fff;padding:12px 20px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;transition:all .4s var(--ease);z-index:20;max-width:90vw;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+tbody tr,table tr{transition:background .2s}
+table tr:hover td{background:#faf7ef}
+tr.fi{animation:fadeUp .4s var(--ease) both}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--g2)}
+.pill.ok{background:#dff5e6;color:var(--wa-d)}
+.hide{display:none!important}
+.folder{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--soft);padding:10px 12px;border-radius:12px;margin-top:10px}
+
+/* success overlay */
+.done{position:fixed;inset:0;display:grid;place-items:center;background:rgba(244,241,234,.75);backdrop-filter:blur(6px);z-index:30;opacity:0;pointer-events:none;transition:opacity .3s}
+.done.on{opacity:1}
+.done .dc{background:#fff;border-radius:24px;padding:30px 44px;text-align:center;box-shadow:0 20px 60px rgba(31,45,43,.25);transform:scale(.8)}
+.done.on .dc{animation:pop .5s var(--ease) forwards}
+.done svg{width:84px;height:84px;fill:none;stroke:var(--wa-d);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.done circle{stroke-dasharray:152;stroke-dashoffset:152}
+.done path{stroke-dasharray:40;stroke-dashoffset:40}
+.done.on circle{animation:draw .6s .1s ease forwards}
+.done.on path{animation:draw .4s .55s ease forwards}
+.done p{margin:10px 0 0;font:600 17px Georgia,serif;color:var(--g2)}
+
+/* prescription paper */
+.paperwrap{position:sticky;top:12px;animation:fadeUp .7s .1s var(--ease) both}
+.cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:0 0 8px 4px}
+.paper{background:#fff;border-radius:6px;padding:30px 32px 26px;min-height:560px;position:relative;box-shadow:0 2px 4px rgba(0,0,0,.06),0 18px 40px rgba(31,45,43,.12);border-top:6px solid var(--g1);overflow:hidden;transition:transform .4s var(--ease),box-shadow .4s}
+.paper:hover{transform:translateY(-3px) rotate(-.15deg);box-shadow:0 4px 8px rgba(0,0,0,.06),0 26px 50px rgba(31,45,43,.16)}
+.paper::after{content:"";position:absolute;right:-60px;bottom:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#e8f1ee,transparent 70%);z-index:0}
+.paper>*{position:relative;z-index:1}
+.paper .hd{text-align:center;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.paper .hd .cn{font:700 23px Georgia,serif;color:var(--g2);letter-spacing:.3px}
+.paper .hd .dn{font-size:14px;margin-top:2px}
+.paper .hd small{color:var(--mut);font-size:12.5px}
+.paper .gold{height:2px;width:70px;margin:8px auto 0;background:var(--gold)}
+.paper .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px;margin:6px 0}
+.paper .rx{font:54px/1 Georgia,serif;color:var(--g1);margin:12px 0 4px}
+.paper ol{padding-left:22px;margin:4px 0 12px}
+.paper li{margin-bottom:11px;padding-left:2px;border-radius:6px}
+.paper li.new{animation:flash 1.2s ease-out}
+.paper li small{color:#6a7775;font-size:12.5px}
+.paper .adv{background:#faf7ef;border-left:3px solid var(--gold);padding:8px 12px;border-radius:0 8px 8px 0;font-size:13.5px}
+.paper .sig{margin-top:44px;text-align:right;font-size:13px}
+.paper .sig b{font-family:Georgia,serif;font-size:15px}
+.paper .ft{margin-top:20px;text-align:center;font-size:11.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media print{
+  body{background:#fff}
+  header,.noprint,.toast,.done{display:none!important}
+  main{padding:0;max-width:none}.grid{display:block}
+  .paperwrap{position:static;animation:none}.paper{box-shadow:none;min-height:0;transform:none!important}.cap{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo"><span>🦷</span></div>
+    <div><h1>Silver Oak Dental Clinic</h1><small>Prescription desk · Dr. Aditi Ghodake</small></div></div>
+  <nav id="nav">
+    <span class="ind" id="ind"></span>
+    <button data-t="new" class="on">New Prescription</button>
+    <button data-t="patients">Patients</button>
+    <button data-t="history">History</button>
+    <button data-t="settings">Settings</button>
+  </nav>
+</header>
+<main>
+
+<section id="t-new" class="grid sect">
+  <div class="noprint">
+    <div class="card">
+      <h3><i>👤</i>Patient</h3>
+      <label>Saved patient</label>
+      <select id="pSel"></select>
+      <div class="row">
+        <div><label>Name *</label><input id="pName" placeholder="Full name"></div>
+        <div><label>WhatsApp number *</label><input id="pPhone" placeholder="98xxxxxx10"></div>
+      </div>
+      <div class="row">
+        <div><label>Age</label><input id="pAge" type="number" min="0"></div>
+        <div><label>Gender</label><select id="pGen"><option>Male</option><option>Female</option><option>Other</option></select></div>
+        <div><label>Known allergies</label><input id="pAll" placeholder="e.g. penicillin"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><i>🔎</i>Diagnosis / Procedure</h3>
+      <input id="dx" placeholder="e.g. Acute pulpitis 36 – RCT started">
+      <div class="chips" id="dxChips"></div>
+    </div>
+
+    <div class="card">
+      <h3><i>💊</i>Medicines</h3>
+      <div class="chips" id="tplChips"></div>
+      <div id="meds"></div>
+      <div id="warns"></div>
+      <button class="btn sec" id="addMed" style="margin-top:8px">+ Add custom medicine</button>
+    </div>
+
+    <div class="card">
+      <h3><i>📝</i>Advice &amp; follow-up</h3>
+      <textarea id="advice" placeholder="Instructions for the patient"></textarea>
+      <div class="chips" id="advChips"></div>
+      <label>Next visit</label><input id="follow" type="date">
+      <div class="actions">
+        <button class="btn wa" id="sendPDF">Send PDF on WhatsApp</button>
+        <button class="btn sec" id="sendTxt">Send as text</button>
+        <button class="btn sec" id="saveOnly">Save PDF</button>
+        <button class="btn sec" id="print">Print</button>
+        <button class="btn sec" id="clear">Clear</button>
+      </div>
+      <p class="note" id="saveNote"></p>
+    </div>
+  </div>
+
+  <div class="paperwrap">
+    <p class="cap noprint">Live preview</p>
+    <div class="paper" id="paper"></div>
+  </div>
+</section>
+
+<section id="t-patients" class="hide sect">
+  <div class="card"><h3><i>👥</i>Patients</h3><input id="pSearch" placeholder="Search by name or phone"><div id="pList" style="margin-top:10px"></div></div>
+</section>
+
+<section id="t-history" class="hide sect">
+  <div class="card"><h3><i>🗂</i>Prescription history</h3><div id="hList"></div></div>
+</section>
+
+<section id="t-settings" class="hide sect">
+  <div class="card" style="max-width:680px">
+    <h3><i>🏥</i>Clinic details</h3>
+    <label>Clinic name</label><input id="sClinic">
+    <div class="row">
+      <div><label>Doctor name</label><input id="sDoc"></div>
+      <div><label>Qualification</label><input id="sQual"></div>
+      <div><label>Registration no.</label><input id="sReg"></div>
+    </div>
+    <label>Address</label><textarea id="sAddr"></textarea>
+    <div class="row">
+      <div><label>Clinic phone</label><input id="sPhone"></div>
+      <div><label>Default country code</label><input id="sCC"></div>
+    </div>
+    <div class="actions"><button class="btn" id="sSave">Save settings</button></div>
+  </div>
+
+  <div class="card" style="max-width:680px">
+    <h3><i>📁</i>Prescription files</h3>
+    <p class="note" style="margin-top:0">Every PDF you send or save is also stored in a folder on this computer. Works in Chrome / Edge. Without a folder, the PDF goes to your Downloads.</p>
+    <div class="folder">
+      <button class="btn" id="pickFolder">Choose folder</button>
+      <span id="folderName" style="font-size:14px">No folder chosen</span>
+    </div>
+    <div class="actions">
+      <button class="btn sec" id="exp">Export full backup (JSON)</button>
+      <label class="btn sec" style="margin:0">Import backup<input id="imp" type="file" accept=".json" class="hide"></label>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast"></div>
+<div class="done" id="done"><div class="dc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><p id="doneMsg">Done</p></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='dentrx.v1';
+const DEFAULTS={clinic:'Silver Oak Dental Clinic',doc:'Dr. Aditi Ghodake',qual:'BDS',reg:'',addr:'Ishwarpur',phone:'',cc:'91'};
+let db;
+try{db=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){db=null}
+db=db||{settings:{},patients:[],rx:[]};
+db.settings={...DEFAULTS,...Object.fromEntries(Object.entries(db.settings||{}).filter(([,v])=>v))};
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}};
+let meds=[],lastAdded=-1;
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),4200)}
+function showDone(m){$('doneMsg').textContent=m;const d=$('done');d.classList.remove('on');void d.offsetWidth;d.classList.add('on');clearTimeout(showDone.t);showDone.t=setTimeout(()=>d.classList.remove('on'),1900)}
+
+// button ripple
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.btn');if(!b)return;
+  const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='rip';
+  s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';b.appendChild(s);setTimeout(()=>s.remove(),650);
+});
+
+const TEMPLATES=[
+ {n:'Amoxicillin 500 mg',f:'1-1-1',d:'5 days',i:'After food'},
+ {n:'Amoxicillin + Clavulanate 625 mg',f:'1-0-1',d:'5 days',i:'After food'},
+ {n:'Metronidazole 400 mg',f:'1-1-1',d:'5 days',i:'After food'},
+ {n:'Azithromycin 500 mg',f:'1-0-0',d:'3 days',i:'1 hr before food'},
+ {n:'Ibuprofen 400 mg',f:'1-1-1',d:'3 days',i:'After food'},
+ {n:'Aceclofenac 100 + Paracetamol 325 mg',f:'1-0-1',d:'3 days',i:'After food'},
+ {n:'Paracetamol 500 mg',f:'SOS',d:'3 days',i:'Max 3 tabs/day if pain'},
+ {n:'Pantoprazole 40 mg',f:'1-0-0',d:'5 days',i:'Before breakfast'},
+ {n:'Chlorhexidine 0.2% mouthwash',f:'1-0-1',d:'7 days',i:'Rinse 1 min, do not swallow'},
+ {n:'Benzydamine mouthwash',f:'1-1-1',d:'5 days',i:'Gargle, do not swallow'}
+];
+const DX=['Dental caries','Acute pulpitis','Pericoronitis','Periapical abscess','Post-extraction','Post-RCT','Gingivitis','Dry socket'];
+const ADV=['Avoid hot food/drink for 2 hours','Warm saline rinses 3–4 times a day','No spitting or rinsing for 24 hrs after extraction','Soft diet for 2 days','Brush gently with soft brush','Return immediately if swelling or fever'];
+const FREQ=['1-0-1','1-1-1','1-0-0','0-0-1','0-1-0','SOS','Once a day','Twice a day'];
+
+// ---------- tabs ----------
+const TABS=['new','patients','history','settings'];
+function moveInd(){
+  const b=document.querySelector('nav button.on'),i=$('ind');
+  if(b){i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px'}
+}
+function showTab(t){
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  TABS.forEach(k=>$('t-'+k).classList.toggle('hide',k!==t));
+  moveInd();
+  if(t==='patients')renderPatients();
+  if(t==='history')renderHistory();
+  if(t==='settings')refreshFolderLabel();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+addEventListener('resize',moveInd);
+
+// ---------- helpers ----------
+function normPhone(p){
+  let d=String(p||'').replace(/\D/g,'').replace(/^0+/,'');
+  if(d.length===10)d=(db.settings.cc||'91')+d;
+  return d;
+}
+const today=()=>new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const fmtDate=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
+
+const ALLERGY_MAP={
+ penicillin:['amoxicillin','ampicillin','clavulan','augmentin','penicillin'],
+ sulfa:['sulfa','cotrimoxazole','sulfamethoxazole'],
+ nsaid:['ibuprofen','aceclofenac','diclofenac','aspirin','naproxen'],
+ aspirin:['aspirin','ibuprofen','aceclofenac','diclofenac'],
+ macrolide:['azithromycin','erythromycin','clarithromycin']
+};
+function allergyWarnings(){
+  const a=$('pAll').value.toLowerCase();
+  if(!a.trim())return[];
+  const out=[];
+  meds.forEach(m=>{
+    const n=m.n.toLowerCase();if(!n)return;
+    let hit=false;
+    a.split(/[,;/\n]+/).map(s=>s.trim()).filter(Boolean).forEach(tok=>{
+      if(n.includes(tok))hit=true;
+      Object.keys(ALLERGY_MAP).forEach(k=>{if(tok.includes(k)&&ALLERGY_MAP[k].some(x=>n.includes(x)))hit=true});
+    });
+    if(hit)out.push(m.n);
+  });
+  return out;
+}
+
+// ---------- form ----------
+function renderChips(){
+  $('tplChips').innerHTML=TEMPLATES.map((t,i)=>`<button data-i="${i}">+ ${esc(t.n)}</button>`).join('');
+  $('tplChips').querySelectorAll('button').forEach(b=>b.onclick=()=>addMed({...TEMPLATES[b.dataset.i]}));
+  $('dxChips').innerHTML=DX.map(d=>`<button>${esc(d)}</button>`).join('');
+  $('dxChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('dx').value=$('dx').value?$('dx').value+', '+b.textContent:b.textContent;renderPaper()});
+  $('advChips').innerHTML=ADV.map(d=>`<button>${esc(d)}</button>`).join('');
+  $('advChips').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('advice').value+=($('advice').value?'\n':'')+b.textContent;renderPaper()});
+}
+function addMed(m){meds.push(m);lastAdded=meds.length-1;renderMeds(lastAdded);renderPaper()}
+function renderMeds(newIdx=-1){
+  $('meds').innerHTML=meds.map((m,i)=>`<div class="med${i===newIdx?' in':''}"><div class="row">
+   <div><label>Medicine</label><input data-k="n" data-i="${i}" value="${esc(m.n)}"></div>
+   <div><label>Dose</label><select data-k="f" data-i="${i}">${FREQ.map(f=>`<option ${f===m.f?'selected':''}>${f}</option>`).join('')}</select></div>
+   <div><label>Duration</label><input data-k="d" data-i="${i}" value="${esc(m.d)}"></div>
+   <div><label>Instruction</label><input data-k="i" data-i="${i}" value="${esc(m.i)}"></div>
+   <button class="btn x" data-del="${i}" title="Remove">✕</button></div></div>`).join('');
+  $('meds').querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{meds[el.dataset.i][el.dataset.k]=el.value;lastAdded=-1;renderPaper()});
+  $('meds').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.del;b.closest('.med').classList.add('out');
+    setTimeout(()=>{meds.splice(i,1);lastAdded=-1;renderMeds();renderPaper()},230);
+  });
+}
+$('addMed').onclick=()=>addMed({n:'',f:'1-0-1',d:'5 days',i:'After food'});
+
+const curPatient=()=>({name:$('pName').value.trim(),phone:$('pPhone').value.trim(),age:$('pAge').value,gender:$('pGen').value,allergies:$('pAll').value.trim()});
+const curRx=()=>({date:today(),patient:curPatient(),dx:$('dx').value.trim(),meds:meds.filter(m=>m.n.trim()),advice:$('advice').value.trim(),follow:$('follow').value});
+
+function paperHTML(r){
+  const s=db.settings,p=r.patient;
+  return `
+   <div class="hd"><div class="cn">${esc(s.clinic)}</div>
+    <div class="dn"><b>${esc(s.doc)}</b>${s.qual?`, ${esc(s.qual)}`:''}${s.reg?` · Reg. No. ${esc(s.reg)}`:''}</div>
+    <small>${esc(s.addr)}${s.phone?' · '+esc(s.phone):''}</small><div class="gold"></div></div>
+   <div class="meta"><span><b>${esc(p.name)||'Patient name'}</b>${p.age?`, ${esc(p.age)} yrs`:''}${p.gender?`, ${esc(p.gender)}`:''}</span><span>${esc(r.date)}</span></div>
+   ${p.allergies?`<div class="meta"><span><b>Allergies:</b> ${esc(p.allergies)}</span></div>`:''}
+   ${r.dx?`<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>`:''}
+   <div class="rx">℞</div>
+   <ol>${r.meds.map(m=>`<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(m.i)}</small></li>`).join('')||'<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
+   ${r.advice?`<div class="adv"><b>Advice</b><br>${esc(r.advice).replace(/\n/g,'<br>')}</div>`:''}
+   ${r.follow?`<p><b>Next visit:</b> ${fmtDate(r.follow)}</p>`:''}
+   <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
+   <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
+}
+function renderPaper(){
+  const r=curRx(),w=allergyWarnings();
+  const html=w.length?`<div class="warn">⚠ Possible allergy conflict: <b>${w.map(esc).join(', ')}</b> — patient reports allergy to “${esc(r.patient.allergies)}”. Please review.</div>`:'';
+  if($('warns').innerHTML!==html)$('warns').innerHTML=html;
+  $('paper').innerHTML=paperHTML(r);
+  if(lastAdded>=0){const li=$('paper').querySelectorAll('ol li')[lastAdded];if(li)li.classList.add('new');lastAdded=-1}
+}
+['pName','pPhone','pAge','pGen','pAll','dx','advice','follow'].forEach(id=>$(id).addEventListener('input',renderPaper));
+
+function renderPatientSelect(){
+  $('pSel').innerHTML='<option value="">— New patient —</option>'+db.patients.map((p,i)=>`<option value="${i}">${esc(p.name)} (${esc(p.phone)})</option>`).join('');
+}
+$('pSel').onchange=()=>{const p=db.patients[$('pSel').value];if(p)fillPatient(p)};
+function fillPatient(p){$('pName').value=p.name;$('pPhone').value=p.phone;$('pAge').value=p.age||'';$('pGen').value=p.gender||'Male';$('pAll').value=p.allergies||'';renderPaper()}
+function upsertPatient(p){
+  const key=normPhone(p.phone);
+  const i=db.patients.findIndex(x=>normPhone(x.phone)===key&&x.name.toLowerCase()===p.name.toLowerCase());
+  if(i>=0)db.patients[i]={...db.patients[i],...p};else db.patients.push(p);
+}
+
+// ---------- PDF (drawn on a canvas, wrapped as a one-page PDF) ----------
+function drawRx(ctx,W,H,r,paint){
+  const s=db.settings,p=r.patient,M=96,CW=W-2*M,SANS='"Segoe UI",Arial,"Noto Sans Devanagari",sans-serif',SERIF='Georgia,"Times New Roman",serif';
+  let y=0;
+  const wrap=(t,font,maxW)=>{ctx.font=font;const out=[];String(t).split('\n').forEach(par=>{let line='';par.split(/\s+/).filter(Boolean).forEach(w=>{const tst=line?line+' '+w:w;if(ctx.measureText(tst).width>maxW&&line){out.push(line);line=w}else line=tst});out.push(line)});return out};
+  const ln=(t,x,font,color,align,step)=>{if(paint){ctx.font=font;ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(t,x,y)}y+=step};
+  const rect=(x,yy,w,h,c)=>{if(paint){ctx.fillStyle=c;ctx.fillRect(x,yy,w,h)}};
+  rect(0,0,W,H,'#fff');rect(0,0,W,20,'#2f6f64');
+  y=130;
+  ln(s.clinic,W/2,`bold 58px ${SERIF}`,'#1f4f47','center',50);
+  ln(`${s.doc}${s.qual?', '+s.qual:''}${s.reg?'   ·   Reg. No. '+s.reg:''}`,W/2,`bold 30px ${SANS}`,'#1f2d2b','center',40);
+  ln(`${s.addr}${s.phone?'   ·   '+s.phone:''}`,W/2,`26px ${SANS}`,'#7a8785','center',32);
+  rect(W/2-60,y,120,4,'#b98a3e');y+=44;
+  rect(M,y,CW,2,'#e7e2d6');y+=58;
+  if(paint){ctx.font=`bold 32px ${SANS}`;ctx.fillStyle='#1f2d2b';ctx.textAlign='left';ctx.fillText(`${p.name}${p.age?', '+p.age+' yrs':''}${p.gender?', '+p.gender:''}`,M,y);
+    ctx.font=`30px ${SANS}`;ctx.textAlign='right';ctx.fillText(r.date,W-M,y)}
+  y+=46;
+  if(p.allergies)wrap('Allergies: '+p.allergies,`28px ${SANS}`,CW).forEach(l=>ln(l,M,`28px ${SANS}`,'#b4432f','left',38));
+  if(r.dx)wrap('Diagnosis: '+r.dx,`28px ${SANS}`,CW).forEach(l=>ln(l,M,`28px ${SANS}`,'#1f2d2b','left',38));
+  y+=76;
+  ln('Rx',M,`italic bold 104px ${SERIF}`,'#2f6f64','left',50);
+  r.meds.forEach((m,i)=>{
+    const nf=`bold 33px ${SANS}`,nl=wrap(m.n,nf,CW-70);
+    if(paint){ctx.font=nf;ctx.fillStyle='#2f6f64';ctx.textAlign='left';ctx.fillText((i+1)+'.',M,y)}
+    nl.forEach(l=>ln(l,M+60,nf,'#1f2d2b','left',42));
+    ln(`${m.f}   ×   ${m.d}`,M+60,`28px ${SANS}`,'#41524f','left',38);
+    if(m.i)wrap(m.i,`italic 26px ${SANS}`,CW-70).forEach(l=>ln(l,M+60,`italic 26px ${SANS}`,'#7a8785','left',34));
+    y+=24;
+  });
+  if(r.advice){
+    const al=wrap(r.advice,`27px ${SANS}`,CW-60),bh=al.length*38+76;
+    rect(M,y,CW,bh,'#faf7ef');rect(M,y,7,bh,'#b98a3e');
+    const y0=y;y=y0+46;ln('Advice',M+30,`bold 27px ${SANS}`,'#1f4f47','left',40);
+    al.forEach(l=>ln(l,M+30,`27px ${SANS}`,'#1f2d2b','left',38));
+    y=y0+bh+34;
+  }
+  if(r.follow)ln('Next visit:  '+fmtDate(r.follow),M,`bold 30px ${SANS}`,'#1f4f47','left',40);
+  const end=y;
+  // signature block pinned to bottom
+  y=H-235;ln(s.doc,W-M,`bold 34px ${SERIF}`,'#1f2d2b','right',36);
+  ln(s.qual||'',W-M,`26px ${SANS}`,'#7a8785','right',0);
+  if(paint){ctx.fillStyle='#e7e2d6';for(let x=M;x<W-M;x+=18)ctx.fillRect(x,H-135,9,2)}
+  y=H-85;ln(`Get well soon  ·  ${s.clinic}`,W/2,`24px ${SANS}`,'#7a8785','center',0);
+  return end;
+}
+function rxCanvas(r){
+  const W=1240,probe=document.createElement('canvas').getContext('2d');
+  const end=drawRx(probe,W,6000,r,false);
+  const H=Math.max(1754,Math.ceil(end+330));
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  drawRx(c.getContext('2d'),W,H,r,true);
+  return c;
+}
+async function makePDF(r){
+  const c=rxCanvas(r);
+  const jpg=new Uint8Array(await new Promise(res=>c.toBlob(b=>b.arrayBuffer().then(res),'image/jpeg',.93)));
+  const k=0.4798,w=(c.width*k).toFixed(2),h=(c.height*k).toFixed(2),enc=new TextEncoder(),parts=[],offs=[];let off=0;
+  const push=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);off+=u.length};
+  const content=`q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
+  push('%PDF-1.4\n');
+  offs[1]=off;push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  offs[2]=off;push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  offs[3]=off;push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\nendobj\n`);
+  offs[4]=off;push(`4 0 obj\n<< /Length ${content.length} >>\nstream\n${content}\nendstream\nendobj\n`);
+  offs[5]=off;push(`5 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);push(jpg);push('\nendstream\nendobj\n');
+  const xr=off;push('xref\n0 6\n0000000000 65535 f \n');
+  for(let i=1;i<=5;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
+  push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+const fileName=r=>{
+  const d=new Date(r.id||Date.now()),p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${(r.patient.name.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'')||'patient')}.pdf`;
+};
+
+// folder handle persisted in IndexedDB
+const idb=()=>new Promise((res,rej)=>{const q=indexedDB.open('dentrx',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+async function kv(mode,key,val){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv',mode==='get'?'readonly':'readwrite').objectStore('kv');const q=mode==='get'?t.get(key):t.put(val,key);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function getFolder(ask){
+  try{
+    const h=await kv('get','folder');if(!h)return null;
+    let p=await h.queryPermission({mode:'readwrite'});
+    if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});
+    return p==='granted'?h:null;
+  }catch(e){return null}
+}
+async function refreshFolderLabel(){
+  let t='';
+  try{const h=await kv('get','folder');if(h)t='📁 '+h.name}catch(e){}
+  $('folderName').textContent=t||'No folder chosen';
+  $('saveNote').textContent=t?'A PDF copy is also stored in '+t.slice(2)+'.':'Tip: choose a folder in Settings to keep a PDF copy of every prescription.';
+}
+$('pickFolder').onclick=async()=>{
+  if(!window.showDirectoryPicker){toast('This browser can’t pick folders — use Chrome or Edge.');return}
+  try{const h=await window.showDirectoryPicker({mode:'readwrite'});await kv('put','folder',h);refreshFolderLabel();toast('Folder set: '+h.name)}catch(e){}
+};
+async function storeFile(blob,name,forceDownload){
+  const h=await getFolder(false);
+  if(h){try{const f=await h.getFileHandle(name,{create:true});const w=await f.createWritable();await w.write(blob);await w.close();return 'folder'}catch(e){}}
+  if(forceDownload){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();return 'download'}
+  return null;
+}
+
+// ---------- WhatsApp ----------
+function buildMessage(r){
+  const s=db.settings,p=r.patient;
+  let t=`🦷 *${s.clinic}*\n${s.doc}${s.qual?', '+s.qual:''}\n${s.phone?'📞 '+s.phone+'\n':''}`;
+  t+=`\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age?', '+p.age+' yrs':''}\n`;
+  if(r.dx)t+=`*Diagnosis:* ${r.dx}\n`;
+  t+=`\n*Medicines*\n`;
+  r.meds.forEach((m,i)=>{t+=`${i+1}. *${m.n}* — ${m.f} × ${m.d}${m.i?'\n    _'+m.i+'_':''}\n`});
+  if(r.advice)t+=`\n*Advice*\n${r.advice}\n`;
+  if(r.follow)t+=`\n📅 *Next visit:* ${fmtDate(r.follow)}\n`;
+  return t+`\nGet well soon! 😊`;
+}
+const shortMsg=r=>`Hello ${r.patient.name}, please find your prescription from ${db.settings.clinic} attached.\n— ${db.settings.doc}`;
+const openWA=(r,text)=>window.open('https://wa.me/'+normPhone(r.patient.phone)+'?text='+encodeURIComponent(text),'_blank');
+
+function validate(needPhone){
+  const r=curRx();
+  if(!r.patient.name){toast('Enter the patient name');return null}
+  if(!r.meds.length){toast('Add at least one medicine');return null}
+  if(needPhone&&normPhone(r.patient.phone).length<10){toast('Enter a valid WhatsApp number');return null}
+  return r;
+}
+function persist(r){upsertPatient(r.patient);r.id=Date.now();r.sent=false;db.rx.unshift(r);save();renderPatientSelect();return r}
+
+async function deliverPDF(r){
+  const blob=await makePDF(r),name=fileName(r);
+  const file=new File([blob],name,{type:'application/pdf'});
+  let shared=false;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Prescription',text:shortMsg(r)});shared=true}
+    catch(e){if(e&&e.name==='AbortError')return false}
+  }
+  const where=await storeFile(blob,name,!shared);
+  if(!shared){
+    if(!openWA(r,shortMsg(r)))toast('Pop-up blocked — allow pop-ups for this page');
+    else toast(where==='folder'?'Chat opened. Attach the PDF from your prescriptions folder with the 📎 button':'Chat opened. Attach the downloaded PDF with the 📎 button');
+  }
+  return true;
+}
+async function sendPDF(r){
+  const w=allergyWarnings();
+  if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
+  await getFolder(true);
+  if(await deliverPDF(r)){r.sent=true;save();showDone('Prescription ready')}
+}
+$('sendPDF').onclick=async()=>{const r=validate(true);if(!r)return;persist(r);await sendPDF(r)};
+$('sendTxt').onclick=async()=>{
+  const r=validate(true);if(!r)return;
+  const w=allergyWarnings();
+  if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
+  await getFolder(true);persist(r);
+  if(openWA(r,buildMessage(r))){r.sent=true;save();showDone('Chat opened')}else toast('Pop-up blocked — allow pop-ups for this page');
+  storeFile(await makePDF(r),fileName(r),false);
+};
+$('saveOnly').onclick=async()=>{
+  const r=validate(false);if(!r)return;
+  await getFolder(true);persist(r);
+  const where=await storeFile(await makePDF(r),fileName(r),true);
+  showDone(where==='folder'?'Saved to folder':'PDF downloaded');
+};
+$('print').onclick=()=>{if(validate(false))window.print()};
+$('clear').onclick=()=>{
+  ['pName','pPhone','pAge','pAll','dx','advice','follow'].forEach(i=>$(i).value='');
+  $('pSel').value='';meds=[];renderMeds();renderPaper();
+};
+
+// ---------- patients / history ----------
+function renderPatients(){
+  const q=$('pSearch').value.toLowerCase();
+  const list=db.patients.map((p,i)=>({p,i})).filter(({p})=>(p.name+p.phone).toLowerCase().includes(q));
+  $('pList').innerHTML=list.length?`<table><tr><th>Name</th><th>Phone</th><th>Allergies</th><th></th></tr>`+list.map(({p,i},n)=>
+   `<tr class="fi" style="animation-delay:${n*40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.allergies)||'—'}</td><td><button class="btn sec" data-use="${i}">New Rx</button></td></tr>`).join('')+'</table>':'<p class="note">No patients yet.</p>';
+  $('pList').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{fillPatient(db.patients[b.dataset.use]);showTab('new')});
+}
+$('pSearch').oninput=renderPatients;
+function renderHistory(){
+  $('hList').innerHTML=db.rx.length?`<table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th></th></tr>`+db.rx.map((r,i)=>
+   `<tr class="fi" style="animation-delay:${Math.min(i,12)*40}ms"><td>${esc(r.date)}<br>${r.sent?'<span class="pill ok">sent</span>':'<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td>${r.meds.map(m=>esc(m.n)).join(', ')}</td>
+    <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button></td></tr>`).join('')+'</table>':'<p class="note">No prescriptions yet.</p>';
+  $('hList').querySelectorAll('[data-pdf]').forEach(b=>b.onclick=async()=>{const r=db.rx[b.dataset.pdf];await getFolder(true);if(await deliverPDF(r)){r.sent=true;save();showDone('Prescription ready')}});
+  $('hList').querySelectorAll('[data-txt]').forEach(b=>b.onclick=()=>openWA(db.rx[b.dataset.txt],buildMessage(db.rx[b.dataset.txt])));
+}
+
+// ---------- settings ----------
+const SF={clinic:'sClinic',doc:'sDoc',qual:'sQual',reg:'sReg',addr:'sAddr',phone:'sPhone',cc:'sCC'};
+const loadSettings=()=>Object.entries(SF).forEach(([k,id])=>$(id).value=db.settings[k]||'');
+$('sSave').onclick=()=>{Object.entries(SF).forEach(([k,id])=>db.settings[k]=$(id).value.trim());save();renderPaper();showDone('Settings saved')};
+$('exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+  a.download='silveroak-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+};
+$('imp').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{try{const d=JSON.parse(t);if(!d.settings||!d.patients||!d.rx)throw 0;db=d;save();loadSettings();renderPatientSelect();renderPaper();toast('Backup imported')}catch{toast('Invalid backup file')}});
+};
+
+// ---------- init ----------
+renderChips();renderMeds();renderPatientSelect();loadSettings();renderPaper();refreshFolderLabel();
+requestAnimationFrame(moveInd);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);
+</script>
+</body>
+</html>
