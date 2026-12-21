@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="config.js"></script>
 <title>Silver Oak Dental Clinic – Prescriptions</title>
 <style>
 :root{
@@ -95,6 +96,79 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
 .hide{display:none!important}
 .folder{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--soft);padding:10px 12px;border-radius:12px;margin-top:10px}
 
+.attach{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:14px;z-index:25;pointer-events:none;transform:translateY(120%);transition:transform .5s var(--ease)}
+.attach.on{transform:none;pointer-events:auto}
+.attach .ac{background:#fff;border-radius:20px;padding:20px 22px;max-width:480px;width:100%;box-shadow:0 -4px 40px rgba(31,45,43,.28);border-top:4px solid var(--wa)}
+/* ---------- login & sync ---------- */
+.auth{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:radial-gradient(900px 500px at 80% 0,#dcebe5,transparent 60%),var(--bg)}
+.authcard{background:#fff;border-radius:22px;padding:30px 30px 24px;width:100%;max-width:400px;box-shadow:0 24px 70px rgba(31,45,43,.2);animation:pop .5s var(--ease) both}
+.authcard .logo{margin:0 auto 10px}
+.authcard h2{margin:0;text-align:center;color:var(--g2);font-size:22px}
+.authcard .sub2{text-align:center;color:var(--mut);margin:4px 0 12px;font-size:14px}
+.authcard .btn{width:100%;margin-top:14px}
+.authcard .btn:disabled{opacity:.6;cursor:wait}
+.authcard .links{text-align:center;font-size:13px;margin-top:12px;color:var(--mut)}
+.authcard a{color:var(--g1);cursor:pointer;text-decoration:none;font-weight:600}
+.amsg{padding:9px 12px;border-radius:10px;font-size:13px;margin-top:10px;background:#fbe9e5;color:var(--red)}
+.amsg.ok{background:#e1f4e7;color:var(--wa-d)}
+#acct{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
+#acct .btn{padding:6px 12px;font-size:13px}
+.pill.warn{background:#fff0c9;color:#7a5600}.pill.err{background:#fbe9e5;color:var(--red)}
+.mode{font-size:12px;color:var(--mut);padding:2px 10px;border:1px dashed var(--line);border-radius:999px}
+/* ---------- reports ---------- */
+#t-reports{--s1:#257de0;--s2:#f47230;--s3:#00b894;--grid:#e7e7e7;--axis:#c2c2c2;--good:#006c10;--crit:#dc3c3d}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px}
+.filters select,.filters input{width:auto;padding:8px 10px}
+.filters .sp{flex:1}
+.kpis{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:14px;margin-bottom:18px}
+@media(max-width:960px){.kpis{grid-template-columns:1fr 1fr}.kpis .hero{grid-column:1/-1}}
+.kpis .card{margin:0;padding:16px 18px}
+.kt .l{font-size:12.5px;color:var(--mut)}
+.kt .v{font-size:30px;font-weight:600;line-height:1.15;margin-top:4px}
+.kpis .hero .v{font-size:58px;line-height:1.05;color:var(--g2)}
+.kt .d{font-size:12.5px;margin-top:6px;color:var(--mut)}
+.kt .d.up{color:var(--good)}.kt .d.dn{color:var(--crit)}
+.meter{height:6px;border-radius:3px;background:#cce3fd;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--s1);border-radius:3px;transition:width .8s var(--ease)}
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.rgrid .card{margin:0;min-width:0}
+.rgrid .span2{grid-column:1/-1}
+@media(max-width:960px){.rgrid{grid-template-columns:1fr}}
+.card .sub{font-size:12.5px;color:var(--mut);margin:-6px 0 12px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart .col .bar{transition:filter .15s,opacity .15s}
+.chart .col:hover .bar,.chart .col:focus .bar{filter:brightness(1.15)}
+.chart .col:focus{outline:0}
+.hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr;gap:10px;align-items:center;padding:5px 4px;border-radius:8px;cursor:default}
+.hb:hover,.hb:focus{background:#faf7ef;outline:0}
+.hb .hl{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .hr{display:flex;align-items:center;padding-right:44px}
+.hb .hf{height:14px;border-radius:0 4px 4px 0;background:var(--s1);flex:none;min-width:3px;transform-origin:left;animation:grow .7s var(--ease) both}
+.hb .hv{margin-left:8px;font-size:13px;font-weight:600}
+@keyframes grow{from{transform:scaleX(0)}}
+.seg{display:flex;gap:2px;height:28px}
+.seg div{border-radius:4px;color:#fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;padding-left:8px;min-width:4px;white-space:nowrap;overflow:hidden;transition:filter .15s}
+.seg div:hover,.seg div:focus{filter:brightness(1.12);outline:0}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.heat{display:grid;grid-template-columns:34px repeat(15,1fr);gap:3px;align-items:center;font-size:11px;color:var(--mut)}
+.heat .c{aspect-ratio:1.5;border-radius:4px;min-height:20px;transition:transform .15s}
+.heat .c:hover,.heat .c:focus{transform:scale(1.18);outline:2px solid #fff;box-shadow:0 0 0 3px var(--s1);z-index:2;position:relative}
+.heatleg{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--mut)}
+.heatleg i{display:block;width:140px;height:8px;border-radius:4px;background:linear-gradient(90deg,#cce3fd,#6aabf1,#338ced,#1b64be,#0e3d7e)}
+.tv{display:none;max-height:340px;overflow:auto}
+#t-reports.tbl .viz{display:none}
+#t-reports.tbl .tv{display:block}
+.tip{position:fixed;z-index:40;background:#1f2d2b;color:#fff;border-radius:10px;padding:8px 12px;font-size:12.5px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;box-shadow:0 10px 26px rgba(0,0,0,.25);max-width:260px}
+.tip.on{opacity:1;transform:none}
+.tip .tt{color:#c9d6d3;margin-bottom:4px}
+.tip .tr{display:flex;align-items:center;gap:6px;line-height:1.5}
+.tip .tr i{display:inline-block;width:12px;height:3px;border-radius:2px}
+.tip .tr b{font-size:14px}
+.tip .tr span{color:#c9d6d3}
+.empty{text-align:center;padding:40px 20px}
+.empty .big{font-size:42px}
+.rep-load{opacity:.55;transition:opacity .2s}
 /* success overlay */
 .done{position:fixed;inset:0;display:grid;place-items:center;background:rgba(244,241,234,.75);backdrop-filter:blur(6px);z-index:30;opacity:0;pointer-events:none;transition:opacity .3s}
 .done.on{opacity:1}
@@ -147,8 +221,11 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
     <button data-t="new" class="on">New Prescription</button>
     <button data-t="patients">Patients</button>
     <button data-t="history">History</button>
+    <button data-t="reports">Reports</button>
     <button data-t="settings">Settings</button>
   </nav>
+  <div id="acct" class="hide"><span class="pill" id="syncPill">● Synced</span><span id="acctMail"></span><button class="btn sec" id="signOut">Sign out</button></div>
+  <span class="mode hide" id="localMode" title="Add your Supabase keys in config.js to enable login and cloud storage">Local mode</span>
 </header>
 <main>
 
@@ -156,8 +233,9 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
   <div class="noprint">
     <div class="card">
       <h3><i>👤</i>Patient</h3>
-      <label>Saved patient</label>
-      <select id="pSel"></select>
+      <label>Search saved patient</label>
+      <input id="pSel" list="pDl" placeholder="Type a name or phone number…" autocomplete="off">
+      <datalist id="pDl"></datalist>
       <div class="row">
         <div><label>Name *</label><input id="pName" placeholder="Full name"></div>
         <div><label>WhatsApp number *</label><input id="pPhone" placeholder="98xxxxxx10"></div>
@@ -213,6 +291,22 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
   <div class="card"><h3><i>🗂</i>Prescription history</h3><div id="hList"></div></div>
 </section>
 
+<section id="t-reports" class="hide sect">
+  <div class="card filters">
+    <select id="fRange" aria-label="Date range">
+      <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+      <option value="month">This month</option><option value="year">This year</option><option value="all">All time</option><option value="custom">Custom range…</option>
+    </select>
+    <span id="fCustom" class="hide" style="display:flex;gap:6px"><input type="date" id="fFrom" aria-label="From"><input type="date" id="fTo" aria-label="To"></span>
+    <select id="fDx" aria-label="Diagnosis"></select>
+    <span class="sp"></span>
+    <button class="btn sec" id="fTable">Table view</button>
+    <button class="btn sec" id="fCsv">Export CSV</button>
+    <button class="btn sec" id="fDemo">Load sample data</button>
+  </div>
+  <div id="repBody"></div>
+</section>
+
 <section id="t-settings" class="hide sect">
   <div class="card" style="max-width:680px">
     <h3><i>🏥</i>Clinic details</h3>
@@ -245,7 +339,31 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
 </section>
 </main>
 
+<div class="auth hide" id="auth"><form class="authcard" id="authForm">
+  <div class="logo"><span>🦷</span></div>
+  <h2 class="serif">Silver Oak Dental Clinic</h2>
+  <p class="sub2" id="authSub">Sign in to open prescriptions</p>
+  <div id="aEmailWrap"><label for="aEmail">Email</label><input id="aEmail" type="email" required autocomplete="username"></div>
+  <div id="aPwWrap"><label for="aPw">Password</label><input id="aPw" type="password" minlength="8" autocomplete="current-password"></div>
+  <div class="amsg hide" id="aMsg"></div>
+  <button class="btn" id="aGo" type="submit">Sign in</button>
+  <p class="links"><a id="aForgot">Forgot password?</a><span id="aSignupWrap" class="hide"> · <a id="aToggle">Create account</a></span></p>
+</form></div>
 <div class="toast" id="toast"></div>
+<div class="attach" id="attach"><div class="ac">
+  <h3 class="serif" style="margin:0 0 6px;color:var(--g2)">WhatsApp chat opened ✓</h3>
+  <p style="margin:0 0 12px;font-size:14px">Chat with <b id="atTo"></b> is open. Now attach the prescription:</p>
+  <ol style="margin:0 0 12px;padding-left:20px;font-size:14px">
+    <li>In WhatsApp tap <b>📎 → Document</b> (on PC: the 📎 button)</li>
+    <li>Choose <b id="atFile"></b> <span style="color:var(--mut)">(saved <span id="atWhere"></span>)</span></li>
+    <li>Press Send</li>
+  </ol>
+  <div class="actions" style="margin-top:0">
+    <button class="btn" id="atShare">Share PDF…</button>
+    <button class="btn sec" id="atAgain">Download again</button>
+    <button class="btn sec" id="atClose">Done</button>
+  </div>
+</div></div>
 <div class="done" id="done"><div class="dc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><p id="doneMsg">Done</p></div></div>
 
 <script>
@@ -253,11 +371,18 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='dentrx.v1';
 const DEFAULTS={clinic:'Silver Oak Dental Clinic',doc:'Dr. Aditi Ghodake',qual:'BDS',reg:'',addr:'Ishwarpur',phone:'',cc:'91'};
+// Cloud mode = Supabase keys present in config.js. Otherwise local mode (browser only).
+const CLOUD_ON=!!(window.SUPABASE_CONFIG&&window.SUPABASE_CONFIG.url&&window.SUPABASE_CONFIG.anon);
+const CLOUD={sb:null,clinic:null,user:null,ready:false,busy:false};
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+const mark=o=>{if(CLOUD_ON)o._dirty=(o._dirty||0)+1;return o};   // flags a record as "not yet saved to the database"
 let db;
-try{db=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){db=null}
+try{db=CLOUD_ON?null:JSON.parse(localStorage.getItem(LS)||'null')}catch(e){db=null}
 db=db||{settings:{},patients:[],rx:[]};
 db.settings={...DEFAULTS,...Object.fromEntries(Object.entries(db.settings||{}).filter(([,v])=>v))};
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}};
+const cacheKey=()=>CLOUD.user?'dentrx.cache.'+CLOUD.user.id:null;
+function writeCache(){const k=CLOUD_ON?cacheKey():LS;if(k)try{localStorage.setItem(k,JSON.stringify(db))}catch(e){}}
+const save=()=>{writeCache();if(CLOUD_ON&&CLOUD.ready)scheduleSync()};
 let meds=[],lastAdded=-1;
 
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -287,7 +412,7 @@ const ADV=['Avoid hot food/drink for 2 hours','Warm saline rinses 3–4 times a 
 const FREQ=['1-0-1','1-1-1','1-0-0','0-0-1','0-1-0','SOS','Once a day','Twice a day'];
 
 // ---------- tabs ----------
-const TABS=['new','patients','history','settings'];
+const TABS=['new','patients','history','reports','settings'];
 function moveInd(){
   const b=document.querySelector('nav button.on'),i=$('ind');
   if(b){i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px'}
@@ -298,6 +423,7 @@ function showTab(t){
   moveInd();
   if(t==='patients')renderPatients();
   if(t==='history')renderHistory();
+  if(t==='reports')renderReports();
   if(t==='settings')refreshFolderLabel();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
@@ -389,14 +515,22 @@ function renderPaper(){
 ['pName','pPhone','pAge','pGen','pAll','dx','advice','follow'].forEach(id=>$(id).addEventListener('input',renderPaper));
 
 function renderPatientSelect(){
-  $('pSel').innerHTML='<option value="">— New patient —</option>'+db.patients.map((p,i)=>`<option value="${i}">${esc(p.name)} (${esc(p.phone)})</option>`).join('');
+  $('pDl').innerHTML=db.patients.map(p=>`<option value="${esc(p.name)} (${esc(p.phone)})"></option>`).join('');
 }
-$('pSel').onchange=()=>{const p=db.patients[$('pSel').value];if(p)fillPatient(p)};
+const pickSaved=()=>{
+  const v=$('pSel').value.trim().toLowerCase();if(!v)return;
+  const p=db.patients.find(x=>`${x.name} (${x.phone})`.toLowerCase()===v);
+  if(p){fillPatient(p);$('pSel').blur()}
+};
+$('pSel').addEventListener('input',pickSaved);$('pSel').addEventListener('change',pickSaved);
 function fillPatient(p){$('pName').value=p.name;$('pPhone').value=p.phone;$('pAge').value=p.age||'';$('pGen').value=p.gender||'Male';$('pAll').value=p.allergies||'';renderPaper()}
 function upsertPatient(p){
   const key=normPhone(p.phone);
   const i=db.patients.findIndex(x=>normPhone(x.phone)===key&&x.name.toLowerCase()===p.name.toLowerCase());
-  if(i>=0)db.patients[i]={...db.patients[i],...p};else db.patients.push(p);
+  let obj;
+  if(i>=0)obj=db.patients[i]={...db.patients[i],...p};
+  else{obj={...p,uid:uuid()};db.patients.push(obj)}
+  return mark(obj);
 }
 
 // ---------- PDF (drawn on a canvas, wrapped as a one-page PDF) ----------
@@ -524,28 +658,41 @@ function validate(needPhone){
   if(needPhone&&normPhone(r.patient.phone).length<10){toast('Enter a valid WhatsApp number');return null}
   return r;
 }
-function persist(r){upsertPatient(r.patient);r.id=Date.now();r.sent=false;db.rx.unshift(r);save();renderPatientSelect();return r}
-
-async function deliverPDF(r){
-  const blob=await makePDF(r),name=fileName(r);
-  const file=new File([blob],name,{type:'application/pdf'});
-  let shared=false;
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'Prescription',text:shortMsg(r)});shared=true}
-    catch(e){if(e&&e.name==='AbortError')return false}
-  }
-  const where=await storeFile(blob,name,!shared);
-  if(!shared){
-    if(!openWA(r,shortMsg(r)))toast('Pop-up blocked — allow pop-ups for this page');
-    else toast(where==='folder'?'Chat opened. Attach the PDF from your prescriptions folder with the 📎 button':'Chat opened. Attach the downloaded PDF with the 📎 button');
-  }
-  return true;
+function persist(r){
+  const pt=upsertPatient(r.patient);
+  r.patientUid=pt.uid;r.uid=uuid();r.id=Date.now();r.sent=false;mark(r);
+  db.rx.unshift(r);save();renderPatientSelect();return r;
 }
+const markSent=r=>{r.sent=true;mark(r);save()};
+
+let lastPDF=null;
+// Opens the patient's WhatsApp chat (their number) first, then prepares the PDF to attach.
+async function deliverPDF(r){
+  const ok=openWA(r,shortMsg(r));
+  if(!ok)toast('Pop-up blocked — allow pop-ups for this page, then try again');
+  const blob=await makePDF(r),name=fileName(r);
+  const where=await storeFile(blob,name,true);
+  lastPDF={blob,name};
+  showAttach(r,name,where);
+  return !!ok;
+}
+function showAttach(r,name,where){
+  $('atTo').textContent='+'+normPhone(r.patient.phone);
+  $('atFile').textContent=name;
+  $('atWhere').textContent=where==='folder'?'in your prescriptions folder':'in your Downloads folder';
+  $('atShare').classList.toggle('hide',!(navigator.canShare&&navigator.canShare({files:[new File([lastPDF.blob],name,{type:'application/pdf'})]})));
+  $('attach').classList.add('on');
+}
+$('atClose').onclick=()=>$('attach').classList.remove('on');
+$('atShare').onclick=async()=>{
+  if(!lastPDF)return;
+  try{await navigator.share({files:[new File([lastPDF.blob],lastPDF.name,{type:'application/pdf'})],title:'Prescription'})}catch(e){}
+};
+$('atAgain').onclick=()=>{if(!lastPDF)return;const a=document.createElement('a');a.href=URL.createObjectURL(lastPDF.blob);a.download=lastPDF.name;a.click()};
 async function sendPDF(r){
   const w=allergyWarnings();
   if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
-  await getFolder(true);
-  if(await deliverPDF(r)){r.sent=true;save();showDone('Prescription ready')}
+  if(await deliverPDF(r))markSent(r);
 }
 $('sendPDF').onclick=async()=>{const r=validate(true);if(!r)return;persist(r);await sendPDF(r)};
 $('sendTxt').onclick=async()=>{
@@ -553,7 +700,7 @@ $('sendTxt').onclick=async()=>{
   const w=allergyWarnings();
   if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
   await getFolder(true);persist(r);
-  if(openWA(r,buildMessage(r))){r.sent=true;save();showDone('Chat opened')}else toast('Pop-up blocked — allow pop-ups for this page');
+  if(openWA(r,buildMessage(r))){markSent(r);showDone('Chat opened')}else toast('Pop-up blocked — allow pop-ups for this page');
   storeFile(await makePDF(r),fileName(r),false);
 };
 $('saveOnly').onclick=async()=>{
@@ -573,22 +720,34 @@ function renderPatients(){
   const q=$('pSearch').value.toLowerCase();
   const list=db.patients.map((p,i)=>({p,i})).filter(({p})=>(p.name+p.phone).toLowerCase().includes(q));
   $('pList').innerHTML=list.length?`<table><tr><th>Name</th><th>Phone</th><th>Allergies</th><th></th></tr>`+list.map(({p,i},n)=>
-   `<tr class="fi" style="animation-delay:${n*40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.allergies)||'—'}</td><td><button class="btn sec" data-use="${i}">New Rx</button></td></tr>`).join('')+'</table>':'<p class="note">No patients yet.</p>';
+   `<tr class="fi" style="animation-delay:${n*40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.allergies)||'—'}</td><td style="white-space:nowrap"><button class="btn sec" data-use="${i}">New Rx</button> <button class="btn x" data-delpt="${i}" title="Delete patient" style="padding:8px 10px">🗑</button></td></tr>`).join('')+'</table>':'<p class="note">No patients yet.</p>';
   $('pList').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{fillPatient(db.patients[b.dataset.use]);showTab('new')});
+  $('pList').querySelectorAll('[data-delpt]').forEach(b=>b.onclick=()=>delPatient(+b.dataset.delpt));
 }
 $('pSearch').oninput=renderPatients;
+// deletes are "soft": the database keeps the row (deleted_at) and the audit trail
+function queueDelete(table,o){if(CLOUD_ON&&o.uid){(db._del=db._del||[]).push({t:table,id:o.uid})}}
+function delRx(i){
+  const r=db.rx[i];if(!r||!confirm(`Delete the prescription for ${r.patient.name} (${r.date})?`))return;
+  db.rx.splice(i,1);queueDelete('prescriptions',r);save();renderHistory();toast('Prescription deleted');
+}
+function delPatient(i){
+  const p=db.patients[i];if(!p||!confirm(`Delete patient ${p.name}? Their past prescriptions are kept.`))return;
+  db.patients.splice(i,1);queueDelete('patients',p);save();renderPatientSelect();renderPatients();toast('Patient deleted');
+}
 function renderHistory(){
   $('hList').innerHTML=db.rx.length?`<table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th></th></tr>`+db.rx.map((r,i)=>
-   `<tr class="fi" style="animation-delay:${Math.min(i,12)*40}ms"><td>${esc(r.date)}<br>${r.sent?'<span class="pill ok">sent</span>':'<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td>${r.meds.map(m=>esc(m.n)).join(', ')}</td>
-    <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button></td></tr>`).join('')+'</table>':'<p class="note">No prescriptions yet.</p>';
-  $('hList').querySelectorAll('[data-pdf]').forEach(b=>b.onclick=async()=>{const r=db.rx[b.dataset.pdf];await getFolder(true);if(await deliverPDF(r)){r.sent=true;save();showDone('Prescription ready')}});
+   `<tr class="fi" style="animation-delay:${Math.min(i,12)*40}ms"><td>${esc(r.date)}${r.demo?' <span class="pill">sample</span>':''}<br>${r.sent?'<span class="pill ok">sent</span>':'<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td>${r.meds.map(m=>esc(m.n)).join(', ')}</td>
+    <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button> <button class="btn x" data-delrx="${i}" title="Delete" style="padding:8px 10px">🗑</button></td></tr>`).join('')+'</table>':'<p class="note">No prescriptions yet.</p>';
+  $('hList').querySelectorAll('[data-pdf]').forEach(b=>b.onclick=async()=>{const r=db.rx[b.dataset.pdf];if(await deliverPDF(r))markSent(r)});
+  $('hList').querySelectorAll('[data-delrx]').forEach(b=>b.onclick=()=>delRx(+b.dataset.delrx));
   $('hList').querySelectorAll('[data-txt]').forEach(b=>b.onclick=()=>openWA(db.rx[b.dataset.txt],buildMessage(db.rx[b.dataset.txt])));
 }
 
 // ---------- settings ----------
 const SF={clinic:'sClinic',doc:'sDoc',qual:'sQual',reg:'sReg',addr:'sAddr',phone:'sPhone',cc:'sCC'};
 const loadSettings=()=>Object.entries(SF).forEach(([k,id])=>$(id).value=db.settings[k]||'');
-$('sSave').onclick=()=>{Object.entries(SF).forEach(([k,id])=>db.settings[k]=$(id).value.trim());save();renderPaper();showDone('Settings saved')};
+$('sSave').onclick=()=>{Object.entries(SF).forEach(([k,id])=>db.settings[k]=$(id).value.trim());mark(db.settings);save();renderPaper();showDone('Settings saved')};
 $('exp').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
@@ -596,11 +755,423 @@ $('exp').onclick=()=>{
 };
 $('imp').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
-  f.text().then(t=>{try{const d=JSON.parse(t);if(!d.settings||!d.patients||!d.rx)throw 0;db=d;save();loadSettings();renderPatientSelect();renderPaper();toast('Backup imported')}catch{toast('Invalid backup file')}});
+  f.text().then(t=>{try{
+    const d=JSON.parse(t);if(!d.settings||!Array.isArray(d.patients)||!Array.isArray(d.rx))throw 0;
+    if(CLOUD_ON){
+      const n=d.rx.filter(r=>!r.demo).length;
+      if(!confirm(`Add ${n} prescription(s) from this backup to the clinic database?`))return;
+      importDb(d);
+    }else{
+      if(!confirm('This replaces all data on this device with the backup. Continue?'))return;
+      db=d;save();loadSettings();renderPatientSelect();renderPaper();toast('Backup imported');
+    }
+  }catch{toast('Invalid backup file')}e.target.value=''});
 };
+
+// ---------- reports / dashboard ----------
+const REP={range:'30',from:'',to:'',dx:'',tbl:false};
+const DAY=864e5,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const rxTime=r=>r.id||Date.parse(r.date)||0;
+const pkey=r=>(r.patient.name||'').trim().toLowerCase()+'|'+normPhone(r.patient.phone);
+const dxTokens=r=>(r.dx||'').split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+const fmtN=n=>n>=10000?(n/1000).toFixed(n%1000?1:0)+'K':n.toLocaleString();
+const dShort=t=>{const d=new Date(t);return d.getDate()+' '+MON[d.getMonth()]};
+let TIPS=[];
+const addTip=(title,rows)=>TIPS.push({title,rows})-1;
+
+function repBounds(){
+  const now=new Date(),t0=sod(now).getTime(),end=t0+DAY-1;
+  if(['7','30','90'].includes(REP.range))return{start:t0-(+REP.range-1)*DAY,end};
+  if(REP.range==='month')return{start:new Date(now.getFullYear(),now.getMonth(),1).getTime(),end};
+  if(REP.range==='year')return{start:new Date(now.getFullYear(),0,1).getTime(),end};
+  if(REP.range==='custom'){
+    const f=REP.from?new Date(REP.from+'T00:00').getTime():t0-29*DAY;
+    const t=REP.to?new Date(REP.to+'T00:00').getTime()+DAY-1:end;
+    return{start:f,end:Math.max(t,f+DAY-1)};
+  }
+  const mn=Math.min(t0,...db.rx.map(rxTime).filter(Boolean));
+  return{start:sod(mn).getTime(),end};
+}
+function repData(){
+  const {start,end}=repBounds(),dxf=REP.dx.toLowerCase(),len=end-start+1;
+  const inR=(r,s,e)=>{const t=rxTime(r);return t>=s&&t<=e};
+  const mDx=r=>!dxf||dxTokens(r).some(x=>x.toLowerCase()===dxf);
+  return{start,end,len,cur:db.rx.filter(r=>inR(r,start,end)&&mDx(r)),prev:db.rx.filter(r=>inR(r,start-len,start-1)&&mDx(r))};
+}
+function countBy(list,keyFn){
+  const m=new Map();
+  list.forEach(x=>{const ks=keyFn(x);(Array.isArray(ks)?ks:[ks]).forEach(k=>{if(!k)return;const l=k.toLowerCase(),e=m.get(l);if(e)e.v++;else m.set(l,{label:k,v:1})})});
+  return[...m.values()].sort((a,b)=>b.v-a.v||a.label.localeCompare(b.label));
+}
+function niceScale(max){
+  const raw=max/4,mag=Math.pow(10,Math.floor(Math.log10(Math.max(raw,.0001)))),n=raw/mag;
+  const step=Math.max(1,(n<=1?1:n<=2?2:n<=5?5:10)*mag);
+  return{step,top:Math.ceil(max/step)*step};
+}
+function buckets(start,end){
+  const days=Math.ceil((end-start+1)/DAY),mode=days<=62?'day':days<=270?'week':'month',out=[];
+  let t=new Date(start);
+  if(mode==='week')t=new Date(t.getFullYear(),t.getMonth(),t.getDate()-((t.getDay()+6)%7));
+  if(mode==='month')t=new Date(t.getFullYear(),t.getMonth(),1);
+  while(t.getTime()<=end){
+    const s=t.getTime();
+    const nx=mode==='day'?new Date(t.getFullYear(),t.getMonth(),t.getDate()+1):mode==='week'?new Date(t.getFullYear(),t.getMonth(),t.getDate()+7):new Date(t.getFullYear(),t.getMonth()+1,1);
+    out.push({s,e:nx.getTime()-1,v:0});t=nx;
+  }
+  return{mode,out};
+}
+const tbl=(heads,rows)=>`<table><tr>${heads.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}" class="note">No data</td></tr>`}</table>`;
+const rcard=(title,sub,viz,table,cls='')=>`<div class="card ${cls}"><h3>${title}</h3>${sub?`<div class="sub">${esc(sub)}</div>`:''}<div class="viz">${viz}</div><div class="tv">${table}</div></div>`;
+
+// SVG column chart, painted after layout so it uses the real width
+const CHARTS={};
+function colChart(host,items,{h=240}={}){
+  const W=Math.max(300,host.clientWidth||600),m={l:40,r:8,t:18,b:28},iw=W-m.l-m.r,ih=h-m.t-m.b;
+  const maxV=Math.max(1,...items.map(i=>i.v)),{step,top}=niceScale(maxV);
+  const slot=iw/items.length,bw=Math.min(24,Math.max(2,slot*.6)),every=Math.ceil(items.length/Math.max(2,Math.floor(iw/70)));
+  let g='';
+  for(let v=0;v<=top;v+=step){const y=m.t+ih-ih*v/top;g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="${v?'#e7e7e7':'#c2c2c2'}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#666">${fmtN(v)}</text>`}
+  const mx=items.reduce((a,b,i)=>b.v>items[a].v?i:a,0);
+  items.forEach((it,i)=>{
+    const x=m.l+i*slot,bx=x+(slot-bw)/2,bh=ih*it.v/top,y=m.t+ih-bh,r=Math.min(4,bw/2,bh),y0=m.t+ih;
+    const ti=addTip(it.title,[{k:it.unit,v:String(it.v),c:'#257de0'}]);
+    g+=`<g class="col" data-ti="${ti}" tabindex="0" aria-label="${esc(it.title)}: ${it.v}">`;
+    if(it.v>0)g+=`<path class="bar" fill="#257de0" d="M${bx},${y0}V${y+r}Q${bx},${y} ${bx+r},${y}H${bx+bw-r}Q${bx+bw},${y} ${bx+bw},${y+r}V${y0}Z"/>`;
+    g+=`<rect x="${x}" y="${m.t}" width="${slot}" height="${ih}" fill="transparent"/></g>`;
+    if(i===mx&&it.v>0)g+=`<text x="${bx+bw/2}" y="${y-6}" text-anchor="middle" font-size="12" font-weight="600" fill="#1f2d2b">${it.v}</text>`;
+    if(i%every===0)g+=`<text x="${x+slot/2}" y="${h-8}" text-anchor="middle" font-size="11" fill="#666">${esc(it.label)}</text>`;
+  });
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Column chart">${g}</svg>`;
+}
+function hbars(rows,total,unit){
+  if(!rows.length)return'<p class="note">No data in this range.</p>';
+  const max=rows[0].v;
+  return rows.map(r=>{
+    const ti=addTip(r.label,[{k:unit,v:String(r.v),c:'#257de0'},{k:'share',v:Math.round(r.v/total*100)+'%'}]);
+    return `<div class="hb" data-ti="${ti}" tabindex="0"><span class="hl" title="${esc(r.label)}">${esc(r.label)}</span><span class="hr"><span class="hf" style="width:${(r.v/max*100).toFixed(1)}%"></span><span class="hv">${r.v}</span></span></div>`;
+  }).join('');
+}
+
+function renderReports(){
+  if(!$('t-reports')||$('t-reports').classList.contains('hide')&&arguments[0]!=='force')return;
+  TIPS=[];tip.classList.remove('on');
+  $('t-reports').classList.toggle('tbl',REP.tbl);$('fTable').textContent=REP.tbl?'Chart view':'Table view';
+  $('fDemo').textContent=db.rx.some(r=>r.demo)?'Remove sample data':'Load sample data';
+  $('fDemo').classList.toggle('hide',CLOUD_ON);   // sample data never goes into the real database
+  $('fCustom').classList.toggle('hide',REP.range!=='custom');
+  // diagnosis filter options (from all data)
+  const dxAll=countBy(db.rx,dxTokens).slice(0,20);
+  $('fDx').innerHTML='<option value="">All diagnoses</option>'+dxAll.map(d=>`<option ${d.label.toLowerCase()===REP.dx.toLowerCase()?'selected':''}>${esc(d.label)}</option>`).join('');
+  const body=$('repBody');
+  if(!db.rx.length){
+    body.innerHTML=`<div class="card empty"><div class="big">📊</div><h3 style="justify-content:center">No prescriptions yet</h3><p class="note">Your dashboard fills up as you save and send prescriptions.${CLOUD_ON?'':' Want to see how it looks first?'}</p>${CLOUD_ON?'':'<button class="btn" id="emptyDemo">Load sample data</button>'}</div>`;
+    if($('emptyDemo'))$('emptyDemo').onclick=toggleDemo;return;
+  }
+  const D=repData(),{cur,prev}=D,n=cur.length;
+  const first=new Map();db.rx.forEach(r=>{const k=pkey(r),t=rxTime(r);if(!first.has(k)||t<first.get(k))first.set(k,t)});
+  const pts=new Set(cur.map(pkey)),newP=[...pts].filter(k=>first.get(k)>=D.start&&first.get(k)<=D.end).length;
+  const avgM=n?(cur.reduce((a,r)=>a+r.meds.length,0)/n):0,sentP=n?Math.round(cur.filter(r=>r.sent).length/n*100):0;
+  let delta='';
+  if(REP.range!=='all'){
+    if(prev.length){const p=Math.round((n-prev.length)/prev.length*100);delta=`<div class="d ${p>=0?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% vs previous period (${prev.length})</div>`}
+    else delta=`<div class="d">No earlier period to compare</div>`;
+  }
+  const kpi=(l,v,extra='',cls='')=>`<div class="card kt ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${extra}</div>`;
+  const kpis=`<div class="kpis">${kpi('Prescriptions',n.toLocaleString(),delta,'hero')}${kpi('Patients seen',pts.size)}${kpi('New patients',newP,'<div class="d">first visit in range</div>')}${kpi('Medicines per Rx',avgM.toFixed(1))}${kpi('Sent on WhatsApp',sentP+'%',`<div class="meter"><i style="width:${sentP}%"></i></div>`)}</div>`;
+
+  // time series
+  const {mode,out:bk}=buckets(D.start,D.end);
+  cur.forEach(r=>{const t=rxTime(r);const b=bk.find(x=>t>=x.s&&t<=x.e);if(b)b.v++});
+  const tItems=bk.map(b=>{const d=new Date(b.s);return{v:b.v,unit:'prescriptions',label:mode==='month'?MON[d.getMonth()]+' '+String(d.getFullYear()).slice(2):dShort(b.s),title:mode==='week'?'Week of '+dShort(b.s):mode==='month'?MON[d.getMonth()]+' '+d.getFullYear():dShort(b.s)+' '+d.getFullYear()}});
+  CHARTS.time=h=>colChart(h,tItems);
+  // diagnoses & medicines
+  const dxC=countBy(cur,dxTokens),mdC=countBy(cur,r=>r.meds.map(m=>m.n.trim()));
+  const dxTot=dxC.reduce((a,b)=>a+b.v,0)||1,mdTot=mdC.reduce((a,b)=>a+b.v,0)||1;
+  // patients: age & gender (latest visit in range)
+  const latest=new Map();cur.forEach(r=>{const k=pkey(r),o=latest.get(k);if(!o||rxTime(r)>rxTime(o))latest.set(k,r)});
+  const ages=[['0–12',0,12],['13–19',13,19],['20–34',20,34],['35–49',35,49],['50–64',50,64],['65+',65,200]].map(([l,a,b])=>({label:l,v:0,a,b}));
+  let noAge=0;const gen={};
+  latest.forEach(r=>{const a=parseInt(r.patient.age,10);if(isNaN(a))noAge++;else{const g=ages.find(x=>a>=x.a&&a<=x.b);if(g)g.v++}const gg=r.patient.gender||'Unknown';gen[gg]=(gen[gg]||0)+1});
+  const aItems=ages.map(a=>({v:a.v,unit:'patients',label:a.label,title:'Age '+a.label}));
+  CHARTS.age=h=>colChart(h,aItems,{h:200});
+  const gOrder=['Male','Female','Other','Unknown'].filter(k=>gen[k]),gCol={Male:'#257de0',Female:'#f47230',Other:'#00b894',Unknown:'#8a8f8e'},gTot=pts.size||1;
+  const gSeg=gOrder.length?`<div class="seg" role="img" aria-label="Patients by gender">${gOrder.map(k=>{const p=Math.round(gen[k]/gTot*100),ti=addTip(k,[{k:'patients',v:String(gen[k]),c:gCol[k]},{k:'share',v:p+'%'}]);return `<div data-ti="${ti}" tabindex="0" style="flex:${gen[k]};background:${gCol[k]}">${p>=12?p+'%':''}</div>`}).join('')}</div><div class="leg">${gOrder.map(k=>`<span><i style="background:${gCol[k]}"></i>${k}</span>`).join('')}</div>`:'<p class="note">No data in this range.</p>';
+  // busy-times heatmap
+  const H0=7,H1=21,cells=Array.from({length:7},()=>Array(H1-H0+1).fill(0));let hmax=0;
+  cur.forEach(r=>{const d=new Date(rxTime(r)),hr=Math.min(H1,Math.max(H0,d.getHours())),row=(d.getDay()+6)%7,c=++cells[row][hr-H0];if(c>hmax)hmax=c});
+  const ramp=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#1b64be','#0e3d7e'],hl=h=>h===12?'12p':h<12?h+'a':(h-12)+'p';
+  let heat='<div class="heat"><span></span>'+Array.from({length:H1-H0+1},(_,i)=>`<span style="text-align:center">${i%2===0?hl(H0+i):''}</span>`).join('');
+  cells.forEach((row,ri)=>{heat+=`<span>${DOW[ri]}</span>`+row.map((v,ci)=>{const ti=addTip(DOW[ri]+', '+hl(H0+ci)+'–'+hl(H0+ci+1),[{k:'prescriptions',v:String(v),c:'#257de0'}]);const col=v?ramp[Math.min(5,Math.floor((v-1)/Math.max(1,hmax)*6))]:'#f0f2f1';return `<div class="c" data-ti="${ti}" tabindex="0" style="background:${col}"></div>`}).join('')});
+  heat+='</div><div class="heatleg">fewer<i></i>more</div>';
+  const heatTbl=tbl(['Day',...Array.from({length:H1-H0+1},(_,i)=>hl(H0+i))],cells.map((r,i)=>[DOW[i],...r]));
+  // follow-ups (operational, not range-filtered)
+  const t0=sod(new Date()).getTime(),lastBy=new Map();
+  db.rx.forEach(r=>{if(!r.follow)return;const k=pkey(r),o=lastBy.get(k);if(!o||rxTime(r)>rxTime(o))lastBy.set(k,r)});
+  const fu=[...lastBy.values()].filter(r=>{const t=new Date(r.follow+'T00:00').getTime();return t>=t0&&t<=t0+14*DAY}).sort((a,b)=>a.follow.localeCompare(b.follow));
+  FU=fu;
+  const fuHtml=fu.length?`<table><tr><th>Visit date</th><th>Patient</th><th>Diagnosis</th><th></th></tr>${fu.map((r,i)=>`<tr><td>${fmtDate(r.follow)}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td><button class="btn wa" data-fu="${i}" style="padding:7px 12px;animation:none">Remind</button></td></tr>`).join('')}</table>`:'<p class="note">No follow-up visits booked in the next 14 days.</p>';
+
+  const sub=`${dShort(D.start)} – ${dShort(D.end)} ${new Date(D.end).getFullYear()}${REP.dx?' · '+REP.dx:''}`;
+  body.innerHTML=kpis+`<div class="rgrid">
+    ${rcard('Prescriptions over time',sub+' · by '+mode,'<div class="chart" data-c="time"></div>',tbl([mode==='day'?'Day':mode==='week'?'Week of':'Month','Prescriptions'],tItems.map(i=>[i.title,i.v])),'span2')}
+    ${rcard('Top diagnoses','Share of prescriptions that mention each',hbars(dxC.slice(0,8),n||1,'prescriptions'),tbl(['Diagnosis','Prescriptions'],dxC.map(d=>[d.label,d.v])))}
+    ${rcard('Most prescribed medicines','Times each medicine appeared',hbars(mdC.slice(0,8),n||1,'prescriptions'),tbl(['Medicine','Times prescribed'],mdC.map(d=>[d.label,d.v])))}
+    ${rcard('Patients by age','Unique patients'+(noAge?` · ${noAge} without age`:''),'<div class="chart" data-c="age"></div>',tbl(['Age group','Patients'],aItems.map(a=>[a.label,a.v])))}
+    ${rcard('Patients by gender','Unique patients',gSeg,tbl(['Gender','Patients'],gOrder.map(k=>[k,gen[k]])))}
+    ${rcard('Busiest times','When prescriptions are written (clinic clock)',heat,heatTbl,'span2')}
+    ${rcard('Upcoming follow-ups','Next 14 days · tap Remind to open WhatsApp',fuHtml,fuHtml,'span2')}
+  </div>`;
+  body.querySelectorAll('[data-c]').forEach(h=>CHARTS[h.dataset.c](h));
+  body.querySelectorAll('[data-fu]').forEach(b=>b.onclick=()=>{
+    const r=FU[b.dataset.fu];
+    openWA(r,`Hello ${r.patient.name}, this is a reminder from ${db.settings.clinic} for your visit on ${fmtDate(r.follow)}. Please reply to confirm. — ${db.settings.doc}`);
+  });
+}
+let FU=[];
+
+// tooltip (values lead, labels follow; textContent only)
+const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);
+function tipShow(ti,x,y){
+  const t=TIPS[ti];if(!t)return;tip.textContent='';
+  const h=document.createElement('div');h.className='tt';h.textContent=t.title;tip.appendChild(h);
+  t.rows.forEach(r=>{const d=document.createElement('div');d.className='tr';if(r.c){const k=document.createElement('i');k.style.background=r.c;d.appendChild(k)}const v=document.createElement('b');v.textContent=r.v;const l=document.createElement('span');l.textContent=r.k;d.append(v,l);tip.appendChild(d)});
+  tip.classList.add('on');
+  const w=tip.offsetWidth,hh=tip.offsetHeight;
+  tip.style.left=Math.max(8,Math.min(x+14,innerWidth-w-8))+'px';
+  tip.style.top=Math.max(8,Math.min(y+14,innerHeight-hh-8))+'px';
+}
+const rb=$('repBody');
+rb.addEventListener('pointermove',e=>{const t=e.target.closest('[data-ti]');t?tipShow(t.dataset.ti,e.clientX,e.clientY):tip.classList.remove('on')});
+rb.addEventListener('pointerleave',()=>tip.classList.remove('on'));
+rb.addEventListener('focusin',e=>{const t=e.target.closest('[data-ti]');if(t){const r=t.getBoundingClientRect();tipShow(t.dataset.ti,r.left+r.width/2,r.top)}});
+rb.addEventListener('focusout',()=>tip.classList.remove('on'));
+addEventListener('scroll',()=>tip.classList.remove('on'),{passive:true});
+let rsz;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>renderReports(),150)});
+
+// filters
+function repRefresh(){const b=$('repBody');b.classList.add('rep-load');setTimeout(()=>{renderReports();b.classList.remove('rep-load')},120)}
+$('fRange').onchange=e=>{REP.range=e.target.value;repRefresh()};
+$('fFrom').onchange=e=>{REP.from=e.target.value;repRefresh()};
+$('fTo').onchange=e=>{REP.to=e.target.value;repRefresh()};
+$('fDx').onchange=e=>{REP.dx=e.target.value;repRefresh()};
+$('fTable').onclick=()=>{REP.tbl=!REP.tbl;renderReports()};
+
+// CSV export of the current slice
+$('fCsv').onclick=()=>{
+  const {cur}=repData();if(!cur.length){toast('Nothing to export for this range');return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Date','Time','Patient','Phone','Age','Gender','Allergies','Diagnosis','Medicines','Advice','Next visit','Sent on WhatsApp']];
+  cur.slice().sort((a,b)=>rxTime(a)-rxTime(b)).forEach(r=>{const d=new Date(rxTime(r));
+    rows.push([d.toISOString().slice(0,10),d.toTimeString().slice(0,5),r.patient.name,r.patient.phone,r.patient.age,r.patient.gender,r.patient.allergies,r.dx,r.meds.map(m=>`${m.n} ${m.f} x ${m.d}`).join('; '),r.advice,r.follow,r.sent?'Yes':'No'])});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));
+  a.download='prescriptions-'+new Date().toISOString().slice(0,10)+'.csv';a.click();toast('Exported '+cur.length+' prescriptions');
+};
+
+// sample data (clearly flagged, removable)
+function toggleDemo(){
+  if(db.rx.some(r=>r.demo)){
+    if(!confirm('Remove all sample prescriptions and patients? Your real data is kept.'))return;
+    db.rx=db.rx.filter(r=>!r.demo);db.patients=db.patients.filter(p=>!p.demo);save();renderPatientSelect();renderReports();toast('Sample data removed');return;
+  }
+  const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
+  const names=['Ramesh Patil','Sunita Kulkarni','Amit Deshmukh','Priya Joshi','Rahul Pawar','Neha Shinde','Vikas More','Anita Jadhav','Sanjay Gaikwad','Kavita Chavan','Mahesh Kale','Pooja Bhosale','Ganesh Sawant','Shweta Kamble','Nitin Waghmare','Rekha Thorat','Suresh Mane','Manisha Pawar','Ajay Salunke','Swati Kadam','Omkar Patil','Meena Shelke','Dinesh Jagtap','Archana Nikam','Prashant Gore','Vaishali Bhoir','Tushar Lokhande','Sneha Mhatre','Kiran Yadav','Rutuja Desai'];
+  const pts=names.map((n,i)=>({name:n,phone:String(9000000000+i*137),age:String(pick([6,9,14,17,22,26,31,38,44,52,58,63,71])),gender:i%7===0?'Other':i%2?'Female':'Male',allergies:i%9===0?'penicillin':'',demo:true}));
+  db.patients.push(...pts);
+  const medsFor={'Dental caries':[6],'Acute pulpitis':[0,4,6],'Pericoronitis':[1,2,8],'Periapical abscess':[1,2,5,7],'Post-extraction':[0,5,8],'Post-RCT':[4,6],'Gingivitis':[8,9],'Dry socket':[2,5,9]};
+  const dxPool=['Dental caries','Dental caries','Dental caries','Acute pulpitis','Acute pulpitis','Post-extraction','Post-extraction','Post-RCT','Gingivitis','Pericoronitis','Periapical abscess','Dry socket'];
+  const now=Date.now(),t0=sod(now).getTime(),list=[];
+  for(let i=0;i<170;i++){
+    let ago=Math.floor(Math.pow(Math.random(),.85)*120),dt=new Date(t0-ago*DAY);
+    if(dt.getDay()===0&&Math.random()<.85){dt=new Date(dt.getTime()-DAY)}
+    const hr=Math.random()<.55?pick([10,11,11,12,13]):pick([17,18,18,19,20]);
+    dt.setHours(hr,rnd(0,59),rnd(0,59));let t=dt.getTime();if(t>now)t=now-i*60000;
+    const p=pts[Math.floor(Math.pow(Math.random(),1.5)*pts.length)],dx=pick(dxPool);
+    const idx=medsFor[dx],ms=[...new Set([pick(idx),pick(idx)])].map(k=>({...TEMPLATES[k]}));
+    const fu=Math.random()<.6?new Date(t+rnd(3,10)*DAY):null;
+    list.push({id:t+i,date:new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),patient:{name:p.name,phone:p.phone,age:p.age,gender:p.gender,allergies:p.allergies},dx,meds:ms,advice:'',follow:fu?fu.toISOString().slice(0,10):'',sent:Math.random()<.88,demo:true});
+  }
+  db.rx.push(...list);db.rx.sort((a,b)=>rxTime(b)-rxTime(a));save();renderPatientSelect();renderReports();toast('Sample data loaded — remove it any time');
+}
+$('fDemo').onclick=toggleDemo;
+
+// ---------- cloud: Supabase login + database sync ----------
+const anyDirty=()=>db.patients.some(p=>p._dirty)||db.rx.some(r=>r._dirty)||!!db.settings._dirty||!!(db._del&&db._del.length);
+function setPill(state,msg){
+  const p=$('syncPill');if(!p)return;
+  const m={ok:['● Synced','pill ok'],pending:['● Saving…','pill warn'],syncing:['● Saving…','pill warn'],error:['● Offline — will retry','pill err']}[state];
+  p.textContent=m[0];p.className=m[1];p.title=msg||'';
+}
+let syncTimer=null;
+function scheduleSync(){clearTimeout(syncTimer);setPill('pending');syncTimer=setTimeout(syncNow,700)}
+async function syncNow(){
+  if(!CLOUD.sb||!CLOUD.clinic||CLOUD.busy)return;
+  CLOUD.busy=true;setPill('syncing');let ok=false;
+  try{
+    const sb=CLOUD.sb,cid=CLOUD.clinic;
+    // parents first (patients), then prescriptions. A record's flag is cleared only if it wasn't edited meanwhile.
+    const dp=db.patients.filter(p=>p._dirty),vp=dp.map(p=>p._dirty);
+    if(dp.length){
+      const {error}=await sb.from('patients').upsert(dp.map(p=>({id:p.uid,clinic_id:cid,name:p.name,phone:p.phone||'',age:String(p.age||''),gender:p.gender||'',allergies:p.allergies||''})));
+      if(error)throw error;dp.forEach((p,i)=>{if(p._dirty===vp[i])delete p._dirty});
+    }
+    const dr=db.rx.filter(r=>r._dirty),vr=dr.map(r=>r._dirty);
+    if(dr.length){
+      const {error}=await sb.from('prescriptions').upsert(dr.map(r=>({id:r.uid,clinic_id:cid,patient_id:r.patientUid||null,rx_time:new Date(r.id).toISOString(),patient:r.patient,diagnosis:r.dx||'',meds:r.meds,advice:r.advice||'',follow_up:r.follow||null,sent:!!r.sent})));
+      if(error)throw error;dr.forEach((r,i)=>{if(r._dirty===vr[i])delete r._dirty});
+    }
+    if(db.settings._dirty){
+      const v=db.settings._dirty,{_dirty,...s}=db.settings;
+      const {error}=await sb.from('clinic_settings').upsert({clinic_id:cid,settings:s});
+      if(error)throw error;if(db.settings._dirty===v)delete db.settings._dirty;
+    }
+    const dels=(db._del||[]).slice();
+    for(const t of ['prescriptions','patients']){
+      const ids=dels.filter(d=>d.t===t).map(d=>d.id);
+      if(ids.length){const {error}=await sb.from(t).update({deleted_at:new Date().toISOString()}).in('id',ids);if(error)throw error}
+    }
+    db._del=(db._del||[]).filter(d=>!dels.includes(d));
+    ok=true;setPill('ok');
+  }catch(e){
+    setPill('error',e&&e.message||String(e));
+    clearTimeout(CLOUD.retry);CLOUD.retry=setTimeout(syncNow,15000);
+  }
+  CLOUD.busy=false;writeCache();
+  if(ok&&anyDirty())scheduleSync();
+}
+async function fetchAll(make){
+  const out=[];
+  for(let from=0;;from+=1000){const {data,error}=await make().range(from,from+999);if(error)throw error;out.push(...data);if(data.length<1000)break}
+  return out;
+}
+async function loadAll(){
+  const sb=CLOUD.sb;
+  const r1=await sb.rpc('bootstrap_clinic',{p_name:DEFAULTS.clinic});if(r1.error)throw r1.error;
+  const cid=CLOUD.clinic=r1.data;
+  const r2=await sb.from('clinic_settings').select('settings').eq('clinic_id',cid).maybeSingle();if(r2.error)throw r2.error;
+  const pts=await fetchAll(()=>sb.from('patients').select('*').eq('clinic_id',cid).is('deleted_at',null).order('created_at').order('id'));
+  const rxs=await fetchAll(()=>sb.from('prescriptions').select('*').eq('clinic_id',cid).is('deleted_at',null).order('rx_time',{ascending:false}).order('id'));
+  const nd={
+    settings:{...DEFAULTS,...Object.fromEntries(Object.entries((r2.data&&r2.data.settings)||{}).filter(([,v])=>v))},
+    patients:pts.map(p=>({uid:p.id,name:p.name,phone:p.phone,age:p.age,gender:p.gender,allergies:p.allergies})),
+    rx:rxs.map(x=>({uid:x.id,id:Date.parse(x.rx_time),date:new Date(x.rx_time).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),patientUid:x.patient_id,patient:x.patient,dx:x.diagnosis||'',meds:x.meds||[],advice:x.advice||'',follow:x.follow_up||'',sent:!!x.sent})),
+    _del:[]
+  };
+  // re-apply work that was saved locally but never reached the server (closed tab while offline)
+  try{
+    const c=JSON.parse(localStorage.getItem(cacheKey())||'null');
+    if(c){
+      const up=(list,o)=>{const i=list.findIndex(x=>x.uid===o.uid);if(i>=0)list[i]=o;else list.push(o)};
+      (c.patients||[]).filter(p=>p._dirty).forEach(p=>up(nd.patients,p));
+      (c.rx||[]).filter(r=>r._dirty).forEach(r=>up(nd.rx,r));
+      if(c.settings&&c.settings._dirty)nd.settings={...nd.settings,...c.settings};
+      (c._del||[]).forEach(d=>{nd._del.push(d);const L=d.t==='patients'?nd.patients:nd.rx,i=L.findIndex(x=>x.uid===d.id);if(i>=0)L.splice(i,1)});
+      nd.rx.sort((a,b)=>b.id-a.id);
+    }
+  }catch(e){}
+  db=nd;
+}
+// merge a backup file / old local data into the current database
+function importDb(d){
+  const real=(d.rx||[]).filter(r=>!r.demo);
+  (d.patients||[]).filter(p=>!p.demo).forEach(p=>upsertPatient({name:p.name,phone:p.phone||'',age:p.age||'',gender:p.gender||'',allergies:p.allergies||''}));
+  let added=0;
+  real.forEach(r=>{
+    if(!r.patient||!r.patient.name||!Array.isArray(r.meds))return;
+    if(db.rx.some(x=>x.id===r.id&&x.patient.name===r.patient.name))return;
+    const pt=upsertPatient({...r.patient});
+    db.rx.push(mark({uid:uuid(),id:r.id||Date.now(),date:r.date,patientUid:pt.uid,patient:r.patient,dx:r.dx||'',meds:r.meds,advice:r.advice||'',follow:r.follow||'',sent:!!r.sent}));added++;
+  });
+  db.rx.sort((a,b)=>b.id-a.id);save();renderPatientSelect();renderPatients();renderHistory();renderReports();
+  toast(`Imported ${added} prescription(s)`);
+}
+function offerMigration(){
+  try{
+    const raw=localStorage.getItem(LS);if(!raw||localStorage.getItem(LS+'.migrated'))return;
+    const d=JSON.parse(raw),n=(d.rx||[]).filter(r=>!r.demo).length;if(!n)return;
+    if(confirm(`Found ${n} prescription(s) saved earlier in this browser. Upload them to the clinic database?`)){importDb(d);localStorage.setItem(LS+'.migrated','1')}
+  }catch(e){}
+}
+function refreshAll(){
+  ['pName','pPhone','pAge','pAll','dx','advice','follow','pSel'].forEach(i=>$(i).value='');meds=[];
+  renderMeds();renderPatientSelect();loadSettings();renderPaper();refreshFolderLabel();showTab('new');
+}
+
+// --- login screen ---
+let authMode='in';
+function setAuthMsg(t,kind){const m=$('aMsg');m.textContent=t||'';m.className='amsg'+(kind==='ok'?' ok':'')+(t?'':' hide')}
+function showAuth(mode='in',msg=''){
+  authMode=mode;$('auth').classList.remove('hide');
+  const T={in:['Sign in','Sign in to open prescriptions'],up:['Create account','First-time setup — create the owner account'],reset:['Send reset link','Enter your email and we’ll send a reset link'],recover:['Set new password','Choose a new password (8+ characters)']}[mode];
+  $('aGo').textContent=T[0];$('authSub').textContent=T[1];
+  $('aEmailWrap').classList.toggle('hide',mode==='recover');$('aEmail').required=mode!=='recover';
+  $('aPwWrap').classList.toggle('hide',mode==='reset');$('aPw').required=mode!=='reset';
+  $('aPw').autocomplete=mode==='in'?'current-password':'new-password';
+  $('aForgot').textContent=mode==='reset'?'Back to sign in':'Forgot password?';
+  $('aToggle').textContent=mode==='up'?'Back to sign in':'Create account';
+  $('aSignupWrap').classList.toggle('hide',!(window.SUPABASE_CONFIG.allowSignup)||mode==='reset'||mode==='recover');
+  $('aForgot').parentElement.classList.toggle('hide',mode==='recover');
+  setAuthMsg(msg);
+}
+$('aForgot').onclick=()=>showAuth(authMode==='reset'?'in':'reset');
+$('aToggle').onclick=()=>showAuth(authMode==='up'?'in':'up');
+$('authForm').onsubmit=async e=>{
+  e.preventDefault();if(!CLOUD.sb)return;
+  const em=$('aEmail').value.trim(),pw=$('aPw').value,a=CLOUD.sb.auth;
+  setAuthMsg('');$('aGo').disabled=true;
+  try{
+    if(authMode==='in'){const {error}=await a.signInWithPassword({email:em,password:pw});if(error)throw error}
+    else if(authMode==='up'){const {data,error}=await a.signUp({email:em,password:pw});if(error)throw error;if(!data.session)setAuthMsg('Check your email to confirm the account, then sign in.','ok')}
+    else if(authMode==='reset'){const {error}=await a.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0].split('?')[0]});if(error)throw error;setAuthMsg('Reset link sent — check your email.','ok')}
+    else{const {error}=await a.updateUser({password:pw});if(error)throw error;const {data}=await a.getSession();if(data.session)onSignedIn(data.session.user)}
+  }catch(err){setAuthMsg(err.message||String(err))}
+  $('aGo').disabled=false;
+};
+async function onSignedIn(user){
+  if(CLOUD.ready&&CLOUD.user&&CLOUD.user.id===user.id)return;
+  CLOUD.user=user;CLOUD.ready=false;
+  setAuthMsg('Loading your clinic data…','ok');
+  try{await loadAll()}catch(e){setAuthMsg('Could not load data: '+(e.message||e));CLOUD.user=null;return}
+  CLOUD.ready=true;
+  $('auth').classList.add('hide');setAuthMsg('');$('aPw').value='';
+  $('acct').classList.remove('hide');$('acctMail').textContent=user.email||'';setPill(anyDirty()?'pending':'ok');
+  refreshAll();offerMigration();if(anyDirty())scheduleSync();
+}
+function onSignedOut(){
+  CLOUD.user=null;CLOUD.clinic=null;CLOUD.ready=false;
+  db={settings:{...DEFAULTS},patients:[],rx:[],_del:[]};
+  $('acct').classList.add('hide');refreshAll();showAuth('in');
+}
+$('signOut').onclick=async()=>{
+  if(anyDirty())await syncNow();
+  if(anyDirty()&&!confirm('Some changes have not been saved to the database yet and will be lost. Sign out anyway?'))return;
+  const k=cacheKey();await CLOUD.sb.auth.signOut();if(k)localStorage.removeItem(k);
+};
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)});
+async function bootCloud(){
+  showAuth('in','Connecting…');$('aGo').disabled=true;
+  try{
+    if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    const c=window.SUPABASE_CONFIG;
+    CLOUD.sb=window.supabase.createClient(c.url,c.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  }catch(e){setAuthMsg('Cannot reach the server. Check your internet connection and reload. ('+(e.message||e)+')');return}
+  $('aGo').disabled=false;setAuthMsg('');
+  CLOUD.sb.auth.onAuthStateChange((ev,s)=>{
+    // never await Supabase calls inside this callback – defer them
+    if(ev==='PASSWORD_RECOVERY')setTimeout(()=>showAuth('recover'),0);
+    else if(ev==='SIGNED_OUT'&&CLOUD.user)setTimeout(onSignedOut,0);
+    else if(ev==='SIGNED_IN'&&s&&s.user&&authMode!=='recover')setTimeout(()=>onSignedIn(s.user),0);
+  });
+  const {data}=await CLOUD.sb.auth.getSession();
+  if(data.session&&authMode!=='recover')onSignedIn(data.session.user);
+}
+addEventListener('online',()=>{if(CLOUD.ready)syncNow()});
+addEventListener('beforeunload',e=>{if(CLOUD_ON&&anyDirty()){e.preventDefault();e.returnValue=''}});
 
 // ---------- init ----------
 renderChips();renderMeds();renderPatientSelect();loadSettings();renderPaper();refreshFolderLabel();
+if(CLOUD_ON)bootCloud();else $('localMode').classList.remove('hide');
 requestAnimationFrame(moveInd);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(moveInd);
 </script>
 </body>
