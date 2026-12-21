@@ -5,5 +5,5 @@
 window.SUPABASE_CONFIG = {
   url: 'https://fmxqyfjbkiwuyezhwyus.supabase.co',
   anon: 'sb_publishable_sNFC49W91crw9uTehl1d6Q_sla3-wfF',
-  allowSignup: true        // set to false once the owner's account exists
+  allowSignup: false       // owner's account exists; add staff from the Supabase dashboard (see SETUP.md)
 };

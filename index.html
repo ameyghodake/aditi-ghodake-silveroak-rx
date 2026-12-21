@@ -99,6 +99,8 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
 .attach.on{transform:none;pointer-events:auto}
 .attach .ac{background:#fff;border-radius:20px;padding:20px 22px;max-width:480px;width:100%;box-shadow:0 -4px 40px rgba(20,20,19,.28);border-top:4px solid var(--wa)}
 /* ---------- login & sync ---------- */
+.consent{display:flex;gap:10px;align-items:center;margin:16px 0 4px;font-size:14px;color:var(--ink);cursor:pointer}
+.consent input{width:18px;height:18px;accent-color:var(--g1);flex:none}
 .auth{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--bg)}
 .authcard{background:#fff;border-radius:22px;padding:30px 30px 24px;width:100%;max-width:400px;box-shadow:0 24px 70px rgba(20,20,19,.2);animation:pop .5s var(--ease) both}
 .authcard .logo{margin:0 auto 10px}
@@ -265,6 +267,7 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
       <textarea id="advice" placeholder="Instructions for the patient"></textarea>
       <div class="chips" id="advChips"></div>
       <label>Next visit</label><input id="follow" type="date">
+      <label class="consent"><input type="checkbox" id="consent"> Patient agrees to receive this prescription on WhatsApp</label>
       <div class="actions">
         <button class="btn wa" id="sendPDF">Send PDF on WhatsApp</button>
         <button class="btn sec" id="sendTxt">Send as text</button>
@@ -313,14 +316,24 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
     <div class="row">
       <div><label>Doctor name</label><input id="sDoc"></div>
       <div><label>Qualification</label><input id="sQual"></div>
-      <div><label>Registration no.</label><input id="sReg"></div>
+      <div><label>Registration no. *</label><input id="sReg" placeholder="Dental council reg. no."></div>
     </div>
     <label>Address</label><textarea id="sAddr"></textarea>
     <div class="row">
-      <div><label>Clinic phone</label><input id="sPhone"></div>
+      <div><label>Clinic phone *</label><input id="sPhone" inputmode="tel"></div>
       <div><label>Default country code</label><input id="sCC"></div>
     </div>
     <div class="actions"><button class="btn" id="sSave">Save settings</button></div>
+  </div>
+
+  <div class="card" style="max-width:680px">
+    <h3>Screen lock</h3>
+    <p class="note" style="margin-top:0">Locks this screen after 5 idle minutes so patient details are not visible at the desk. The PIN is stored on this device only.</p>
+    <div class="row">
+      <div><label for="pinNew">PIN (4–6 digits)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div style="align-self:end"><button class="btn sec" id="pinSet">Set PIN</button> <button class="btn sec" id="pinOff">Remove PIN</button></div>
+    </div>
+    <p class="note" id="pinState"></p>
   </div>
 
   <div class="card" style="max-width:680px">
@@ -347,6 +360,14 @@ tr.fi{animation:fadeUp .4s var(--ease) both}
   <div class="amsg hide" id="aMsg"></div>
   <button class="btn" id="aGo" type="submit">Sign in</button>
   <p class="links"><a id="aForgot">Forgot password?</a><span id="aSignupWrap" class="hide"> · <a id="aToggle">Create account</a></span></p>
+</form></div>
+<div class="auth hide" id="lock" style="z-index:80"><form class="authcard" id="lockForm">
+  <div class="logo"><span>🦷</span></div>
+  <h2 class="serif">Screen locked</h2>
+  <p class="sub2">Enter your PIN to continue</p>
+  <label for="lockPin">PIN</label><input id="lockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+  <div class="amsg hide" id="lockMsg">Wrong PIN</div>
+  <button class="btn" type="submit">Unlock</button>
 </form></div>
 <div class="toast" id="toast"></div>
 <div class="attach" id="attach"><div class="ac">
@@ -651,6 +672,8 @@ const shortMsg=r=>`Hello ${r.patient.name}, please find your prescription from $
 const openWA=(r,text)=>window.open('https://wa.me/'+normPhone(r.patient.phone)+'?text='+encodeURIComponent(text),'_blank');
 
 function validate(needPhone){
+  const s=db.settings;
+  if(!(s.reg||'').trim()||!(s.phone||'').trim()){toast('Add the registration number and clinic phone in Settings first');showTab('settings');$((s.reg||'').trim()?'sPhone':'sReg').focus();return null}
   const r=curRx();
   if(!r.patient.name){toast('Enter the patient name');return null}
   if(!r.meds.length){toast('Add at least one medicine');return null}
@@ -693,21 +716,25 @@ async function sendPDF(r){
   if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
   if(await deliverPDF(r))markSent(r);
 }
-$('sendPDF').onclick=async()=>{const r=validate(true);if(!r)return;persist(r);await sendPDF(r)};
-$('sendTxt').onclick=async()=>{
-  const r=validate(true);if(!r)return;
+let busy=false;
+const guard=fn=>async()=>{if(busy)return;busy=true;try{await fn()}finally{busy=false}};
+const needConsent=()=>{if($('consent').checked)return false;toast('Tick the box to confirm the patient agrees to receive it on WhatsApp');$('consent').focus();return true};
+$('sendPDF').onclick=guard(async()=>{const r=validate(true);if(!r||needConsent())return;persist(r);$('consent').checked=false;await sendPDF(r)});
+$('sendTxt').onclick=guard(async()=>{
+  const r=validate(true);if(!r||needConsent())return;
   const w=allergyWarnings();
   if(w.length&&!confirm('Allergy warning for: '+w.join(', ')+'\nSend anyway?'))return;
   await getFolder(true);persist(r);
   if(openWA(r,buildMessage(r))){markSent(r);showDone('Chat opened')}else toast('Pop-up blocked — allow pop-ups for this page');
+  $('consent').checked=false;
   storeFile(await makePDF(r),fileName(r),false);
-};
-$('saveOnly').onclick=async()=>{
+});
+$('saveOnly').onclick=guard(async()=>{
   const r=validate(false);if(!r)return;
   await getFolder(true);persist(r);
   const where=await storeFile(await makePDF(r),fileName(r),true);
   showDone(where==='folder'?'Saved to folder':'PDF downloaded');
-};
+});
 $('print').onclick=()=>{if(validate(false))window.print()};
 $('clear').onclick=()=>{
   ['pName','pPhone','pAge','pAll','dx','advice','follow'].forEach(i=>$(i).value='');
@@ -736,7 +763,7 @@ function delPatient(i){
 }
 function renderHistory(){
   $('hList').innerHTML=db.rx.length?`<table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th></th></tr>`+db.rx.map((r,i)=>
-   `<tr class="fi" style="animation-delay:${Math.min(i,12)*40}ms"><td>${esc(r.date)}${r.demo?' <span class="pill">sample</span>':''}<br>${r.sent?'<span class="pill ok">sent</span>':'<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td>${r.meds.map(m=>esc(m.n)).join(', ')}</td>
+   `<tr class="fi" style="animation-delay:${Math.min(i,12)*40}ms"><td>${esc(r.date)}${r.demo?' <span class="pill">sample</span>':''}<br>${r.sent?'<span class="pill ok">opened in WhatsApp</span>':'<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx)||'—'}</td><td>${r.meds.map(m=>esc(m.n)).join(', ')}</td>
     <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button> <button class="btn x" data-delrx="${i}" title="Delete" style="padding:8px 10px">🗑</button></td></tr>`).join('')+'</table>':'<p class="note">No prescriptions yet.</p>';
   $('hList').querySelectorAll('[data-pdf]').forEach(b=>b.onclick=async()=>{const r=db.rx[b.dataset.pdf];if(await deliverPDF(r))markSent(r)});
   $('hList').querySelectorAll('[data-delrx]').forEach(b=>b.onclick=()=>delRx(+b.dataset.delrx));
@@ -747,6 +774,29 @@ function renderHistory(){
 const SF={clinic:'sClinic',doc:'sDoc',qual:'sQual',reg:'sReg',addr:'sAddr',phone:'sPhone',cc:'sCC'};
 const loadSettings=()=>Object.entries(SF).forEach(([k,id])=>$(id).value=db.settings[k]||'');
 $('sSave').onclick=()=>{Object.entries(SF).forEach(([k,id])=>db.settings[k]=$(id).value.trim());mark(db.settings);save();renderPaper();showDone('Settings saved')};
+// ---------- screen lock (device-local PIN, 5-minute idle) ----------
+const PIN_KEY='dentrx.pin',IDLE_MS=5*60*1000;
+const hashPin=async(pin,salt)=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const getPin=()=>{try{return JSON.parse(localStorage.getItem(PIN_KEY)||'null')}catch{return null}};
+let idleT;
+function pinUI(){$('pinState').textContent=getPin()?'Screen lock is ON.':'Screen lock is OFF — set a PIN to turn it on.'}
+function lockNow(){if(!getPin())return;$('lockPin').value='';$('lockMsg').classList.add('hide');$('lock').classList.remove('hide');setTimeout(()=>$('lockPin').focus(),50)}
+function bumpIdle(){clearTimeout(idleT);if(getPin()&&$('lock').classList.contains('hide'))idleT=setTimeout(lockNow,IDLE_MS)}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev,bumpIdle,{passive:true}));
+$('pinSet').onclick=async()=>{
+  const v=$('pinNew').value.trim();
+  if(!/^\d{4,6}$/.test(v)){toast('PIN must be 4 to 6 digits');return}
+  if(!crypto.subtle){toast('Screen lock needs a secure (https) page');return}
+  const salt=uuid();localStorage.setItem(PIN_KEY,JSON.stringify({salt,h:await hashPin(v,salt)}));
+  $('pinNew').value='';pinUI();bumpIdle();showDone('PIN set');
+};
+$('pinOff').onclick=()=>{if(!getPin())return;if(!confirm('Turn off the screen lock?'))return;localStorage.removeItem(PIN_KEY);clearTimeout(idleT);pinUI();toast('Screen lock off')};
+$('lockForm').onsubmit=async e=>{
+  e.preventDefault();const p=getPin();if(!p){$('lock').classList.add('hide');return}
+  if(await hashPin($('lockPin').value,p.salt)===p.h){$('lock').classList.add('hide');bumpIdle()}
+  else{$('lockMsg').classList.remove('hide');$('lockPin').value='';$('lockPin').focus()}
+};
+pinUI();lockNow();bumpIdle();
 $('exp').onclick=()=>{
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
@@ -877,7 +927,7 @@ function renderReports(){
     else delta=`<div class="d">No earlier period to compare</div>`;
   }
   const kpi=(l,v,extra='',cls='')=>`<div class="card kt ${cls}"><div class="l">${l}</div><div class="v">${v}</div>${extra}</div>`;
-  const kpis=`<div class="kpis">${kpi('Prescriptions',n.toLocaleString(),delta,'hero')}${kpi('Patients seen',pts.size)}${kpi('New patients',newP,'<div class="d">first visit in range</div>')}${kpi('Medicines per Rx',avgM.toFixed(1))}${kpi('Sent on WhatsApp',sentP+'%',`<div class="meter"><i style="width:${sentP}%"></i></div>`)}</div>`;
+  const kpis=`<div class="kpis">${kpi('Prescriptions',n.toLocaleString(),delta,'hero')}${kpi('Patients seen',pts.size)}${kpi('New patients',newP,'<div class="d">first visit in range</div>')}${kpi('Medicines per Rx',avgM.toFixed(1))}${kpi('Opened in WhatsApp',sentP+'%',`<div class="meter"><i style="width:${sentP}%"></i></div>`)}</div>`;
 
   // time series
   const {mode,out:bk}=buckets(D.start,D.end);
@@ -960,7 +1010,7 @@ $('fTable').onclick=()=>{REP.tbl=!REP.tbl;renderReports()};
 $('fCsv').onclick=()=>{
   const {cur}=repData();if(!cur.length){toast('Nothing to export for this range');return}
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['Date','Time','Patient','Phone','Age','Gender','Allergies','Diagnosis','Medicines','Advice','Next visit','Sent on WhatsApp']];
+  const rows=[['Date','Time','Patient','Phone','Age','Gender','Allergies','Diagnosis','Medicines','Advice','Next visit','Opened in WhatsApp']];
   cur.slice().sort((a,b)=>rxTime(a)-rxTime(b)).forEach(r=>{const d=new Date(rxTime(r));
     rows.push([d.toISOString().slice(0,10),d.toTimeString().slice(0,5),r.patient.name,r.patient.phone,r.patient.age,r.patient.gender,r.patient.allergies,r.dx,r.meds.map(m=>`${m.n} ${m.f} x ${m.d}`).join('; '),r.advice,r.follow,r.sent?'Yes':'No'])});
   const a=document.createElement('a');
@@ -1147,11 +1197,11 @@ $('signOut').onclick=async()=>{
   if(anyDirty()&&!confirm('Some changes have not been saved to the database yet and will be lost. Sign out anyway?'))return;
   const k=cacheKey();await CLOUD.sb.auth.signOut();if(k)localStorage.removeItem(k);
 };
-const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)});
+const loadScript=(src,integrity)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='anonymous'}s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s)});
 async function bootCloud(){
   showAuth('in','Connecting…');$('aGo').disabled=true;
   try{
-    if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js','sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7');
     const c=window.SUPABASE_CONFIG;
     CLOUD.sb=window.supabase.createClient(c.url,c.anon,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   }catch(e){setAuthMsg('Cannot reach the server. Check your internet connection and reload. ('+(e.message||e)+')');return}
