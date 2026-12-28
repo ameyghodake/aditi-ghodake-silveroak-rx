@@ -21,9 +21,10 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header>
+<aside class="app-sidebar" aria-label="Clinic navigation">
   <div class="brand"><div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
-    <div><h1>Silver Oak Dental Clinic</h1><small>Prescription desk · Dr. Aditi Ghodake</small></div></div>
+    <div><h1>Silver Oak</h1><small>Dental Clinic</small></div></div>
+  <div class="sidebar-label">WORKSPACE</div>
   <nav id="nav" aria-label="Main">
     <span class="ind" id="ind"></span>
     <button data-t="new" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="icons.svg#file-pen-line"/></svg><span class="full">New Prescription</span><span class="short">New Rx</span></button>
@@ -32,10 +33,14 @@
     <button data-t="reports"><svg class="ic" aria-hidden="true"><use href="icons.svg#chart-column"/></svg><span>Reports</span></button>
     <button data-t="settings"><svg class="ic" aria-hidden="true"><use href="icons.svg#settings"/></svg><span>Settings</span></button>
   </nav>
-  <div id="acct" class="hide"><span class="pill" id="syncPill">● Synced</span><span id="acctMail"></span><button class="btn sec" id="signOut">Sign out</button></div>
-  <span class="mode hide" id="localMode" title="Add your Supabase keys in config.js to enable login and cloud storage">Local mode</span>
-</header>
-<main id="main" tabindex="-1">
+  <div class="sidebar-foot">
+    <div id="acct" class="hide"><span class="pill" id="syncPill">● Synced</span><span id="acctMail"></span><button class="btn sec" id="signOut">Sign out</button></div>
+    <span class="mode hide" id="localMode" title="Add your Supabase keys in config.js to enable login and cloud storage">Local mode</span>
+    <div class="doctor-chip"><span class="doctor-avatar">AG</span><span><b>Dr. Aditi Ghodake</b><small>Prescription desk</small></span></div>
+  </div>
+</aside>
+<main id="main" class="app-main" tabindex="-1">
+<div class="topbar noprint"><div><span class="topbar-kicker">SILVER OAK DENTAL CLINIC</span><div class="topbar-title" id="viewTitle">New prescription</div></div><div class="topbar-right"><span class="secure-indicator"><span></span> Private clinical workspace</span><span class="today-label" id="todayLabel"></span></div></div>
 
 <section id="t-new" class="grid sect">
   <div class="workspace-intro noprint">
