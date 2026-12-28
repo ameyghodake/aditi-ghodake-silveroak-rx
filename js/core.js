@@ -62,6 +62,8 @@ function moveInd(){
   if(b){i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px'}
 }
 function showTab(t){
+  const viewTitles={new:'New prescription',patients:'Patient directory',history:'Prescription history',reports:'Practice insights',settings:'Clinic settings'};
+  const viewTitle=$('viewTitle');if(viewTitle)viewTitle.textContent=viewTitles[t]||'Clinic workspace';
   document.querySelectorAll('nav button').forEach(x=>{const on=x.dataset.t===t;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
   TABS.forEach(k=>$('t-'+k).classList.toggle('hide',k!==t));
   moveInd();
@@ -72,6 +74,7 @@ function showTab(t){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
 addEventListener('resize',moveInd);
+const todayLabel=$('todayLabel');if(todayLabel)todayLabel.textContent=new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date());
 
 // ---------- helpers ----------
 function normPhone(p){
