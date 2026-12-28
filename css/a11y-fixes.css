@@ -16,8 +16,8 @@
    copy those values here. The block below is a safe placeholder — adjust
    after inspecting computed styles in DevTools. */
 .brand .brand-name {
-  margin: 0;
-  /* Copy the rest of your existing `.brand h1` declarations here, e.g.:
+    margin: 0;
+    /* Copy the rest of your existing `.brand h1` declarations here, e.g.:
      font-family: var(--font-serif);
      font-size: 1.05rem;
      font-weight: 700;
@@ -30,31 +30,73 @@
    Now an <h1>. Browsers give <h1> a default margin-block: 0.67em.
    The title must sit flush with its kicker like the old <div> did. */
 .topbar-title {
-  margin: 0;
+    margin: 0;
 }
 
 /* --- 3. Custom date range row ---------------------------------------------
    Inline `style="display:flex;gap:6px"` was removed from #fCustom
    because inline styles override `.hide`. Now driven by CSS. */
 .f-custom {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+    display: flex;
+    gap: 6px;
+    align-items: center;
 }
+
 .f-custom.hide {
-  display: none;
+    display: none;
 }
 
 /* --- 4. Reduced-motion safety net ----------------------------------------
    Respects the user's OS setting across the whole app, regardless of
    which file each animation lives in. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Silver Oak: sidebar navigation cleanup */
+
+.app-sidebar #nav {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.app-sidebar #nav::before,
+.app-sidebar #nav::after {
+  content: none !important;
+  display: none !important;
+}
+
+.app-sidebar #ind {
+  display: none !important;
+}
+
+/* Navigation buttons */
+.app-sidebar #nav button {
+  border: 1px solid transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Selected navigation item */
+.app-sidebar #nav button.on,
+.app-sidebar #nav button[aria-current="page"] {
+  background: #eaf2eb;
+  color: #174537;
+  border-radius: 10px;
+  border-color: transparent;
+}
+
+/* Accessible keyboard focus */
+.app-sidebar #nav button:focus-visible {
+  outline: 3px solid #78b99b !important;
+  outline-offset: 2px;
 }
