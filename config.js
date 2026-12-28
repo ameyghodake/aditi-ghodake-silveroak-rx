@@ -1,6 +1,6 @@
 // Supabase connection for the clinic database.
 // The publishable (anon) key is safe to publish: access is protected by
-// login + row-level security. NEVER put a "secret" / "service_role" key here.
+// login + row-level security. Never place a privileged database credential here.
 // Leave url and anon empty to run in local mode (browser-only, no login).
 window.SUPABASE_CONFIG = {
   url: 'https://fmxqyfjbkiwuyezhwyus.supabase.co',
