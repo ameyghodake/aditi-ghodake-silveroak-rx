@@ -21,203 +21,305 @@
 <link rel="stylesheet" href="css/signature-workspace.css">
 <link rel="stylesheet" href="css/silveroak-premium.css">
 <link rel="stylesheet" href="css/silveroak-redesign-v2.css">
+<link rel="stylesheet" href="css/a11y-fixes.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<noscript><p style="padding:16px;font-family:system-ui,sans-serif">This prescription desk needs JavaScript enabled to run.</p></noscript>
+
 <aside class="app-sidebar" aria-label="Clinic navigation">
-  <div class="brand"><div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
-    <div><h1>Silver Oak</h1><small>Dental Clinic</small></div></div>
-  <div class="sidebar-label">WORKSPACE</div>
-  <nav id="nav" aria-label="Main">
-    <span class="ind" id="ind"></span>
-    <button data-t="new" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="icons.svg#file-pen-line"/></svg><span class="full">New Prescription</span><span class="short">New Rx</span></button>
-    <button data-t="patients"><svg class="ic" aria-hidden="true"><use href="icons.svg#users"/></svg><span>Patients</span></button>
-    <button data-t="history"><svg class="ic" aria-hidden="true"><use href="icons.svg#history"/></svg><span>History</span></button>
-    <button data-t="reports"><svg class="ic" aria-hidden="true"><use href="icons.svg#chart-column"/></svg><span>Reports</span></button>
-    <button data-t="settings"><svg class="ic" aria-hidden="true"><use href="icons.svg#settings"/></svg><span>Settings</span></button>
+  <div class="brand">
+    <div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
+    <div>
+      <div class="brand-name">Silver Oak</div>
+      <small>Dental Clinic</small>
+    </div>
+  </div>
+  <div class="sidebar-label" id="navLabel">WORKSPACE</div>
+  <nav id="nav" aria-label="Main" aria-labelledby="navLabel">
+    <span class="ind" id="ind" aria-hidden="true"></span>
+    <button type="button" data-t="new" class="on" aria-current="page" aria-controls="t-new">
+      <svg class="ic" aria-hidden="true"><use href="icons.svg#file-pen-line"/></svg>
+      <span class="full">New Prescription</span><span class="short">New Rx</span>
+    </button>
+    <button type="button" data-t="patients" aria-controls="t-patients">
+      <svg class="ic" aria-hidden="true"><use href="icons.svg#users"/></svg><span>Patients</span>
+    </button>
+    <button type="button" data-t="history" aria-controls="t-history">
+      <svg class="ic" aria-hidden="true"><use href="icons.svg#history"/></svg><span>History</span>
+    </button>
+    <button type="button" data-t="reports" aria-controls="t-reports">
+      <svg class="ic" aria-hidden="true"><use href="icons.svg#chart-column"/></svg><span>Reports</span>
+    </button>
+    <button type="button" data-t="settings" aria-controls="t-settings">
+      <svg class="ic" aria-hidden="true"><use href="icons.svg#settings"/></svg><span>Settings</span>
+    </button>
   </nav>
   <div class="sidebar-foot">
-    <div id="acct" class="hide"><span class="pill" id="syncPill">● Synced</span><span id="acctMail"></span><button class="btn sec" id="signOut">Sign out</button></div>
+    <div id="acct" class="hide">
+      <span class="pill" id="syncPill" role="status" aria-live="polite">● Synced</span>
+      <span id="acctMail"></span>
+      <button type="button" class="btn sec" id="signOut">Sign out</button>
+    </div>
     <span class="mode hide" id="localMode" title="Add your Supabase keys in config.js to enable login and cloud storage">Local mode</span>
-    <div class="doctor-chip"><span class="doctor-avatar">AG</span><span><b>Dr. Aditi Ghodake</b><small>Prescription desk</small></span></div>
+    <div class="doctor-chip">
+      <span class="doctor-avatar" aria-hidden="true">AG</span>
+      <span><b>Dr. Aditi Ghodake</b><small>Prescription desk</small></span>
+    </div>
   </div>
 </aside>
+
 <main id="main" class="app-main" tabindex="-1">
-<div class="topbar noprint"><div><span class="topbar-kicker">SILVER OAK DENTAL CLINIC</span><div class="topbar-title" id="viewTitle">New prescription</div></div><div class="topbar-right"><span class="secure-indicator"><span></span> Private clinical workspace</span><span class="today-label" id="todayLabel"></span></div></div>
+  <header class="topbar noprint">
+    <div>
+      <span class="topbar-kicker">SILVER OAK DENTAL CLINIC</span>
+      <h1 class="topbar-title" id="viewTitle" tabindex="-1">New prescription</h1>
+    </div>
+    <div class="topbar-right">
+      <span class="secure-indicator"><span aria-hidden="true"></span> Private clinical workspace</span>
+      <span class="today-label" id="todayLabel"></span>
+    </div>
+  </header>
 
-<section id="t-new" class="grid sect">
-  <div class="workspace-intro noprint">
-    <div><span class="eyebrow">CLINICAL WORKSPACE</span><h2>Prescription desk</h2><p>Prepare a clear, patient-ready prescription with a live preview.</p></div>
-    <div class="intro-note"><span class="dot" aria-hidden="true"></span> Your workspace is ready</div>
-  </div>
-  <div class="noprint">
-    <div class="card">
-      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#user"/></svg>Patient</h3>
-      <label>Search saved patient</label>
-      <input id="pSel" list="pDl" placeholder="Type a name or phone number…" autocomplete="off">
-      <datalist id="pDl"></datalist>
-      <div class="row">
-        <div><label>Name *</label><input id="pName" placeholder="Full name" maxlength="120" autocomplete="off"></div>
-        <div><label>WhatsApp number *</label><input id="pPhone" placeholder="98xxxxxx10" maxlength="20" inputmode="tel" autocomplete="off"></div>
+  <section id="t-new" class="grid sect" aria-label="New prescription">
+    <div class="workspace-intro noprint">
+      <div>
+        <span class="eyebrow">CLINICAL WORKSPACE</span>
+        <h2>Prescription desk</h2>
+        <p>Prepare a clear, patient-ready prescription with a live preview.</p>
       </div>
-      <div class="row">
-        <div><label>Age</label><input id="pAge" type="number" min="0" max="120"></div>
-        <div><label>Gender</label><select id="pGen"><option>Male</option><option>Female</option><option>Other</option></select></div>
-        <div><label>Known allergies</label><input id="pAll" placeholder="e.g. penicillin" maxlength="500"></div>
+      <div class="intro-note"><span class="dot" aria-hidden="true"></span> Your workspace is ready</div>
+    </div>
+
+    <div class="noprint">
+      <div class="card" role="group" aria-labelledby="patientH">
+        <h3 id="patientH"><svg class="ic" aria-hidden="true"><use href="icons.svg#user"/></svg>Patient</h3>
+        <label for="pSel">Search saved patient</label>
+        <input id="pSel" list="pDl" placeholder="Type a name or phone number…" autocomplete="off" enterkeyhint="next">
+        <datalist id="pDl"></datalist>
+        <div class="row">
+          <div>
+            <label for="pName">Name <span aria-hidden="true">*</span></label>
+            <input id="pName" placeholder="Full name" maxlength="120" autocomplete="off" autocapitalize="words" required aria-required="true">
+          </div>
+          <div>
+            <label for="pPhone">WhatsApp number <span aria-hidden="true">*</span></label>
+            <input id="pPhone" placeholder="98xxxxxx10" maxlength="20" inputmode="tel" autocomplete="off" spellcheck="false" required aria-required="true">
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="pAge">Age</label><input id="pAge" type="number" min="0" max="120" placeholder="e.g. 34"></div>
+          <div><label for="pGen">Gender</label><select id="pGen"><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div><label for="pAll">Known allergies</label><input id="pAll" placeholder="e.g. penicillin" maxlength="500" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="card" role="group" aria-labelledby="dxH">
+        <h3 id="dxH"><svg class="ic" aria-hidden="true"><use href="icons.svg#search"/></svg>Diagnosis / Procedure</h3>
+        <input id="dx" maxlength="500" placeholder="e.g. Acute pulpitis 36 – RCT started" autocapitalize="sentences" enterkeyhint="next">
+        <div class="chips" id="dxChips"></div>
+      </div>
+
+      <div class="card" role="group" aria-labelledby="medsH">
+        <h3 id="medsH"><svg class="ic" aria-hidden="true"><use href="icons.svg#pill"/></svg>Medicines</h3>
+        <div class="chips" id="tplChips"></div>
+        <div id="meds" aria-live="polite"></div>
+        <div id="warns" role="alert" aria-live="assertive"></div>
+        <button type="button" class="btn sec" id="addMed" style="margin-top:8px">+ Add custom medicine</button>
+      </div>
+
+      <div class="card" role="group" aria-labelledby="adviceH">
+        <h3 id="adviceH"><svg class="ic" aria-hidden="true"><use href="icons.svg#clipboard-list"/></svg>Advice &amp; follow-up</h3>
+        <textarea id="advice" maxlength="4000" placeholder="Instructions for the patient" autocapitalize="sentences" aria-label="Instructions for the patient"></textarea>
+        <div class="chips" id="advChips"></div>
+        <label for="follow">Next visit</label>
+        <input id="follow" type="date">
+        <label class="consent"><input type="checkbox" id="consent"> Patient agrees to receive this prescription on WhatsApp</label>
+        <div class="actions">
+          <button type="button" class="btn wa" id="sendPDF">Send PDF on WhatsApp</button>
+          <button type="button" class="btn sec" id="sendTxt">Send as text</button>
+          <button type="button" class="btn sec" id="saveOnly">Save PDF</button>
+          <button type="button" class="btn sec" id="print">Print</button>
+          <button type="button" class="btn sec" id="clear">Clear</button>
+        </div>
+        <p class="note" id="saveNote" role="status" aria-live="polite"></p>
       </div>
     </div>
 
+    <div class="paperwrap">
+      <p class="cap noprint">Live preview</p>
+      <div class="paper" id="paper" role="region" aria-label="Live prescription preview"></div>
+    </div>
+  </section>
+
+  <section id="t-patients" class="hide sect" aria-label="Patients">
     <div class="card">
-      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#search"/></svg>Diagnosis / Procedure</h3>
-      <input id="dx" maxlength="500" placeholder="e.g. Acute pulpitis 36 – RCT started">
-      <div class="chips" id="dxChips"></div>
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#users"/></svg>Patients</h3>
+      <input id="pSearch" type="search" placeholder="Search by name or phone" aria-label="Search patients">
+      <div id="pList" style="margin-top:10px" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="t-history" class="hide sect" aria-label="Prescription history">
+    <div class="card">
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#history"/></svg>Prescription history</h3>
+      <div class="tools">
+        <input id="hSearch" type="search" placeholder="Search patient, diagnosis or medicine" aria-label="Search prescriptions">
+        <select id="hStatus" aria-label="Filter by status">
+          <option value="all">All</option>
+          <option value="opened">Opened in WhatsApp</option>
+          <option value="saved">Saved only</option>
+        </select>
+        <select id="hSort" aria-label="Sort order">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+        </select>
+      </div>
+      <div id="hList" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="t-reports" class="hide sect" aria-label="Reports">
+    <div class="card filters">
+      <select id="fRange" aria-label="Date range">
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="month">This month</option>
+        <option value="year">This year</option>
+        <option value="all">All time</option>
+        <option value="custom">Custom range…</option>
+      </select>
+      <span id="fCustom" class="hide f-custom">
+        <input type="date" id="fFrom" aria-label="From">
+        <input type="date" id="fTo" aria-label="To">
+      </span>
+      <select id="fDx" aria-label="Diagnosis"></select>
+      <span class="sp"></span>
+      <button type="button" class="btn sec" id="fTable">Table view</button>
+      <button type="button" class="btn sec" id="fCsv">Export CSV</button>
+      <button type="button" class="btn sec" id="fDemo">Load sample data</button>
+    </div>
+    <div id="repBody"></div>
+  </section>
+
+  <section id="t-settings" class="hide sect" aria-label="Settings">
+    <div class="card" style="max-width:680px">
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#building-2"/></svg>Clinic details</h3>
+      <label for="sClinic">Clinic name</label>
+      <input id="sClinic" autocomplete="organization">
+      <div class="row">
+        <div><label for="sDoc">Doctor name</label><input id="sDoc" autocomplete="name"></div>
+        <div><label for="sQual">Qualification</label><input id="sQual"></div>
+        <div><label for="sReg">Registration no. <span aria-hidden="true">*</span></label><input id="sReg" placeholder="Dental council reg. no." spellcheck="false" required aria-required="true"></div>
+      </div>
+      <label for="sAddr">Address</label>
+      <textarea id="sAddr" autocomplete="street-address"></textarea>
+      <div class="row">
+        <div><label for="sPhone">Clinic phone <span aria-hidden="true">*</span></label><input id="sPhone" inputmode="tel" autocomplete="tel" required aria-required="true"></div>
+        <div><label for="sCC">Default country code</label><input id="sCC" inputmode="numeric" spellcheck="false" placeholder="91"></div>
+      </div>
+      <div class="actions"><button type="button" class="btn" id="sSave">Save settings</button></div>
     </div>
 
-    <div class="card">
-      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#pill"/></svg>Medicines</h3>
-      <div class="chips" id="tplChips"></div>
-      <div id="meds"></div>
-      <div id="warns"></div>
-      <button class="btn sec" id="addMed" style="margin-top:8px">+ Add custom medicine</button>
-    </div>
-
-    <div class="card">
-      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#clipboard-list"/></svg>Advice &amp; follow-up</h3>
-      <textarea id="advice" maxlength="4000" placeholder="Instructions for the patient"></textarea>
-      <div class="chips" id="advChips"></div>
-      <label>Next visit</label><input id="follow" type="date">
-      <label class="consent"><input type="checkbox" id="consent"> Patient agrees to receive this prescription on WhatsApp</label>
+    <div class="card" style="max-width:680px">
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#activity"/></svg>System status</h3>
+      <dl class="stat" id="statBox"></dl>
+      <div class="errlog hide" id="errBox" role="region" aria-label="Error log"></div>
       <div class="actions">
-        <button class="btn wa" id="sendPDF">Send PDF on WhatsApp</button>
-        <button class="btn sec" id="sendTxt">Send as text</button>
-        <button class="btn sec" id="saveOnly">Save PDF</button>
-        <button class="btn sec" id="print">Print</button>
-        <button class="btn sec" id="clear">Clear</button>
+        <button type="button" class="btn sec" id="statRefresh">Refresh</button>
+        <button type="button" class="btn sec" id="statCopy">Copy diagnostics</button>
+        <button type="button" class="btn sec" id="statClear">Clear error log</button>
       </div>
-      <p class="note" id="saveNote"></p>
     </div>
-  </div>
 
-  <div class="paperwrap">
-    <p class="cap noprint">Live preview</p>
-    <div class="paper" id="paper"></div>
-  </div>
-</section>
-
-<section id="t-patients" class="hide sect">
-  <div class="card"><h3><svg class="ic" aria-hidden="true"><use href="icons.svg#users"/></svg>Patients</h3><input id="pSearch" type="search" placeholder="Search by name or phone" aria-label="Search patients"><div id="pList" style="margin-top:10px"></div></div>
-</section>
-
-<section id="t-history" class="hide sect">
-  <div class="card"><h3><svg class="ic" aria-hidden="true"><use href="icons.svg#history"/></svg>Prescription history</h3>
-    <div class="tools">
-      <input id="hSearch" type="search" placeholder="Search patient, diagnosis or medicine" aria-label="Search prescriptions">
-      <select id="hStatus" aria-label="Filter by status"><option value="all">All</option><option value="opened">Opened in WhatsApp</option><option value="saved">Saved only</option></select>
-      <select id="hSort" aria-label="Sort order"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+    <div class="card" style="max-width:680px">
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#lock"/></svg>Screen lock</h3>
+      <p class="note" id="pinNote" style="margin-top:0">Locks this screen after 5 idle minutes so patient details are not visible at the desk. The PIN is stored on this device only.</p>
+      <div class="row">
+        <div>
+          <label for="pinNew">PIN (4–6 digits)</label>
+          <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false" aria-describedby="pinNote">
+        </div>
+        <div style="align-self:end">
+          <button type="button" class="btn sec" id="pinSet">Set PIN</button>
+          <button type="button" class="btn sec" id="pinOff">Remove PIN</button>
+        </div>
+      </div>
+      <p class="note" id="pinState" role="status" aria-live="polite"></p>
     </div>
-    <div id="hList" aria-live="polite"></div></div>
-</section>
 
-<section id="t-reports" class="hide sect">
-  <div class="card filters">
-    <select id="fRange" aria-label="Date range">
-      <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
-      <option value="month">This month</option><option value="year">This year</option><option value="all">All time</option><option value="custom">Custom range…</option>
-    </select>
-    <span id="fCustom" class="hide" style="display:flex;gap:6px"><input type="date" id="fFrom" aria-label="From"><input type="date" id="fTo" aria-label="To"></span>
-    <select id="fDx" aria-label="Diagnosis"></select>
-    <span class="sp"></span>
-    <button class="btn sec" id="fTable">Table view</button>
-    <button class="btn sec" id="fCsv">Export CSV</button>
-    <button class="btn sec" id="fDemo">Load sample data</button>
-  </div>
-  <div id="repBody"></div>
-</section>
-
-<section id="t-settings" class="hide sect">
-  <div class="card" style="max-width:680px">
-    <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#building-2"/></svg>Clinic details</h3>
-    <label>Clinic name</label><input id="sClinic">
-    <div class="row">
-      <div><label>Doctor name</label><input id="sDoc"></div>
-      <div><label>Qualification</label><input id="sQual"></div>
-      <div><label>Registration no. *</label><input id="sReg" placeholder="Dental council reg. no."></div>
+    <div class="card" style="max-width:680px">
+      <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#folder-open"/></svg>Prescription files</h3>
+      <p class="note" style="margin-top:0">Every PDF you send or save is also stored in a folder on this computer. Works in Chrome / Edge. Without a folder, the PDF goes to your Downloads.</p>
+      <div class="folder">
+        <button type="button" class="btn" id="pickFolder">Choose folder</button>
+        <span id="folderName" style="font-size:14px">No folder chosen</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn sec" id="exp">Export full backup (JSON)</button>
+        <label class="btn sec" style="margin:0">Import backup<input id="imp" type="file" accept=".json" class="hide"></label>
+      </div>
     </div>
-    <label>Address</label><textarea id="sAddr"></textarea>
-    <div class="row">
-      <div><label>Clinic phone *</label><input id="sPhone" inputmode="tel"></div>
-      <div><label>Default country code</label><input id="sCC"></div>
-    </div>
-    <div class="actions"><button class="btn" id="sSave">Save settings</button></div>
-  </div>
-
-  <div class="card" style="max-width:680px">
-    <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#activity"/></svg>System status</h3>
-    <dl class="stat" id="statBox"></dl>
-    <div class="errlog hide" id="errBox"></div>
-    <div class="actions"><button class="btn sec" id="statRefresh">Refresh</button> <button class="btn sec" id="statCopy">Copy diagnostics</button> <button class="btn sec" id="statClear">Clear error log</button></div>
-  </div>
-
-  <div class="card" style="max-width:680px">
-    <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#lock"/></svg>Screen lock</h3>
-    <p class="note" style="margin-top:0">Locks this screen after 5 idle minutes so patient details are not visible at the desk. The PIN is stored on this device only.</p>
-    <div class="row">
-      <div><label for="pinNew">PIN (4–6 digits)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-      <div style="align-self:end"><button class="btn sec" id="pinSet">Set PIN</button> <button class="btn sec" id="pinOff">Remove PIN</button></div>
-    </div>
-    <p class="note" id="pinState"></p>
-  </div>
-
-  <div class="card" style="max-width:680px">
-    <h3><svg class="ic" aria-hidden="true"><use href="icons.svg#folder-open"/></svg>Prescription files</h3>
-    <p class="note" style="margin-top:0">Every PDF you send or save is also stored in a folder on this computer. Works in Chrome / Edge. Without a folder, the PDF goes to your Downloads.</p>
-    <div class="folder">
-      <button class="btn" id="pickFolder">Choose folder</button>
-      <span id="folderName" style="font-size:14px">No folder chosen</span>
-    </div>
-    <div class="actions">
-      <button class="btn sec" id="exp">Export full backup (JSON)</button>
-      <label class="btn sec" style="margin:0">Import backup<input id="imp" type="file" accept=".json" class="hide"></label>
-    </div>
-  </div>
-</section>
+  </section>
 </main>
 
-<div class="auth hide" id="auth"><form class="authcard" id="authForm">
-  <div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
-  <h2 class="serif">Silver Oak Dental Clinic</h2>
-  <p class="sub2" id="authSub">Sign in to open prescriptions</p>
-  <div id="aEmailWrap"><label for="aEmail">Email</label><input id="aEmail" type="email" required autocomplete="username"></div>
-  <div id="aPwWrap"><label for="aPw">Password</label><input id="aPw" type="password" minlength="8" autocomplete="current-password"></div>
-  <div class="amsg hide" id="aMsg"></div>
-  <button class="btn" id="aGo" type="submit">Sign in</button>
-  <p class="links"><a id="aForgot">Forgot password?</a><span id="aSignupWrap" class="hide"> · <a id="aToggle">Create account</a></span></p>
-</form></div>
-<div class="auth hide" id="lock" style="z-index:80"><form class="authcard" id="lockForm">
-  <div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
-  <h2 class="serif">Screen locked</h2>
-  <p class="sub2">Enter your PIN to continue</p>
-  <label for="lockPin">PIN</label><input id="lockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
-  <div class="amsg hide" id="lockMsg">Wrong PIN</div>
-  <button class="btn" type="submit">Unlock</button>
-</form></div>
-<div class="toast" id="toast"></div>
-<div class="attach" id="attach"><div class="ac">
-  <h3 class="serif" style="margin:0 0 6px;color:var(--g2)">WhatsApp chat opened ✓</h3>
-  <p style="margin:0 0 12px;font-size:14px">Chat with <b id="atTo"></b> is open. Now attach the prescription:</p>
-  <ol style="margin:0 0 12px;padding-left:20px;font-size:14px">
-    <li>In WhatsApp tap <b>📎 → Document</b> (on PC: the 📎 button)</li>
-    <li>Choose <b id="atFile"></b> <span style="color:var(--mut)">(saved <span id="atWhere"></span>)</span></li>
-    <li>Press Send</li>
-  </ol>
-  <div class="actions" style="margin-top:0">
-    <button class="btn" id="atShare">Share PDF…</button>
-    <button class="btn sec" id="atAgain">Download again</button>
-    <button class="btn sec" id="atClose">Done</button>
-  </div>
-</div></div>
-<div class="done" id="done"><div class="dc"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg><p id="doneMsg">Done</p></div></div>
+<div class="auth hide" id="auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form class="authcard" id="authForm">
+    <div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
+    <h2 class="serif" id="authTitle">Silver Oak Dental Clinic</h2>
+    <p class="sub2" id="authSub">Sign in to open prescriptions</p>
+    <div id="aEmailWrap">
+      <label for="aEmail">Email</label>
+      <input id="aEmail" type="email" required autocomplete="username">
+    </div>
+    <div id="aPwWrap">
+      <label for="aPw">Password</label>
+      <input id="aPw" type="password" minlength="8" autocomplete="current-password">
+    </div>
+    <div class="amsg hide" id="aMsg" role="alert" aria-live="assertive"></div>
+    <button class="btn" id="aGo" type="submit">Sign in</button>
+    <p class="links"><a id="aForgot">Forgot password?</a><span id="aSignupWrap" class="hide"> · <a id="aToggle">Create account</a></span></p>
+  </form>
+</div>
 
+<div class="auth hide" id="lock" style="z-index:80" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <form class="authcard" id="lockForm">
+    <div class="logo"><img src="tooth.svg" alt="" width="24" height="24"></div>
+    <h2 class="serif" id="lockTitle">Screen locked</h2>
+    <p class="sub2">Enter your PIN to continue</p>
+    <label for="lockPin">PIN</label>
+    <input id="lockPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false">
+    <div class="amsg hide" id="lockMsg" role="alert" aria-live="assertive">Wrong PIN</div>
+    <button class="btn" type="submit">Unlock</button>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<div class="attach" id="attach" role="dialog" aria-modal="true" aria-labelledby="attachTitle">
+  <div class="ac">
+    <h3 class="serif" id="attachTitle" style="margin:0 0 6px;color:var(--g2)">WhatsApp chat opened ✓</h3>
+    <p style="margin:0 0 12px;font-size:14px">Chat with <b id="atTo"></b> is open. Now attach the prescription:</p>
+    <ol style="margin:0 0 12px;padding-left:20px;font-size:14px">
+      <li>In WhatsApp tap <b>📎 → Document</b> (on PC: the 📎 button)</li>
+      <li>Choose <b id="atFile"></b> <span style="color:var(--mut)">(saved <span id="atWhere"></span>)</span></li>
+      <li>Press Send</li>
+    </ol>
+    <div class="actions" style="margin-top:0">
+      <button type="button" class="btn" id="atShare">Share PDF…</button>
+      <button type="button" class="btn sec" id="atAgain">Download again</button>
+      <button type="button" class="btn sec" id="atClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="done" id="done">
+  <div class="dc">
+    <svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg>
+    <p id="doneMsg" role="status" aria-live="polite">Done</p>
+  </div>
+</div>
 
 <script src="js/core.js"></script>
 <script src="js/form.js"></script>

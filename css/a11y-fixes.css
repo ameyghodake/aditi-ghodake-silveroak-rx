@@ -1,0 +1,60 @@
+/* ==========================================================================
+   a11y-fixes.css — accessibility + semantic fixes from index.html rewrite.
+   Loaded last so these win the cascade.
+   Each rule here exists because of a specific change in index.html:
+     - .brand-name     ← sidebar brand changed from <h1> to <div>
+     - .topbar-title   ← view title changed from <div> to <h1> (default margin)
+     - .f-custom       ← inline style removed, now CSS-driven
+   When you consolidate CSS, move each rule into its owning file
+   and delete this file.
+   ========================================================================== */
+
+/* --- 1. Sidebar brand -----------------------------------------------------
+   The old `.brand h1` selector no longer matches (element is now a <div>).
+   This mirrors the existing rule so the brand still renders identically.
+   If `.brand h1` in your files already includes color/size/weight/line-height,
+   copy those values here. The block below is a safe placeholder — adjust
+   after inspecting computed styles in DevTools. */
+.brand .brand-name {
+  margin: 0;
+  /* Copy the rest of your existing `.brand h1` declarations here, e.g.:
+     font-family: var(--font-serif);
+     font-size: 1.05rem;
+     font-weight: 700;
+     line-height: 1.2;
+     color: var(--ink-900);
+  */
+}
+
+/* --- 2. Topbar view title ------------------------------------------------
+   Now an <h1>. Browsers give <h1> a default margin-block: 0.67em.
+   The title must sit flush with its kicker like the old <div> did. */
+.topbar-title {
+  margin: 0;
+}
+
+/* --- 3. Custom date range row ---------------------------------------------
+   Inline `style="display:flex;gap:6px"` was removed from #fCustom
+   because inline styles override `.hide`. Now driven by CSS. */
+.f-custom {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.f-custom.hide {
+  display: none;
+}
+
+/* --- 4. Reduced-motion safety net ----------------------------------------
+   Respects the user's OS setting across the whole app, regardless of
+   which file each animation lives in. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
