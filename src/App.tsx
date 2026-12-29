@@ -6,8 +6,8 @@ const legacyUrl = new URL("./legacy.html", document.baseURI).toString();
 const fadeUp = { hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0, transition: { duration: 0.56, ease: "easeOut" } } };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 
-function Brand({ compact = false }: { compact?: boolean }) {
-  return <a className={`brand-lockup${compact ? " compact" : ""}`} href="#home" aria-label="Silver Oak Dental Clinic home">
+function Brand({ compact = false, onHome }: { compact?: boolean; onHome?: () => void }) {
+  return <a className={`brand-lockup${compact ? " compact" : ""}`} href="#home" onClick={event => { if (onHome) { event.preventDefault(); onHome(); } }} aria-label="Silver Oak Dental Clinic home">
     <span className="brand-mark"><img src="./tooth.svg" alt="" /></span>
     <span className="brand-copy"><strong>Silver Oak</strong><small>Dental Clinic</small></span>
   </a>;
