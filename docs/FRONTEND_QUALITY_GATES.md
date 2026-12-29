@@ -14,14 +14,14 @@
 
 ## Browser coverage
 
-The Playwright suite runs Chromium against a local static server. It uses only the repository's synthetic test fixtures; never place real patient records in screenshots, traces, fixtures, or test output.
+The Playwright suite runs Chromium against the Vite development server so the React root and legacy page are both served with their correct module transforms. It uses only the repository's synthetic test fixtures; never place real patient records in screenshots, traces, fixtures, or test output.
 
-The legacy browser suite is retained as the clinical regression gate while the React port is incomplete. The viewport matrix records screenshots for the current workspace and detects horizontal overflow.
+The legacy browser suite is retained as the clinical regression gate while the React prescription workflow is hosted inside the app shell. The viewport matrix records screenshots for both the homepage and clinical workspace and detects horizontal overflow.
 
 ## Release policy
 
 - CI must pass lint, typecheck, Playwright tests, and production build before a change is merged.
-- The GitHub Pages workflow continues to publish the existing production entry and compatibility runtime.
+- The GitHub Pages workflow publishes the React homepage and the compatibility clinical runtime together.
 - A motion-only change must not change Supabase schema, RLS policies, local-storage keys, service-worker cache semantics, or prescription business rules.
 - Do not switch `index.html` to the React app until the migrated workflows pass parity tests and the production rollback path is verified.
 - Performance budgets are targets, not assertions. Record Lighthouse / Web Vitals measurements before claiming LCP, INP, CLS, or frame-rate improvements.
