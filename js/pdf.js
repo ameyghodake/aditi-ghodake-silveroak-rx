@@ -17,7 +17,7 @@ function drawRx(ctx, W, H, r, paint) {
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
-  wrap('Allergy status: ' + (p.allergies === 'No known allergies' ? 'No known allergies recorded — clinician confirmation required' : p.allergies ? p.allergies + ' — clinician review required' : 'Not recorded — verify before signing or sharing'), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
+  wrap('Allergies: ' + (p.allergies === 'No known allergies' ? 'No known allergies' : p.allergies || 'Not recorded'), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
   if (r.dx) wrap('Diagnosis: ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
   ln('Rx', M, `italic bold 104px ${SERIF}`, '#0c232f', 'left', 50);
