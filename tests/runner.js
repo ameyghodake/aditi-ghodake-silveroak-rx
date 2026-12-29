@@ -171,9 +171,10 @@ test('Workflow','Settings validation rejects bad values and saves good ones',asy
 });
 test('Workflow','backup import adds new prescriptions and skips duplicates and sample data',async()=>{
   const a=await boot();try{
-    const mk=(n,demo)=>({id:1700000000000+n,date:'01 Jan 2026',demo,patient:{name:'Imp '+n,phone:'9111100000'},dx:'x',meds:[{n:'M',f:'1',d:'1',i:''}],advice:'',follow:'',sent:false});
-    a.w.importDb({patients:[],rx:[mk(1),mk(2),mk(3,true)]});eq(a.ev('db.rx.length'),2);
-    a.w.importDb({patients:[],rx:[mk(1),mk(2)]});eq(a.ev('db.rx.length'),2,'no duplicates on re-import');
+    const mk=(n,demo,language)=>({id:1700000000000+n,date:'01 Jan 2026',demo,language,patient:{name:'Imp '+n,phone:'9111100000'},dx:'x',meds:[{n:'M',f:'1',d:'1',i:''}],advice:'',follow:'',sent:false});
+    a.w.importDb({patients:[],rx:[mk(1,false,'mr'),mk(2),mk(3,true)]});eq(a.ev('db.rx.length'),2);
+    eq(a.ev("db.rx.find(x=>x.patient.name==='Imp 1').language"),'mr','backup restores prescription language');
+    a.w.importDb({patients:[],rx:[mk(1,false,'mr'),mk(2)]});eq(a.ev('db.rx.length'),2,'no duplicates on re-import');
   }finally{a.done()}
 });
 test('Workflow','screen lock: set PIN, lock, wrong PIN rejected, right PIN unlocks',async()=>{
