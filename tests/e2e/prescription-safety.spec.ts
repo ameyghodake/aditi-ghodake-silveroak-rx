@@ -248,6 +248,7 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await expect(page.locator("#rxLanguageControl")).toBeVisible();
   await expect(page.locator("#rxLanguageControl #langEn")).toBeVisible();
   await expect(page.locator("#rxLanguageControl #langMr")).toBeVisible();
+  await expect(page.locator("#rxLanguageControl")).toHaveCSS("display", "flex");
   await expect(page.locator("#rxLanguageControl #langEn")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#rxLanguageControl #langMr")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#dxCategorySelect")).toBeVisible();
@@ -310,6 +311,13 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await page.locator("#medCategorySelect").selectOption("local-anaesthesia");
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-topical"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-injection"]')).toBeVisible();
+
+  // The language and category controls remain visible at a phone-sized viewport.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator("#rxLanguageControl #langEn")).toBeVisible();
+  await expect(page.locator("#rxLanguageControl #langMr")).toBeVisible();
+  await expect(page.locator("#dxCategorySelect")).toBeVisible();
+  await expect(page.locator("#medCategorySelect")).toBeVisible();
 });
 
 
@@ -325,13 +333,21 @@ test("patient medical record captures allergies, diabetes, blood pressure and bl
   await page.locator("#pName").fill("Clinical Record Patient");
   await page.locator("#pPhone").fill("9876543210");
   await page.locator("#pAllStatus").selectOption("known");
+  const missingAllergyDetails = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify(patientRecordIssues(curRx().patient))")
+  ));
+  expect(missingAllergyDetails.join(" ")).toContain("Enter the documented allergy details");
   await page.locator("#pAll").fill("Penicillin");
   await page.locator("#pDiabetes").selectOption("yes");
   await page.locator("#pHypertension").selectOption("yes");
   await page.locator("#pBpSystolic").fill("136");
   await page.locator("#pBpDiastolic").fill("84");
-  await page.locator("#pGlucoseType").selectOption("fasting");
   await page.locator("#pGlucose").fill("118");
+  const missingGlucoseType = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify(patientRecordIssues(curRx().patient))")
+  ));
+  expect(missingGlucoseType.join(" ")).toContain("Select a glucose reading type");
+  await page.locator("#pGlucoseType").selectOption("fasting");
   await page.locator("#pHbA1c").fill("6.8");
 
   const snapshot = await page.evaluate(() => JSON.parse(
