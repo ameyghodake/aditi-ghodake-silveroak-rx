@@ -1,7 +1,7 @@
 {
-  "name": "Silver Oak Dental Clinic",
+  "name": "Silver Oak Dentistry",
   "short_name": "Silver Oak",
-  "description": "Thoughtful dental care and a secure prescription workspace.",
+  "description": "The public website for Silver Oak Dentistry in Uran Islampur.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,8 +9,22 @@
   "background_color": "#f5f3ec",
   "theme_color": "#0c232f",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }
