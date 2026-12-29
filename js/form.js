@@ -3,7 +3,8 @@ function renderChips() {
   $('tplChips').innerHTML = '<p class="note">No verified medicine catalogue is connected. Enter medicine details from a clinician-verified source; no drug or dose suggestions are provided.</p>';
   $('dxChips').innerHTML = DX.map(d => `<button type="button">${esc(d)}</button>`).join('');
   $('dxChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('dx').value = $('dx').value ? $('dx').value + ', ' + b.textContent : b.textContent; renderPaper() });
-  $('advChips').innerHTML = ADV.map(d => `<button type="button">${esc(d)}</button>`).join('');
+  const adviceOptions = $('rxLanguage').value === 'mr' ? ADV.map(translateStandardAdvice) : ADV;
+  $('advChips').innerHTML = adviceOptions.map(d => `<button type="button">${esc(d)}</button>`).join('');
   $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('advice').value += ($('advice').value ? '\n' : '') + b.textContent; renderPaper() });
 }
 const RX_TEXT = {
@@ -24,6 +25,21 @@ const RX_TEXT = {
     nextVisit: 'पुढील भेट', footer: 'लवकर बरे व्हा'
   }
 };
+const RX_ADVICE_MR = {
+  'Avoid hot food/drink for 2 hours': '२ तास गरम अन्न किंवा पेय घेणे टाळा.',
+  'Warm saline rinses 3–4 times a day': 'दिवसातून ३–४ वेळा कोमट मिठाच्या पाण्याने गुळण्या करा.',
+  'No spitting or rinsing for 24 hrs after extraction': 'दात काढल्यानंतर २४ तास थुंकणे किंवा गुळण्या करणे टाळा.',
+  'Soft diet for 2 days': '२ दिवस मऊ आहार घ्या.',
+  'Brush gently with soft brush': 'मऊ टूथब्रशने हलक्या हाताने दात घासा.',
+  'Return immediately if swelling or fever': 'सूज किंवा ताप आल्यास त्वरित दवाखान्यात परत या.'
+};
+function translateStandardAdvice(text) {
+  return RX_ADVICE_MR[text] || text;
+}
+function prescriptionAdvice(text, language) {
+  if (language !== 'mr') return String(text || '');
+  return String(text || '').split('\n').map(line => translateStandardAdvice(line)).join('\n');
+}
 function rxText(language) {
   return RX_TEXT[language === 'mr' ? 'mr' : 'en'];
 }
@@ -32,6 +48,7 @@ function setPrescriptionLanguage(language) {
   $('rxLanguage').value = selected;
   $('langEn').setAttribute('aria-pressed', String(selected === 'en'));
   $('langMr').setAttribute('aria-pressed', String(selected === 'mr'));
+  renderChips();
   renderPaper();
 }
 $('langEn').addEventListener('click', () => setPrescriptionLanguage('en'));
@@ -148,6 +165,7 @@ function medicineIssues(list) {
 function paperHTML(r) {
   const s = db.settings, p = r.patient, L = rxText(r.language);
   const allergies = p.allergies === 'No known allergies' ? L.noKnownAllergies : esc(p.allergies) || L.notRecorded;
+  const advice = prescriptionAdvice(r.advice, r.language);
   return `
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
@@ -170,7 +188,7 @@ function paperHTML(r) {
      const instructions = medicineValue(m, 'instructions');
      return `<li><b>${esc(m.n)}</b><br><span>${esc(details)}</span>${instructions ? `<br><small>${L.instructions}: ${esc(instructions)}</small>` : ''}</li>`;
    }).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
-   ${r.advice ? `<div class="adv"><b>${L.advice}</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
+   ${advice ? `<div class="adv"><b>${L.advice}</b><br>${esc(advice).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${L.nextVisit}:</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
    <div class="ft">${L.footer} · ${esc(s.clinic)}</div>`;
