@@ -12,8 +12,8 @@ function renderPatients() {
   const q = $('pSearch').value.trim().toLowerCase();
   const all = db.patients.map((p, i) => ({ p, i })).filter(({ p }) => (p.name + ' ' + p.phone).toLowerCase().includes(q));
   const list = all.slice(0, LIST.pPage * PAGE);
-  host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Name</th><th>Phone</th><th>Allergies</th><th></th></tr>` + list.map(({ p, i }, n) =>
-    `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.allergies) || '—'}</td><td style="white-space:nowrap"><button class="btn sec" data-use="${i}">New Rx</button> <button class="btn x" data-delpt="${i}" title="Delete patient" aria-label="Delete patient ${esc(p.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'pPage') :
+  host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Name</th><th>Phone</th><th>Medical history &amp; latest readings</th><th></th></tr>` + list.map(({ p, i }, n) =>
+    `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td class="patient-medical-summary">${esc(patientMedicalSummary(p))}</td><td style="white-space:nowrap"><button class="btn sec" data-use="${i}">New Rx</button> <button class="btn x" data-delpt="${i}" title="Delete patient" aria-label="Delete patient ${esc(p.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'pPage') :
     `<p class="note">${q ? 'No patients match your search.' : 'No patients yet. They are added automatically when you save a prescription.'}</p>`;
   host.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { fillPatient(db.patients[b.dataset.use]); showTab('new') });
   host.querySelectorAll('[data-delpt]').forEach(b => b.onclick = () => delPatient(+b.dataset.delpt));
