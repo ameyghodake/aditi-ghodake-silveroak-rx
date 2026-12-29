@@ -27,7 +27,7 @@ test("prescription output can switch between English and Marathi and remembers t
 
   await expect(page.locator("#paper")).toContainText("निदान:");
   await expect(page.locator("#paper")).toContainText("जेवणानंतर");
-  const message = await page.evaluate(() => buildMessage(curRx()));
+  const message = await page.evaluate(() => {\n    const app = window as typeof window & { buildMessage: (rx: unknown) => string; curRx: () => unknown };\n    return app.buildMessage(app.curRx());\n  });
   expect(message).toContain("औषधे");
 
   await english.click();
