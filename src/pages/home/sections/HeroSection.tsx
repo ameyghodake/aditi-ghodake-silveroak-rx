@@ -8,7 +8,7 @@ const fadeUp: Variants = {
 };
 const stagger: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 
-export default function HeroSection({ onOpenPrescription }: { onOpenPrescription: () => void }) {
+export default function HeroSection() {
   return (
     <section className="hero-section" aria-labelledby="hero-title">
       <div className="hero-grain" aria-hidden="true" />
@@ -20,9 +20,9 @@ export default function HeroSection({ onOpenPrescription }: { onOpenPrescription
           </motion.h1>
           <motion.p className="hero-description" variants={fadeUp}>{clinicIntroduction.description}</motion.p>
           <motion.div className="hero-actions" variants={fadeUp}>
-            <button className="button-primary" onClick={onOpenPrescription}>
-              Open prescription maker <span aria-hidden="true">↗</span>
-            </button>
+            <a className="button-primary" href="#visit-us">
+              Visit Silver Oak <span aria-hidden="true">↗</span>
+            </a>
             <a className="text-link" href="#approach">Explore our approach <span aria-hidden="true">↓</span></a>
           </motion.div>
           <motion.div className="hero-note" variants={fadeUp}>
