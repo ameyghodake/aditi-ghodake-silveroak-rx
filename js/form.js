@@ -453,6 +453,7 @@ function hasClinicalMeasurements(patient) {
 }
 function patientRecordIssues(patient) {
   const issues = [];
+  if (patient.allergyStatus === 'known' && !String(patient.allergies || '').trim()) issues.push('Enter the documented allergy details, or change the allergy status.');
   const systolic = String(patient.bpSystolic || '').trim();
   const diastolic = String(patient.bpDiastolic || '').trim();
   if (Boolean(systolic) !== Boolean(diastolic)) issues.push('Enter both systolic and diastolic blood pressure values, or leave both blank.');
@@ -469,7 +470,8 @@ function patientRecordIssues(patient) {
 function patientMedicalSummary(patient) {
   const p = patient || {};
   const rows = [];
-  rows.push('Allergy: ' + (p.allergies || (p.allergyStatus === 'none' ? 'No known allergies' : 'Not recorded')));
+  const allergyText = p.allergies || (p.allergyStatus === 'none' ? 'No known allergies' : p.allergyStatus === 'known' ? 'Known allergies — details not recorded' : 'Not recorded');
+  rows.push('Allergy: ' + allergyText);
   if (p.diabetesStatus === 'yes') rows.push('Diabetes reported');
   else if (p.diabetesStatus === 'no') rows.push('No known diabetes');
   if (p.hypertensionStatus === 'yes') rows.push('Hypertension reported');
