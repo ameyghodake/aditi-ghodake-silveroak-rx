@@ -78,7 +78,7 @@ export default function App() {
   const openPrescription = () => { setFailed(false); setView("prescription"); window.scrollTo({ top: 0, behavior: "auto" }); };
   return <div className={`site-shell view-${view}`}>
     <header className="site-header">
-      <Brand />
+      <Brand onHome={() => setView("home")} />
       <nav className="site-nav" aria-label="Main navigation">
         <button className={view === "home" ? "active" : ""} onClick={() => setView("home")} aria-current={view === "home" ? "page" : undefined}>Home</button>
         <button className={view === "prescription" ? "active" : ""} onClick={openPrescription} aria-current={view === "prescription" ? "page" : undefined}>Prescription Maker</button>
