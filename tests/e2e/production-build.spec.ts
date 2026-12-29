@@ -47,6 +47,22 @@ test("built production site renders the expanded homepage and opens the clinical
   expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
 });
 
+test("expanded homepage stays usable without horizontal overflow across key viewport widths", async ({ page }) => {
+  for (const width of [320, 375, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+    await expect(page.locator("#your-visit")).toBeAttached();
+    await expect(page.locator("#patient-guide")).toBeAttached();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
+    expect(await page.locator("h1").count()).toBe(1);
+  }
+});
+
 test("legacy entry redirects to the homepage in the production build", async ({ page }) => {
   await page.goto("/legacy.html", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/$/);
