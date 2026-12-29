@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+
+test("built production site renders and opens the clinical workspace without browser errors", async ({ page }) => {
+  const pageErrors: string[] = [];
+  const failedLocalRequests: string[] = [];
+  const badLocalResponses: string[] = [];
+
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("requestfailed", request => {
+    if (new URL(request.url()).origin === new URL(page.url() || "http://127.0.0.1:4174").origin) {
+      failedLocalRequests.push(request.url());
+    }
+  });
+  page.on("response", response => {
+    if (new URL(response.url()).origin === "http://127.0.0.1:4174" && response.status() >= 400) {
+      badLocalResponses.push(`${response.status()} ${response.url()}`);
+    }
+  });
+
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page).toHaveTitle("Silver Oak Dental Clinic");
+  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.locator(".hero-section")).toBeVisible();
+  await expect(page.locator(".site-header")).toBeVisible();
+
+  await page.getByRole("button", { name: /Open prescription maker/i }).click();
+  const clinical = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
+  await expect(clinical.locator("#main")).toBeVisible();
+  await expect(clinical.locator('nav button[data-t="new"]')).toBeVisible();
+
+  expect(pageErrors, "uncaught browser exceptions").toEqual([]);
+  expect(failedLocalRequests, "failed same-origin requests").toEqual([]);
+  expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
+});
+
+test("legacy entry redirects to the homepage in the production build", async ({ page }) => {
+  await page.goto("/legacy.html", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+});
