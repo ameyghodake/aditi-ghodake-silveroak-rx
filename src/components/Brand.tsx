@@ -16,7 +16,7 @@ export default function Brand({ compact = false, onHome }: BrandProps) {
       <span className="brand-mark"><img src="./tooth.svg" alt="" /></span>
       <span className="brand-copy">
         <strong>Silver Oak</strong>
-        <small>Dental Clinic</small>
+        <small>Dentistry</small>
       </span>
     </a>
   );
