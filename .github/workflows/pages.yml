@@ -31,6 +31,8 @@ jobs:
         run: npm run test
       - name: Build production assets
         run: npm run build
+      - name: Test the built production site
+        run: npm run test:production
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
