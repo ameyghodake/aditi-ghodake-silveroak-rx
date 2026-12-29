@@ -86,7 +86,7 @@ function importDb(d) {
     if (!r.patient || !r.patient.name || !Array.isArray(r.meds)) return;
     if (db.rx.some(x => x.id === r.id && x.patient.name === r.patient.name)) return;
     const pt = upsertPatient({ ...r.patient });
-    db.rx.push(mark({ uid: uuid(), id: r.id || Date.now(), date: r.date, patientUid: pt.uid, patient: r.patient, dx: r.dx || '', meds: r.meds, advice: r.advice || '', follow: r.follow || '', sent: !!r.sent })); added++;
+    db.rx.push(mark({ uid: uuid(), id: r.id || Date.now(), date: r.date, language: r.language === 'mr' ? 'mr' : 'en', patientUid: pt.uid, patient: r.patient, dx: r.dx || '', meds: r.meds, advice: r.advice || '', follow: r.follow || '', sent: !!r.sent })); added++;
   });
   db.rx.sort((a, b) => b.id - a.id); save(); renderPatientSelect(); renderPatients(); renderHistory(); renderReports();
   toast(`Imported ${added} prescription(s)`);
