@@ -41,7 +41,7 @@ function rxText(value) {
 }
 
 function rxAdviceText(value) {
-  return String(value ?? '').split('\\n').map(line => rxText(line)).join('\\n');
+  return String(value ?? '').split('\n').map(line => rxText(line)).join('\n');
 }
 
 function setPrescriptionLanguage(language) {
