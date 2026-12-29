@@ -495,3 +495,169 @@ table tr:hover td {
   .rx-language-control { justify-content: space-between; }
   .rx-language-button { padding-inline: 12px; }
 }
+
+
+/* Interactive dental pickers and app-rendered prescription-language control. */
+.catalog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.catalog-heading h3 { margin-bottom: 5px; }
+.catalog-subtitle {
+  margin: 0;
+  max-width: 560px;
+  color: var(--mut);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.catalog-count {
+  flex: none;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f8fbf8;
+  color: #547565;
+  font-size: 10px;
+  font-weight: 700;
+}
+.catalog-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 7px 1px 9px;
+  scrollbar-width: thin;
+}
+.catalog-filter {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #dce8df;
+  border-radius: 999px;
+  background: #fff;
+  color: #527061;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.catalog-filter:hover,
+.catalog-filter.is-active {
+  border-color: #7ea891;
+  background: #eaf3ed;
+  color: #174b40;
+}
+.dental-diagnosis-pills,
+.dental-medicine-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px 3px 8px;
+}
+.dental-diagnosis-pills .catalog-pill,
+.dental-medicine-pills .medicine-catalog-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 54px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #dce8df;
+  border-radius: 12px;
+  background: #fbfdfb;
+  color: #27493c;
+  text-align: left;
+  white-space: normal;
+  transform: none;
+}
+.dental-diagnosis-pills .catalog-pill:hover,
+.dental-medicine-pills .medicine-catalog-pill:hover {
+  border-color: #91b49d;
+  background: #f1f7f2;
+  transform: translateY(-1px);
+}
+.dental-diagnosis-pills .catalog-pill.is-selected {
+  border-color: #4f8b6c;
+  background: #e9f4ec;
+  box-shadow: inset 0 0 0 1px rgba(79, 139, 108, .12);
+  color: #174b40;
+}
+.catalog-pill > span:first-child,
+.medicine-catalog-pill > span:first-child {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.catalog-pill small,
+.medicine-catalog-pill small {
+  display: block;
+  color: #71857a;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.catalog-pill-state {
+  flex: none;
+  color: #648875;
+  font-size: 10px;
+  font-weight: 800;
+}
+.catalog-pill.is-selected .catalog-pill-state { color: #1f7048; }
+.medicine-catalog-pill.is-added {
+  opacity: .55;
+  cursor: not-allowed;
+  background: #f1f5f1;
+}
+.medicine-catalog-pill:disabled:hover { transform: none; }
+.catalog-selection {
+  margin: 7px 0 8px;
+  color: #315e49;
+  font-size: 11px;
+  font-weight: 700;
+}
+.catalog-footnote {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-left: 3px solid #8ba995;
+  border-radius: 0 8px 8px 0;
+  background: #f3f7f3;
+  color: #61766a;
+  font-size: 11px;
+  line-height: 1.55;
+}
+#medicineCatalogNotice {
+  border-left-color: #c4a05a;
+  background: #fbf7ed;
+  color: #765f32;
+}
+.catalog-empty {
+  grid-column: 1 / -1;
+  margin: 8px 2px;
+  color: var(--mut);
+  font-size: 12px;
+}
+.rx-language-status {
+  color: var(--mut);
+  font-size: 10px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .catalog-heading { align-items: flex-start; }
+  .catalog-count { display: none; }
+  .dental-diagnosis-pills,
+  .dental-medicine-pills { grid-template-columns: minmax(0, 1fr); max-height: 310px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-filter,
+  .dental-diagnosis-pills .catalog-pill,
+  .dental-medicine-pills .medicine-catalog-pill { transition: none; }
+}
