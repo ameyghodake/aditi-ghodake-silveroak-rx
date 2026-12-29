@@ -6,5 +6,5 @@ test("existing clinical regression suite passes against the preserved legacy run
   const summary = page.locator("#summary");
   await expect(summary).toContainText(/^(PASS|FAIL):/, { timeout: 210_000 });
   const result = await summary.innerText();
-  expect(result, "legacy browser regression suite reported failures").toMatch(/^PASS: \\d+ passed, 0 failed, \\d+ total$/);
+  expect(result, "legacy browser regression suite reported failures").toMatch(/^PASS: \d+ passed, 0 failed, \d+ total$/);
 });
