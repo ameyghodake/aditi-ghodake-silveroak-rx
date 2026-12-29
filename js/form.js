@@ -160,12 +160,12 @@ function renderLanguageControl() {
   const language = catalogLanguage();
   const enSelected = language === 'en';
   $('rxLanguageControl').innerHTML =
-    '<span id="rxLanguageLabel">Prescription output · औषधपत्र</span>' +
+    '<span id="rxLanguageLabel" class="rx-language-label">Prescription language <small>औषधपत्राची भाषा</small></span>' +
     '<div class="rx-language-buttons" role="group" aria-labelledby="rxLanguageLabel">' +
       '<button type="button" id="langEn" class="rx-language-button" data-rx-language="en" aria-pressed="' + enSelected + '">English</button>' +
       '<button type="button" id="langMr" class="rx-language-button" data-rx-language="mr" aria-pressed="' + !enSelected + '">मराठी</button>' +
     '</div><span class="rx-language-status" role="status" aria-live="polite">' +
-      (enSelected ? 'English output selected' : 'मराठी आवृत्ती निवडली') + '</span>' +
+      (enSelected ? 'English selected' : 'मराठी निवडले') + '</span>' +
     '<input type="hidden" id="rxLanguage" value="' + language + '">';
 }
 function diagnosisLabel(item, language) {
@@ -180,11 +180,13 @@ function diagnosisText() {
 function renderDiagnosisCatalog() {
   const language = catalogLanguage();
   const query = $('dxSearch').value.trim().toLocaleLowerCase();
-  $('dxCategories').innerHTML = DENTAL_DIAGNOSIS_GROUPS.map(group =>
-    '<button type="button" class="catalog-filter' + (activeDiagnosisCategory === group.id ? ' is-active' : '') +
-    '" data-dx-category="' + group.id + '" aria-pressed="' + (activeDiagnosisCategory === group.id) + '">' +
-    esc(group[language] || group.en) + '</button>'
-  ).join('');
+  $('dxCategories').innerHTML =
+    '<label for="dxCategorySelect">Browse by dental specialty</label>' +
+    '<select id="dxCategorySelect" data-dx-category aria-label="Filter diagnoses by category">' +
+    DENTAL_DIAGNOSIS_GROUPS.map(group =>
+      '<option value="' + group.id + '"' + (activeDiagnosisCategory === group.id ? ' selected' : '') + '>' +
+      esc(group[language] || group.en) + '</option>'
+    ).join('') + '</select>';
   const rows = DENTAL_DIAGNOSES.filter(item =>
     (activeDiagnosisCategory === 'all' || item.group === activeDiagnosisCategory) &&
     (!query || (item.en + ' ' + item.mr).toLocaleLowerCase().includes(query))
@@ -206,11 +208,13 @@ function renderDiagnosisCatalog() {
 function renderMedicineCatalog() {
   const language = catalogLanguage();
   const query = $('medCatalogSearch').value.trim().toLocaleLowerCase();
-  $('medCategories').innerHTML = DENTAL_MEDICINE_GROUPS.map(group =>
-    '<button type="button" class="catalog-filter' + (activeMedicineCategory === group.id ? ' is-active' : '') +
-    '" data-med-category="' + group.id + '" aria-pressed="' + (activeMedicineCategory === group.id) + '">' +
-    esc(group[language] || group.en) + '</button>'
-  ).join('');
+  $('medCategories').innerHTML =
+    '<label for="medCategorySelect">Browse by medicine type</label>' +
+    '<select id="medCategorySelect" data-med-category aria-label="Filter medicines by category">' +
+    DENTAL_MEDICINE_GROUPS.map(group =>
+      '<option value="' + group.id + '"' + (activeMedicineCategory === group.id ? ' selected' : '') + '>' +
+      esc(group[language] || group.en) + '</option>'
+    ).join('') + '</select>';
   const rows = DENTAL_MEDICINES.filter(item =>
     (activeMedicineCategory === 'all' || item.group === activeMedicineCategory) &&
     (!query || (item.name + ' ' + item.en + ' ' + item.mr).toLocaleLowerCase().includes(query))
@@ -243,10 +247,10 @@ $('rxLanguageControl').addEventListener('click', event => {
   const button = event.target.closest('[data-rx-language]');
   if (button) setPrescriptionLanguage(button.dataset.rxLanguage);
 });
-$('dxCategories').addEventListener('click', event => {
-  const button = event.target.closest('[data-dx-category]');
-  if (!button) return;
-  activeDiagnosisCategory = button.dataset.dxCategory;
+$('dxCategories').addEventListener('change', event => {
+  const select = event.target.closest('[data-dx-category]');
+  if (!select) return;
+  activeDiagnosisCategory = select.value;
   renderDiagnosisCatalog();
 });
 $('dxChips').addEventListener('click', event => {
@@ -259,10 +263,10 @@ $('dxChips').addEventListener('click', event => {
   renderPaper();
 });
 $('dxSearch').addEventListener('input', renderDiagnosisCatalog);
-$('medCategories').addEventListener('click', event => {
-  const button = event.target.closest('[data-med-category]');
-  if (!button) return;
-  activeMedicineCategory = button.dataset.medCategory;
+$('medCategories').addEventListener('change', event => {
+  const select = event.target.closest('[data-med-category]');
+  if (!select) return;
+  activeMedicineCategory = select.value;
   renderMedicineCatalog();
 });
 $('medCatalogSearch').addEventListener('input', renderMedicineCatalog);
@@ -427,8 +431,50 @@ const curPatient = () => ({
   phone: $('pPhone').value.trim(),
   age: $('pAge').value,
   gender: $('pGen').value,
-  allergies: $('pAllStatus').value === 'none' ? 'No known allergies' : $('pAllStatus').value === 'known' ? $('pAll').value.trim() : ''
+  allergies: $('pAllStatus').value === 'none' ? 'No known allergies' : $('pAllStatus').value === 'known' ? $('pAll').value.trim() : '',
+  allergyStatus: $('pAllStatus').value,
+  diabetesStatus: $('pDiabetes').value,
+  hypertensionStatus: $('pHypertension').value,
+  bpSystolic: $('pBpSystolic').value.trim(),
+  bpDiastolic: $('pBpDiastolic').value.trim(),
+  glucoseType: $('pGlucoseType').value,
+  glucoseValue: $('pGlucose').value.trim(),
+  hba1c: $('pHbA1c').value.trim(),
+  vitalsRecordedAt: ''
 });
+function hasClinicalMeasurements(patient) {
+  return Boolean(patient && (patient.bpSystolic || patient.bpDiastolic || patient.glucoseValue || patient.hba1c));
+}
+function patientRecordIssues(patient) {
+  const issues = [];
+  const systolic = String(patient.bpSystolic || '').trim();
+  const diastolic = String(patient.bpDiastolic || '').trim();
+  if (Boolean(systolic) !== Boolean(diastolic)) issues.push('Enter both systolic and diastolic blood pressure values, or leave both blank.');
+  if (systolic && (!Number.isFinite(Number(systolic)) || Number(systolic) < 1 || Number(systolic) > 400)) issues.push('Check the systolic blood pressure value (mmHg).');
+  if (diastolic && (!Number.isFinite(Number(diastolic)) || Number(diastolic) < 1 || Number(diastolic) > 300)) issues.push('Check the diastolic blood pressure value (mmHg).');
+  const glucose = String(patient.glucoseValue || '').trim();
+  const glucoseType = String(patient.glucoseType || '').trim();
+  if (Boolean(glucose) !== Boolean(glucoseType)) issues.push('Select a glucose reading type and enter its mg/dL value together.');
+  if (glucose && (!Number.isFinite(Number(glucose)) || Number(glucose) < 1 || Number(glucose) > 1500)) issues.push('Check the blood glucose value (mg/dL).');
+  const hba1c = String(patient.hba1c || '').trim();
+  if (hba1c && (!Number.isFinite(Number(hba1c)) || Number(hba1c) < 0 || Number(hba1c) > 30)) issues.push('Check the HbA1c value (%).');
+  return issues;
+}
+function patientMedicalSummary(patient) {
+  const p = patient || {};
+  const rows = [];
+  rows.push('Allergy: ' + (p.allergies || (p.allergyStatus === 'none' ? 'No known allergies' : 'Not recorded')));
+  if (p.diabetesStatus === 'yes') rows.push('Diabetes reported');
+  else if (p.diabetesStatus === 'no') rows.push('No known diabetes');
+  if (p.hypertensionStatus === 'yes') rows.push('Hypertension reported');
+  else if (p.hypertensionStatus === 'no') rows.push('No known hypertension');
+  if (p.bpSystolic && p.bpDiastolic) rows.push('BP ' + p.bpSystolic + '/' + p.bpDiastolic + ' mmHg');
+  const glucoseNames = { fasting: 'Fasting glucose', random: 'Random glucose', postprandial: '2-hour post-meal glucose' };
+  if (p.glucoseValue && p.glucoseType) rows.push((glucoseNames[p.glucoseType] || 'Blood glucose') + ' ' + p.glucoseValue + ' mg/dL');
+  if (p.hba1c) rows.push('HbA1c ' + p.hba1c + '%');
+  if (p.vitalsRecordedAt) rows.push('Last measured ' + new Date(p.vitalsRecordedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }));
+  return rows.join(' · ');
+}
 const curRx = () => ({
   date: today(),
   language: $('rxLanguage').value === 'mr' ? 'mr' : 'en',
@@ -501,6 +547,9 @@ function renderPaper() {
   if (lastAdded >= 0) { const li = $('paper').querySelectorAll('ol li')[lastAdded]; if (li) li.classList.add('new'); lastAdded = -1 }
 }
 ['pName', 'pPhone', 'pAge', 'pGen', 'pAll', 'dx', 'advice', 'follow'].forEach(id => $(id).addEventListener('input', renderPaper));
+['pDiabetes', 'pHypertension', 'pBpSystolic', 'pBpDiastolic', 'pGlucoseType', 'pGlucose', 'pHbA1c'].forEach(id => $(id).addEventListener('change', () => {
+  $('pMedicalStatus').textContent = 'Current readings will be saved with this visit. Record BP as systolic and diastolic; pair each glucose result with its reading type. No automatic interpretation is applied.';
+}));
 
 function renderPatientSelect() {
   $('pDl').innerHTML = db.patients.map(p => `<option value="${esc(p.name)} (${esc(p.phone)})"></option>`).join('');
@@ -516,8 +565,18 @@ function fillPatient(p) {
   $('pPhone').value = p.phone;
   $('pAge').value = p.age || '';
   $('pGen').value = p.gender || 'Male';
-  $('pAllStatus').value = p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown';
+  $('pAllStatus').value = p.allergyStatus || (p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown');
   $('pAll').value = p.allergies === 'No known allergies' ? '' : p.allergies || '';
+  $('pDiabetes').value = p.diabetesStatus || 'unknown';
+  $('pHypertension').value = p.hypertensionStatus || 'unknown';
+  $('pBpSystolic').value = p.bpSystolic || '';
+  $('pBpDiastolic').value = p.bpDiastolic || '';
+  $('pGlucoseType').value = p.glucoseType || '';
+  $('pGlucose').value = p.glucoseValue || '';
+  $('pHbA1c').value = p.hba1c || '';
+  $('pMedicalStatus').textContent = p.vitalsRecordedAt
+    ? 'Previous measurements: ' + patientMedicalSummary(p) + '. New readings will be added to this visit when saved.'
+    : 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
   syncAllergyInput(false);
   renderPaper();
 }
@@ -530,8 +589,17 @@ function upsertPatient(p) {
     obj = {
       ...existing,
       ...p,
-      // "Not recorded" on this encounter must not erase previously documented allergy data.
-      allergies: String(p.allergies || '').trim() ? p.allergies : existing.allergies || ''
+      // Unspecified status/readings must not erase the most recently documented patient history.
+      allergies: String(p.allergies || '').trim() ? p.allergies : existing.allergies || '',
+      allergyStatus: p.allergyStatus && p.allergyStatus !== 'unknown' ? p.allergyStatus : existing.allergyStatus || (existing.allergies === 'No known allergies' ? 'none' : existing.allergies ? 'known' : 'unknown'),
+      diabetesStatus: p.diabetesStatus && p.diabetesStatus !== 'unknown' ? p.diabetesStatus : existing.diabetesStatus || 'unknown',
+      hypertensionStatus: p.hypertensionStatus && p.hypertensionStatus !== 'unknown' ? p.hypertensionStatus : existing.hypertensionStatus || 'unknown',
+      bpSystolic: p.bpSystolic || existing.bpSystolic || '',
+      bpDiastolic: p.bpDiastolic || existing.bpDiastolic || '',
+      glucoseType: p.glucoseValue ? p.glucoseType : existing.glucoseType || '',
+      glucoseValue: p.glucoseValue || existing.glucoseValue || '',
+      hba1c: p.hba1c || existing.hba1c || '',
+      vitalsRecordedAt: hasClinicalMeasurements(p) ? p.vitalsRecordedAt : existing.vitalsRecordedAt || ''
     };
     db.patients[i] = obj;
   } else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
