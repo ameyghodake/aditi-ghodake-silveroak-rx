@@ -71,7 +71,6 @@ function syncAllergyInput(render = true) {
   $('pAll').disabled = !known;
   $('pAll').required = known;
   $('pAll').placeholder = known ? 'Enter documented allergy details' : 'Select Known allergies to enter details';
-  if (!known) $('pAll').value = '';
   if (render) renderPaper();
 }
 $('pAllStatus').addEventListener('change', () => syncAllergyInput());
@@ -86,7 +85,7 @@ const curRx = () => ({
   date: today(),
   patient: curPatient(),
   dx: $('dx').value.trim(),
-  meds: meds.filter(m => m.n.trim()).map(m => ({
+  meds: meds.map(m => ({
     ...m,
     frequency: medicineValue(m, 'frequency'),
     duration: medicineValue(m, 'duration'),
