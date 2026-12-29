@@ -77,8 +77,9 @@ const fmtDate = iso => iso ? new Date(iso + 'T00:00').toLocaleDateString('en-GB'
 
 function allergyWarnings() {
   // No validated drug-allergy knowledge base is integrated. Never infer a match.
-  return $('pAll').value.trim()
-    ? ['Recorded allergy information requires clinician review']
-    : ['Allergy status not recorded'];
+  const status = $('pAllStatus')?.value || ($('pAll').value.trim() ? 'known' : 'unknown');
+  if (status === 'none') return ['No known allergies recorded — clinician confirmation required'];
+  if (status === 'known') return ['Recorded allergy information requires clinician review'];
+  return ['Allergy status not recorded — verify before signing or sharing'];
 }
 
