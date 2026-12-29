@@ -5,7 +5,11 @@ function buildMessage(r) {
   t += `\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}\n`;
   if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
   t += `\n*Medicines*\n`;
-  r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + m.i + '_' : ''}\n` });
+  r.meds.forEach((m, i) => {
+    const details = [m.generic, m.strength, m.dose, m.route, m.frequency || m.f, m.duration || m.d, m.quantity ? 'Qty: ' + m.quantity : ''].filter(Boolean).join(' · ');
+    const instructions = m.instructions || m.i || '';
+    t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\\n    _' + instructions + '_' : ''}\\n`;
+  });
   if (r.advice) t += `\n*Advice*\n${r.advice}\n`;
   if (r.follow) t += `\n📅 *Next visit:* ${fmtDate(r.follow)}\n`;
   return t + `\nGet well soon! 😊`;
@@ -25,6 +29,11 @@ function validate(needPhone) {
   const r = curRx();
   if (!r.patient.name) { toast('Enter the patient name'); return null }
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
+  const issues = medicineIssues(r.meds);
+  if (issues.length) { toast('Complete all required medicine fields and resolve duplicates before continuing'); $('warns').focus(); return null }
+  if (!confirm($('pAll').value.trim()
+    ? 'Recorded allergy information is present. Confirm it has been reviewed by the prescribing clinician.'
+    : 'Allergy status is not recorded. Confirm this has been reviewed and is safe to proceed.')) return null;
   if (needPhone && normPhone(r.patient.phone).length < 10) { toast('Enter a valid WhatsApp number'); return null }
   return r;
 }
