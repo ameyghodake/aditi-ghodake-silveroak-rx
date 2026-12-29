@@ -100,6 +100,8 @@ $('saveOnly').onclick = guard(async () => {
 $('print').onclick = () => { if (validate(false)) window.print() };
 $('clear').onclick = () => {
   ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow'].forEach(i => $(i).value = '');
+  $('pAllStatus').value = 'unknown';
+  syncAllergyInput(false);
   $('pSel').value = ''; meds = []; renderMeds(); renderPaper();
 };
 
