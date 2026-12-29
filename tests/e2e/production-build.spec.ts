@@ -32,6 +32,8 @@ test("built production site renders the expanded homepage and opens the clinical
   await expect(page.getByRole("link", { name: "Patient guide" })).toHaveAttribute("href", "#patient-guide");
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await expect.poll(() => page.evaluate(async () => {
     const registration = await navigator.serviceWorker.getRegistration();
     return Boolean(registration?.active);
