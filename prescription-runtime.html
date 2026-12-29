@@ -195,8 +195,16 @@
       </div>
 
       <div class="paperwrap">
+        <div class="rx-language-control noprint">
+          <span id="rxLanguageLabel">Prescription language</span>
+          <div class="rx-language-buttons" role="group" aria-labelledby="rxLanguageLabel">
+            <button type="button" id="langEn" class="rx-language-button" aria-pressed="true">English</button>
+            <button type="button" id="langMr" class="rx-language-button" aria-pressed="false">मराठी</button>
+          </div>
+          <input type="hidden" id="rxLanguage" value="en">
+        </div>
         <p class="cap noprint">Live preview</p>
-        <div class="paper" id="paper" role="region" aria-label="Live prescription preview"></div>
+        <div class="paper" id="paper" role="region" aria-label="Live prescription preview" lang="en"></div>
       </div>
     </section>
 
