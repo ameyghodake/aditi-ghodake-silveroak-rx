@@ -111,7 +111,7 @@
           <h2>Prescription desk</h2>
           <p>Prepare a clear, patient-ready prescription with a live preview.</p>
         </div>
-        <div class="intro-note"><span class="dot" aria-hidden="true"></span> Your workspace is ready</div>
+        <div id="rxLanguageControl" class="rx-language-control" aria-label="Prescription output language"></div>
       </div>
 
       <div class="noprint">
@@ -150,6 +150,66 @@
             <div><label for="pAll">Allergy details</label><input id="pAll" placeholder="Select Known allergies to enter details" maxlength="500"
                 autocomplete="off" disabled></div>
           </div>
+          <div class="medical-history-head">
+            <div><h4>Medical history &amp; measurements</h4><p>Record patient-reported conditions and readings taken for this visit.</p></div>
+            <span class="medical-record-badge">Visit record</span>
+          </div>
+          <div class="medical-history-grid">
+            <div class="medical-field">
+              <label for="pDiabetes">Diabetes history</label>
+              <select id="pDiabetes">
+                <option value="unknown">Not recorded</option>
+                <option value="yes">Diabetes reported</option>
+                <option value="no">No known diabetes</option>
+              </select>
+            </div>
+            <div class="medical-field">
+              <label for="pHypertension">Hypertension history</label>
+              <select id="pHypertension">
+                <option value="unknown">Not recorded</option>
+                <option value="yes">Hypertension reported</option>
+                <option value="no">No known hypertension</option>
+              </select>
+            </div>
+          </div>
+          <div class="medical-measurements">
+            <div class="medical-measurement-title"><b>Blood pressure</b><span>mmHg</span></div>
+            <div class="medical-history-grid medical-history-grid-tight">
+              <div class="medical-field">
+                <label for="pBpSystolic">Systolic</label>
+                <input id="pBpSystolic" type="number" min="1" max="400" step="1" inputmode="numeric" placeholder="e.g. 120">
+              </div>
+              <div class="medical-field">
+                <label for="pBpDiastolic">Diastolic</label>
+                <input id="pBpDiastolic" type="number" min="1" max="300" step="1" inputmode="numeric" placeholder="e.g. 80">
+              </div>
+            </div>
+          </div>
+          <div class="medical-measurements">
+            <div class="medical-measurement-title"><b>Blood glucose</b><span>mg/dL</span></div>
+            <div class="medical-history-grid medical-history-grid-tight">
+              <div class="medical-field">
+                <label for="pGlucoseType">Reading type</label>
+                <select id="pGlucoseType">
+                  <option value="">Select reading type</option>
+                  <option value="fasting">Fasting</option>
+                  <option value="random">Random</option>
+                  <option value="postprandial">2-hour post-meal</option>
+                </select>
+              </div>
+              <div class="medical-field">
+                <label for="pGlucose">Glucose reading</label>
+                <input id="pGlucose" type="number" min="1" max="1500" step="1" inputmode="numeric" placeholder="e.g. 110">
+              </div>
+            </div>
+          </div>
+          <div class="medical-history-grid">
+            <div class="medical-field">
+              <label for="pHbA1c">Most recent HbA1c (optional)</label>
+              <div class="medical-input-suffix"><input id="pHbA1c" type="number" min="0" max="30" step="0.1" inputmode="decimal" placeholder="e.g. 6.5"><span>%</span></div>
+            </div>
+          </div>
+          <p class="medical-history-note" id="pMedicalStatus" role="status" aria-live="polite">Blood pressure and glucose readings are saved with this visit. Enter both BP values and select a glucose reading type when recording a glucose value. The app does not interpret or classify results.</p>
         </div>
 
         <div class="card dental-catalog-card" role="group" aria-labelledby="dxH">
@@ -164,13 +224,13 @@
           </div>
           <label for="dxSearch">Find a dental diagnosis</label>
           <input id="dxSearch" type="search" placeholder="Search caries, pulpitis, periodontal, trauma…" autocomplete="off">
-          <div class="catalog-filters" id="dxCategories" role="group" aria-label="Diagnosis categories"></div>
+          <div class="catalog-category-select" id="dxCategories"></div>
           <div class="chips dental-diagnosis-pills" id="dxChips" role="group" aria-label="Selectable dental diagnoses"></div>
           <p class="catalog-selection" id="dxSelectionSummary" role="status" aria-live="polite">Select one or more diagnoses above.</p>
           <label for="dx">Additional diagnosis details / tooth number</label>
           <input id="dx" maxlength="500" placeholder="e.g. Tooth 36 – symptoms, findings or other diagnosis" autocapitalize="sentences" enterkeyhint="next">
           <p class="catalog-footnote">The list is a quick-pick aid, not a diagnostic engine or exhaustive classification. Suspected potentially malignant lesions and non-healing ulcers require appropriate assessment and referral.</p>
-          <p class="catalog-source-links">Reference material: <a href="https://aam.mohfw.gov.in/download/document/Oral_Health_%28Inner%29-_Brown_%28FINAL%29.pdf" target="_blank" rel="noopener noreferrer">MoHFW National Oral Health Programme</a> · <a href="https://ida.org.in/Membership/Details/Dental-Emergencies" target="_blank" rel="noopener noreferrer">Indian Dental Association · Dental Emergencies</a> · <a href="https://shabdakosh-marathi.maharashtra.gov.in/ananya-glossary/24/D" target="_blank" rel="noopener noreferrer">Maharashtra Government · Marathi medical glossary</a> · <a href="https://shabdakosh-marathi.maharashtra.gov.in/node/187004" target="_blank" rel="noopener noreferrer">Gingivitis terminology</a></p>
+
         </div>
 
         <div class="card dental-catalog-card" role="group" aria-labelledby="medsH">
@@ -185,10 +245,10 @@
           </div>
           <label for="medCatalogSearch">Search dental medicines</label>
           <input id="medCatalogSearch" type="search" placeholder="Search medicine name or use…" autocomplete="off">
-          <div class="catalog-filters" id="medCategories" role="group" aria-label="Medicine categories"></div>
+          <div class="catalog-category-select" id="medCategories"></div>
           <div class="chips dental-medicine-pills" id="tplChips" role="group" aria-label="Selectable dental medicines"></div>
           <p class="catalog-footnote" id="medicineCatalogNotice">Selecting a medicine adds its name only. Strength, dosage, route, frequency, duration and quantity stay blank for the prescribing clinician to enter.</p>
-          <p class="catalog-source-links">Reference material: <a href="https://amrtg.icmr.org.in/section-info/16/1" target="_blank" rel="noopener noreferrer">ICMR AMRTG 2025 · Dental Infections</a> · <a href="https://aam.mohfw.gov.in/download/document/Oral_Health_%28Inner%29-_Brown_%28FINAL%29.pdf" target="_blank" rel="noopener noreferrer">MoHFW Oral Health Programme · Medicine kit</a> · <a href="https://www.nhsrcindia.org/sites/default/files/2021-12/Oral%20Care%20Training%20Manual%20for%20CHO.pdf" target="_blank" rel="noopener noreferrer">NHSRC · Oral Care Training Manual</a></p>
+
           <div id="meds" aria-live="polite"></div>
           <div id="warns" role="alert" aria-live="assertive" tabindex="-1"></div>
           <button type="button" class="btn sec" id="addMed" style="margin-top:8px">+ Add custom medicine</button>
@@ -217,7 +277,6 @@
       </div>
 
       <div class="paperwrap">
-        <div id="rxLanguageControl" class="rx-language-control noprint" aria-label="Prescription output language"></div>
         <p class="cap noprint">Live preview</p>
         <div class="paper" id="paper" role="region" aria-label="Live prescription preview" lang="en"></div>
       </div>
