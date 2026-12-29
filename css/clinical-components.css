@@ -662,16 +662,253 @@ table tr:hover td {
   .dental-medicine-pills .medicine-catalog-pill { transition: none; }
 }
 
-.catalog-source-links {
-  margin: 7px 0 2px;
-  color: #718179;
+
+/* Workspace-level language control: visible in the editor, never hidden with preview utilities. */
+.workspace-intro > #rxLanguageControl {
+  flex: 0 1 auto;
+  align-self: center;
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 250px;
+  max-width: 100%;
+  margin: 0 0 0 auto;
+  padding: 11px 13px;
+  border: 1px solid #d9e6dd;
+  border-radius: 14px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 5px 16px rgba(26,65,47,.06);
+}
+#rxLanguageControl .rx-language-label {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: #3d5d4b;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .1px;
+  text-transform: none;
+}
+#rxLanguageControl .rx-language-label small {
+  color: #829187;
+  font-size: 9px;
+  font-weight: 500;
+}
+#rxLanguageControl .rx-language-buttons {
+  display: inline-flex !important;
+  visibility: visible !important;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #dce7de;
+  border-radius: 999px;
+  background: #f7faf7;
+}
+#rxLanguageControl .rx-language-button {
+  display: inline-flex !important;
+  visibility: visible !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #486554;
+  font: 700 11px/1.2 "Open Sans",system-ui,sans-serif;
+  cursor: pointer;
+}
+#rxLanguageControl .rx-language-button[aria-pressed="true"] {
+  background: #174b40;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(23,75,64,.18);
+}
+#rxLanguageControl .rx-language-status {
+  flex-basis: 100%;
+  color: #75877a;
+  text-align: right;
+  font-size: 9px;
+}
+
+/* Native, labelled category dropdowns sit directly below each catalogue search. */
+.catalog-category-select {
+  display: grid;
+  grid-template-columns: minmax(115px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 9px;
+  padding: 10px 12px;
+  border: 1px solid #e0e9e2;
+  border-radius: 12px;
+  background: #f8fbf8;
+}
+.catalog-category-select label {
+  margin: 0;
+  color: #506c5b;
   font-size: 10px;
+  letter-spacing: .35px;
+  text-transform: none;
+}
+.catalog-category-select select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 38px 9px 12px;
+  border: 1px solid #cbdace;
+  border-radius: 9px;
+  background-color: #fff;
+  color: #244b39;
+  font-size: 12px;
+  font-weight: 650;
+}
+.catalog-category-select select:focus-visible {
+  outline: 3px solid rgba(82,133,99,.25);
+  outline-offset: 2px;
+}
+
+.medical-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e6ece7;
+}
+.medical-history-head h4 {
+  margin: 0;
+  color: #1e4534;
+  font-size: 12px;
+  font-weight: 800;
+}
+.medical-history-head p {
+  margin: 4px 0 0;
+  color: #78877e;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.medical-record-badge {
+  flex: none;
+  padding: 5px 8px;
+  border: 1px solid #dce8df;
+  border-radius: 999px;
+  background: #f3f8f4;
+  color: #4d735b;
+  font-size: 9px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .45px;
+}
+.medical-history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0;
+}
+.medical-history-grid-tight {
+  margin: 0;
+}
+.medical-field {
+  min-width: 0;
+}
+.medical-field label {
+  margin: 6px 0;
+  color: #5d7566;
+  font-size: 10px;
+  letter-spacing: .25px;
+  text-transform: none;
+}
+.medical-field input,
+.medical-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  background: #fff;
+}
+.medical-measurements {
+  margin: 12px 0;
+  padding: 11px 12px 12px;
+  border: 1px solid #e1e9e2;
+  border-radius: 12px;
+  background: #fbfdfb;
+}
+.medical-measurement-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+  color: #244a38;
+  font-size: 11px;
+}
+.medical-measurement-title span {
+  color: #829187;
+  font-size: 10px;
+  font-weight: 650;
+}
+.medical-input-suffix {
+  position: relative;
+}
+.medical-input-suffix input { padding-right: 38px; }
+.medical-input-suffix span {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6f8175;
+  font-size: 11px;
+  pointer-events: none;
+}
+.medical-history-note {
+  margin: 12px 0 2px;
+  padding: 10px 12px;
+  border-left: 3px solid #7fa48c;
+  border-radius: 0 8px 8px 0;
+  background: #f1f7f2;
+  color: #63786b;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.patient-medical-summary {
+  max-width: 520px;
+  color: #5d7063;
+  font-size: 11px;
   line-height: 1.5;
+  white-space: normal;
 }
-.catalog-source-links a {
-  color: #386d53;
-  text-decoration: underline;
-  text-decoration-color: #b5cbb9;
-  text-underline-offset: 2px;
+
+@media (max-width: 820px) {
+  .workspace-intro > #rxLanguageControl {
+    min-width: 0;
+    margin: 10px 0 0;
+    justify-content: flex-start;
+  }
+  #rxLanguageControl .rx-language-status { text-align: left; }
 }
-.catalog-source-links a:hover { color: #174b40; }
+@media (max-width: 560px) {
+  .workspace-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .workspace-intro > #rxLanguageControl {
+    width: 100%;
+    justify-content: space-between;
+    padding: 10px;
+  }
+  #rxLanguageControl .rx-language-status { display: none; }
+  .catalog-category-select {
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+  }
+  .medical-history-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .medical-history-head { align-items: flex-start; }
+  .medical-record-badge { display: none; }
+}
+@media print {
+  #rxLanguageControl { display: none !important; }
+}
