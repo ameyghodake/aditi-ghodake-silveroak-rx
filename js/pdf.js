@@ -28,10 +28,10 @@ function drawRx(ctx, W, H, r, paint) {
     const details = [
       m.generic ? `Generic: ${m.generic}` : '',
       m.strength ? `Strength: ${m.strength}` : '',
-      m.dose || '',
-      m.route || '',
-      m.frequency || m.f || '',
-      m.duration || m.d || '',
+      m.dose ? `Dosage: ${m.dose}` : '',
+      m.route ? `Route: ${m.route}` : '',
+      (m.frequency || m.f) ? `Frequency: ${m.frequency || m.f}` : '',
+      (m.duration || m.d) ? `Duration: ${m.duration || m.d}` : '',
       m.quantity ? `Qty: ${m.quantity}` : ''
     ].filter(Boolean).join(' · ');
     wrap(details, `26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `26px ${SANS}`, '#4d6370', 'left', 36));
