@@ -165,7 +165,7 @@ function renderLanguageControl() {
       '<button type="button" id="langEn" class="rx-language-button" data-rx-language="en" aria-pressed="' + enSelected + '">English</button>' +
       '<button type="button" id="langMr" class="rx-language-button" data-rx-language="mr" aria-pressed="' + !enSelected + '">मराठी</button>' +
     '</div><span class="rx-language-status" role="status" aria-live="polite">' +
-      (enSelected ? 'English selected' : 'मराठी निवडले') + '</span>' +
+      (enSelected ? 'English selected' : 'मराठी आवृत्ती निवडली') + '</span>' +
     '<input type="hidden" id="rxLanguage" value="' + language + '">';
 }
 function diagnosisLabel(item, language) {
@@ -577,13 +577,14 @@ function fillPatient(p) {
   $('pAll').value = p.allergies === 'No known allergies' ? '' : p.allergies || '';
   $('pDiabetes').value = p.diabetesStatus || 'unknown';
   $('pHypertension').value = p.hypertensionStatus || 'unknown';
-  $('pBpSystolic').value = p.bpSystolic || '';
-  $('pBpDiastolic').value = p.bpDiastolic || '';
-  $('pGlucoseType').value = p.glucoseType || '';
-  $('pGlucose').value = p.glucoseValue || '';
-  $('pHbA1c').value = p.hba1c || '';
+  // Previous readings stay in the patient summary; they are not copied into a new visit.
+  $('pBpSystolic').value = '';
+  $('pBpDiastolic').value = '';
+  $('pGlucoseType').value = '';
+  $('pGlucose').value = '';
+  $('pHbA1c').value = '';
   $('pMedicalStatus').textContent = p.vitalsRecordedAt
-    ? 'Previous measurements: ' + patientMedicalSummary(p) + '. New readings will be added to this visit when saved.'
+    ? 'Previous record: ' + patientMedicalSummary(p) + '. These readings are historical; re-enter them only after measuring again during this visit.'
     : 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
   syncAllergyInput(false);
   renderPaper();
