@@ -1,4 +1,4 @@
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const $ = id => document.getElementById(id);
 // ---- error boundary: nothing fails silently; the last 20 problems are kept for Settings → System status ----
 const ERR_KEY = 'dentrx.errors';
@@ -39,18 +39,8 @@ document.addEventListener('click', e => {
   s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 650);
 });
 
-const TEMPLATES = [
-  { n: 'Amoxicillin 500 mg', f: '1-1-1', d: '5 days', i: 'After food' },
-  { n: 'Amoxicillin + Clavulanate 625 mg', f: '1-0-1', d: '5 days', i: 'After food' },
-  { n: 'Metronidazole 400 mg', f: '1-1-1', d: '5 days', i: 'After food' },
-  { n: 'Azithromycin 500 mg', f: '1-0-0', d: '3 days', i: '1 hr before food' },
-  { n: 'Ibuprofen 400 mg', f: '1-1-1', d: '3 days', i: 'After food' },
-  { n: 'Aceclofenac 100 + Paracetamol 325 mg', f: '1-0-1', d: '3 days', i: 'After food' },
-  { n: 'Paracetamol 500 mg', f: 'SOS', d: '3 days', i: 'Max 3 tabs/day if pain' },
-  { n: 'Pantoprazole 40 mg', f: '1-0-0', d: '5 days', i: 'Before breakfast' },
-  { n: 'Chlorhexidine 0.2% mouthwash', f: '1-0-1', d: '7 days', i: 'Rinse 1 min, do not swallow' },
-  { n: 'Benzydamine mouthwash', f: '1-1-1', d: '5 days', i: 'Gargle, do not swallow' }
-];
+// No medication catalog is connected. Do not ship hard-coded drug or dose suggestions.
+const TEMPLATES = [];
 const DX = ['Dental caries', 'Acute pulpitis', 'Pericoronitis', 'Periapical abscess', 'Post-extraction', 'Post-RCT', 'Gingivitis', 'Dry socket'];
 const ADV = ['Avoid hot food/drink for 2 hours', 'Warm saline rinses 3–4 times a day', 'No spitting or rinsing for 24 hrs after extraction', 'Soft diet for 2 days', 'Brush gently with soft brush', 'Return immediately if swelling or fever'];
 const FREQ = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', '0-1-0', 'SOS', 'Once a day', 'Twice a day'];
@@ -85,26 +75,10 @@ function normPhone(p) {
 const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const fmtDate = iso => iso ? new Date(iso + 'T00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
 
-const ALLERGY_MAP = {
-  penicillin: ['amoxicillin', 'ampicillin', 'clavulan', 'augmentin', 'penicillin'],
-  sulfa: ['sulfa', 'cotrimoxazole', 'sulfamethoxazole'],
-  nsaid: ['ibuprofen', 'aceclofenac', 'diclofenac', 'aspirin', 'naproxen'],
-  aspirin: ['aspirin', 'ibuprofen', 'aceclofenac', 'diclofenac'],
-  macrolide: ['azithromycin', 'erythromycin', 'clarithromycin']
-};
 function allergyWarnings() {
-  const a = $('pAll').value.toLowerCase();
-  if (!a.trim()) return [];
-  const out = [];
-  meds.forEach(m => {
-    const n = m.n.toLowerCase(); if (!n) return;
-    let hit = false;
-    a.split(/[,;/\n]+/).map(s => s.trim()).filter(Boolean).forEach(tok => {
-      if (n.includes(tok)) hit = true;
-      Object.keys(ALLERGY_MAP).forEach(k => { if (tok.includes(k) && ALLERGY_MAP[k].some(x => n.includes(x))) hit = true });
-    });
-    if (hit) out.push(m.n);
-  });
-  return out;
+  // No validated drug-allergy knowledge base is integrated. Never infer a match.
+  return $('pAll').value.trim()
+    ? ['Recorded allergy information requires clinician review']
+    : ['Allergy status not recorded'];
 }
 
