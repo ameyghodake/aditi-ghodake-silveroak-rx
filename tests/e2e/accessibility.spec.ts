@@ -1,7 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+async function useLocalTestMode(page: import("@playwright/test").Page) {
+  // Keep CI isolated from the clinic's Supabase project and avoid a real sign-in flow.
+  // Browser tests use synthetic, browser-local data only.
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
+}
+
 test("axe accessibility baseline is captured for the clinical workspace @a11y", async ({ page }, testInfo) => {
+  await useLocalTestMode(page);
   await page.goto("/legacy.html");
   await expect(page.locator("#main")).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -20,6 +31,7 @@ test("axe accessibility baseline is captured for the clinical workspace @a11y", 
 });
 
 test("reduced-motion preference does not hide or disable clinical navigation @a11y", async ({ page }) => {
+  await useLocalTestMode(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/legacy.html");
   expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
