@@ -48,7 +48,16 @@ function renderHistory() {
     `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td>${esc(r.date)}${r.demo ? ' <span class="pill">sample</span>' : ''}<br>${r.sent ? '<span class="pill ok">opened in WhatsApp</span>' : '<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx) || '—'}</td><td>${r.meds.map(m => esc(m.n)).join(', ')}</td>
     <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button> <button class="btn x" data-delrx="${i}" title="Delete" aria-label="Delete prescription for ${esc(r.patient.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'hPage') :
     `<p class="note">${db.rx.length ? 'No prescriptions match your filters.' : 'No prescriptions yet. Write one on the New Prescription tab.'}</p>`;
-  const guardSend = r => { if (!clinicReady()) return false; return confirm(`Confirm that ${r.patient.name} agrees to receive this prescription on WhatsApp.`) };
+  const guardSend = r => {
+    if (!clinicReady()) return false;
+    const issues = medicineIssues(r.meds || []);
+    if (issues.length) {
+      toast('This older prescription is incomplete for safe sharing. Review it in a new prescription before sending.');
+      return false;
+    }
+    if (!confirmAllergyReview(r.patient || {})) return false;
+    return confirm(`Confirm that ${r.patient.name} agrees to receive this prescription on WhatsApp.`);
+  };
   host.querySelectorAll('[data-pdf]').forEach(b => b.onclick = guard(async () => { const r = db.rx[b.dataset.pdf]; if (!r || !guardSend(r)) return; if (await deliverPDF(r)) markSent(r); renderHistory() }));
   host.querySelectorAll('[data-delrx]').forEach(b => b.onclick = () => delRx(+b.dataset.delrx));
   host.querySelectorAll('[data-txt]').forEach(b => b.onclick = () => { const r = db.rx[b.dataset.txt]; if (!r || !guardSend(r)) return; openWA(r, buildMessage(r)); markSent(r); renderHistory() });
