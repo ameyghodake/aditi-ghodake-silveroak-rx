@@ -15,6 +15,7 @@ export default defineConfig({
       input: {
         app: `${rootDir}index.html`,
         legacy: `${rootDir}legacy.html`,
+        prescriptionRuntime: `${rootDir}prescription-runtime.html`,
       },
     },
   },

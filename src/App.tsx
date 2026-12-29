@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import type { Variants } from "motion/react";
 
 type View = "home" | "prescription";
-const legacyUrl = new URL("./legacy.html", document.baseURI).toString();
+const prescriptionRuntimeUrl = new URL("./prescription-runtime.html", document.baseURI).toString();
 const fadeUp: Variants = { hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0, transition: { duration: 0.56, ease: "easeOut" } } };
 const stagger: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 
@@ -91,8 +91,8 @@ export default function App() {
         <Home onOpenPrescription={openPrescription} />
       </motion.main> : <motion.main key="prescription" className="prescription-view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
         <div className="workspace-bar"><button onClick={() => setView("home")} className="back-home"><span aria-hidden="true">←</span> Back to homepage</button><span className="workspace-status"><i /> Secure clinical workspace</span></div>
-        {failed ? <section className="legacy-error" role="alert"><h1>Prescription maker could not be loaded</h1><p>Your existing patient data has not been changed. Open the preserved clinical workspace directly.</p><a href={legacyUrl}>Open prescription maker</a></section> :
-          <iframe className="legacy-frame" src={legacyUrl} title="Silver Oak Dental Clinic prescription maker" allow="clipboard-read; clipboard-write" onError={() => setFailed(true)} />}
+        {failed ? <section className="legacy-error" role="alert"><h1>Prescription maker could not be loaded</h1><p>Your existing patient data has not been changed. Open the preserved clinical workspace directly.</p><a href={prescriptionRuntimeUrl}>Open prescription maker</a></section> :
+          <iframe className="legacy-frame" src={prescriptionRuntimeUrl} title="Silver Oak Dental Clinic prescription maker" allow="clipboard-read; clipboard-write" onError={() => setFailed(true)} />}
       </motion.main>}
     </AnimatePresence>
   </div>;

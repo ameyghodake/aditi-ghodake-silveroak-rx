@@ -6,6 +6,8 @@ test("production root opens the clinic homepage, then the prescription maker in 
     contentType: "application/javascript",
     body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
   }));
+  await page.goto("/legacy.html");
+  await expect(page).toHaveURL(/\/$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveTitle("Silver Oak Dental Clinic");

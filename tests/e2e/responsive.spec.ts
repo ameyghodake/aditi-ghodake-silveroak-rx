@@ -14,7 +14,7 @@ async function useLocalTestMode(page: import("@playwright/test").Page) {
 
 test("clinical workspace fits the required viewport matrix @visual", async ({ page }, testInfo) => {
   await useLocalTestMode(page);
-  await page.goto("/legacy.html");
+  await page.goto("/prescription-runtime.html");
   await expect(page.locator("#main")).toBeVisible();
   await expect(page.locator('nav button[data-t="new"]')).toBeVisible();
   for (const width of widths) {
@@ -27,7 +27,7 @@ test("clinical workspace fits the required viewport matrix @visual", async ({ pa
 
 test("workspace navigation changes the active clinical section", async ({ page }) => {
   await useLocalTestMode(page);
-  await page.goto("/legacy.html");
+  await page.goto("/prescription-runtime.html");
   for (const [tab, section] of [["patients", "#t-patients"], ["history", "#t-history"], ["reports", "#t-reports"], ["settings", "#t-settings"], ["new", "#t-new"]]) {
     await page.locator('nav button[data-t="' + tab + '"]').click();
     await expect(page.locator(section)).toBeVisible();
