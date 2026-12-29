@@ -1,31 +1,99 @@
-// ---------- form ----------
+// ---------- prescription composer ----------
 function renderChips() {
-  $('tplChips').innerHTML = TEMPLATES.map((t, i) => `<button data-i="${i}">+ ${esc(t.n)}</button>`).join('');
-  $('tplChips').querySelectorAll('button').forEach(b => b.onclick = () => addMed({ ...TEMPLATES[b.dataset.i] }));
-  $('dxChips').innerHTML = DX.map(d => `<button>${esc(d)}</button>`).join('');
+  $('tplChips').innerHTML = '<p class="note">No verified medicine catalogue is connected. Enter medicine details from a clinician-verified source; no drug or dose suggestions are provided.</p>';
+  $('dxChips').innerHTML = DX.map(d => `<button type="button">${esc(d)}</button>`).join('');
   $('dxChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('dx').value = $('dx').value ? $('dx').value + ', ' + b.textContent : b.textContent; renderPaper() });
-  $('advChips').innerHTML = ADV.map(d => `<button>${esc(d)}</button>`).join('');
+  $('advChips').innerHTML = ADV.map(d => `<button type="button">${esc(d)}</button>`).join('');
   $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('advice').value += ($('advice').value ? '\n' : '') + b.textContent; renderPaper() });
 }
-function addMed(m) { meds.push(m); lastAdded = meds.length - 1; renderMeds(lastAdded); renderPaper() }
-function renderMeds(newIdx = -1) {
-  $('meds').innerHTML = meds.map((m, i) => `<div class="med${i === newIdx ? ' in' : ''}"><div class="row">
-   <div><label>Medicine</label><input data-k="n" data-i="${i}" value="${esc(m.n)}"></div>
-   <div><label>Dose</label><select data-k="f" data-i="${i}">${FREQ.map(f => `<option ${f === m.f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
-   <div><label>Duration</label><input data-k="d" data-i="${i}" value="${esc(m.d)}"></div>
-   <div><label>Instruction</label><input data-k="i" data-i="${i}" value="${esc(m.i)}"></div>
-   <button class="btn x" data-del="${i}" title="Remove">✕</button></div></div>`).join('');
-  $('meds').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meds[el.dataset.i][el.dataset.k] = el.value; lastAdded = -1; renderPaper() });
-  $('meds').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const i = +b.dataset.del; b.closest('.med').classList.add('out');
-    setTimeout(() => { meds.splice(i, 1); lastAdded = -1; renderMeds(); renderPaper() }, 230);
-  });
+function emptyMedicine() {
+  return { n: '', generic: '', strength: '', dose: '', route: '', frequency: '', duration: '', quantity: '', instructions: '' };
 }
-$('addMed').onclick = () => addMed({ n: '', f: '1-0-1', d: '5 days', i: 'After food' });
+function addMed(m = emptyMedicine()) {
+  meds.push({ ...emptyMedicine(), ...m });
+  lastAdded = meds.length - 1;
+  renderMeds(lastAdded);
+  renderPaper();
+}
+function medicineValue(m, key) {
+  const legacy = { frequency: 'f', duration: 'd', instructions: 'i' };
+  return m[key] || (legacy[key] ? m[legacy[key]] || '' : '');
+}
+function renderMeds(newIdx = -1) {
+  const routes = ['', 'Oral', 'Topical', 'Buccal', 'Sublingual', 'Inhalation', 'Other'];
+  const fields = [
+    ['n', 'Medicine name', 'text', true],
+    ['generic', 'Generic name', 'text', false],
+    ['strength', 'Strength', 'text', true],
+    ['dose', 'Dosage', 'text', true],
+    ['route', 'Route', 'select', true],
+    ['frequency', 'Frequency', 'text', true],
+    ['duration', 'Duration', 'text', true],
+    ['quantity', 'Quantity', 'text', true],
+    ['instructions', 'Special instructions', 'text', false],
+  ];
+  $('meds').innerHTML = meds.map((m, i) => `
+    <fieldset class="med${i === newIdx ? ' in' : ''}" data-med-index="${i}">
+      <legend>Medicine ${i + 1}</legend>
+      <div class="med-fields">
+        ${fields.map(([key, label, type, required]) => `
+          <div class="med-field ${key === 'n' || key === 'instructions' ? 'med-field-wide' : ''}">
+            <label for="med-${i}-${key}">${label}${required ? ' *' : ''}</label>
+            ${type === 'select'
+              ? `<select id="med-${i}-${key}" data-k="${key}" data-i="${i}" ${required ? 'required' : ''}>${routes.map(route => `<option value="${route}" ${medicineValue(m, key) === route ? 'selected' : ''}>${route || 'Select route'}</option>`).join('')}</select>`
+              : `<input id="med-${i}-${key}" type="text" data-k="${key}" data-i="${i}" value="${esc(medicineValue(m, key))}" maxlength="160" ${required ? 'required' : ''}>`}
+          </div>`).join('')}
+      </div>
+      <button type="button" class="btn x med-remove" data-del="${i}" aria-label="Remove medicine ${i + 1}">Remove</button>
+    </fieldset>`).join('');
+  $('meds').querySelectorAll('[data-k]').forEach(el => {
+    const update = () => {
+      meds[Number(el.dataset.i)][el.dataset.k] = el.value;
+      lastAdded = -1;
+      renderPaper();
+    };
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+  $('meds').querySelectorAll('[data-del]').forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.del);
+    meds.splice(index, 1);
+    lastAdded = -1;
+    renderMeds();
+    renderPaper();
+  }));
+}
+$('addMed').onclick = () => addMed();
 
 const curPatient = () => ({ name: $('pName').value.trim(), phone: $('pPhone').value.trim(), age: $('pAge').value, gender: $('pGen').value, allergies: $('pAll').value.trim() });
-const curRx = () => ({ date: today(), patient: curPatient(), dx: $('dx').value.trim(), meds: meds.filter(m => m.n.trim()), advice: $('advice').value.trim(), follow: $('follow').value });
-
+const curRx = () => ({
+  date: today(),
+  patient: curPatient(),
+  dx: $('dx').value.trim(),
+  meds: meds.filter(m => m.n.trim()).map(m => ({
+    ...m,
+    frequency: medicineValue(m, 'frequency'),
+    duration: medicineValue(m, 'duration'),
+    instructions: medicineValue(m, 'instructions'),
+  })),
+  advice: $('advice').value.trim(),
+  follow: $('follow').value
+});
+function medicineIssues(list) {
+  const issues = [];
+  const required = ['n', 'strength', 'dose', 'route', 'frequency', 'duration', 'quantity'];
+  list.forEach((medicine, index) => {
+    const missing = required.filter(key => !medicineValue(medicine, key).trim());
+    if (missing.length) issues.push(`Medicine ${index + 1}: missing ${missing.map(key => ({ n: 'name', dose: 'dosage', frequency: 'frequency', duration: 'duration', quantity: 'quantity', strength: 'strength', route: 'route' }[key] || key)).join(', ')}`);
+  });
+  const seen = new Set();
+  list.forEach((medicine, index) => {
+    const key = `${medicine.n.trim().toLowerCase()}|${medicine.strength.trim().toLowerCase()}`;
+    if (medicine.n.trim() && seen.has(key)) issues.push(`Possible duplicate medicine at entry ${index + 1}: ${medicine.n}`);
+    if (medicine.n.trim()) seen.add(key);
+  });
+  return issues;
+}
 function paperHTML(r) {
   const s = db.settings, p = r.patient;
   return `
@@ -33,18 +101,31 @@ function paperHTML(r) {
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || 'Patient name'}</b>${p.age ? `, ${esc(p.age)} yrs` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span>${esc(r.date)}</span></div>
-   ${p.allergies ? `<div class="meta"><span><b>Allergies:</b> ${esc(p.allergies)}</span></div>` : ''}
+   <div class="meta allergy-status"><span><b>Allergy status:</b> ${p.allergies ? esc(p.allergies) + ' · clinician review required' : 'Not recorded — verify before signing or sharing'}</span></div>
    ${r.dx ? `<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
-   <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(m.i)}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
+   <ol>${r.meds.map(m => {
+     const details = [
+       m.generic ? `Generic: ${m.generic}` : '',
+       m.strength ? `Strength: ${m.strength}` : '',
+       m.dose || '',
+       m.route || '',
+       medicineValue(m, 'frequency'),
+       medicineValue(m, 'duration'),
+       m.quantity ? `Qty: ${m.quantity}` : '',
+     ].filter(Boolean).join(' · ');
+     const instructions = medicineValue(m, 'instructions');
+     return `<li><b>${esc(m.n)}</b><br><span>${esc(details)}</span>${instructions ? `<br><small>${esc(instructions)}</small>` : ''}</li>`;
+   }).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
    ${r.advice ? `<div class="adv"><b>Advice</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>Next visit:</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
    <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
 }
 function renderPaper() {
-  const r = curRx(), w = allergyWarnings();
-  const html = w.length ? `<div class="warn">⚠ Possible allergy conflict: <b>${w.map(esc).join(', ')}</b> — patient reports allergy to “${esc(r.patient.allergies)}”. Please review.</div>` : '';
+  const r = curRx();
+  const issues = [...allergyWarnings(), ...medicineIssues(r.meds)];
+  const html = issues.length ? `<div class="warn" role="alert"><b>Clinical review required</b><ul>${issues.map(issue => `<li>${esc(issue)}</li>`).join('')}</ul><span>No drug-interaction checking is enabled.</span></div>` : '';
   if ($('warns').innerHTML !== html) $('warns').innerHTML = html;
   $('paper').innerHTML = paperHTML(r);
   if (lastAdded >= 0) { const li = $('paper').querySelectorAll('ol li')[lastAdded]; if (li) li.classList.add('new'); lastAdded = -1 }
@@ -69,4 +150,3 @@ function upsertPatient(p) {
   else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
   return mark(obj);
 }
-
