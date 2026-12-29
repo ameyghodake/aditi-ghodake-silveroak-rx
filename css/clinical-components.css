@@ -661,3 +661,17 @@ table tr:hover td {
   .dental-diagnosis-pills .catalog-pill,
   .dental-medicine-pills .medicine-catalog-pill { transition: none; }
 }
+
+.catalog-source-links {
+  margin: 7px 0 2px;
+  color: #718179;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.catalog-source-links a {
+  color: #386d53;
+  text-decoration: underline;
+  text-decoration-color: #b5cbb9;
+  text-underline-offset: 2px;
+}
+.catalog-source-links a:hover { color: #174b40; }
