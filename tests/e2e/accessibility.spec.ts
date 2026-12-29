@@ -38,3 +38,21 @@ test("reduced-motion preference does not hide or disable clinical navigation @a1
   await page.locator('nav button[data-t="patients"]').click();
   await expect(page.locator("#t-patients")).toBeVisible();
 });
+
+test("clinic homepage axe accessibility baseline is captured @a11y", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  const report = {
+    url: page.url(),
+    capturedAt: new Date().toISOString(),
+    violationCount: results.violations.length,
+    violations: results.violations.map(({ id, impact, description, help, nodes }) => ({
+      id, impact, description, help,
+      affected: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    })),
+  };
+  await testInfo.attach("homepage-axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
+  console.info("homepage axe baseline: " + report.violationCount + " violations captured; see attached report.");
+  expect(results).toHaveProperty("violations");
+});

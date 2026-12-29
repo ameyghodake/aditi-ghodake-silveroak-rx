@@ -2,7 +2,7 @@
 
 ## Current state
 
-The repository is prepared for a measured React motion implementation. The live production entry intentionally continues to redirect to `legacy.html` until clinical workflows have been migrated and parity-verified. The motion provider and tokens are scaffolding for React features; they do not add animation to the current clinical runtime.
+The React/Vite homepage is the production root. The Prescription Maker is available inside the same app shell and currently hosts the established clinical runtime from `legacy.html` to preserve clinical behavior during the staged migration. Motion is applied to non-clinical homepage content only; clinical data and actions remain immediate.
 
 ## Design guardrails
 
@@ -53,17 +53,17 @@ npm run test:a11y
 npm run build
 ```
 
-The visual suite captures the legacy workspace at 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, and 2560 px and checks horizontal overflow. Playwright output is written to `test-results/` and `playwright-report/`.
+The visual suite captures both the homepage and legacy prescription workspace at 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, and 2560 px and checks horizontal overflow. Playwright output is written to `test-results/` and `playwright-report/`.
 
 The axe test currently records an accessibility baseline as a CI artifact; it is deliberately report-only until existing violations are triaged. Do not describe the application as WCAG 2.2 AA compliant until serious and critical findings are fixed and a gating audit passes.
 
 ## Safe migration sequence
 
-1. Keep the production redirect and legacy runtime intact.
+1. Keep the React homepage as the production root and retain the legacy clinical runtime as a compatibility feature.
 2. Add React feature boundaries and typed domain contracts without changing persisted data.
 3. Migrate one workflow at a time, with synthetic-data parity tests.
 4. Add motion only after the corresponding feature's non-animated behavior and keyboard flow pass.
 5. Verify PDF, WhatsApp, offline, Supabase/RLS, local storage, lock/unlock, and backup/restore behavior.
-6. Switch the production entry only after complete workflow parity and release approval.
+6. Replace the compatibility-hosted prescription maker only after complete workflow parity and release approval.
 
 No schema, RLS, storage-key, or clinical business-logic changes are part of motion work.

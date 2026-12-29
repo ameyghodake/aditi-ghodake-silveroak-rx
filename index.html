@@ -3,18 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; frame-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'" />
-    <meta http-equiv="refresh" content="0; url=./legacy.html" />
-    <meta name="referrer" content="no-referrer" />
-    <meta name="robots" content="noindex,nofollow" />
-    <meta name="description" content="Silver Oak Dental Clinic prescription desk." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; frame-src 'self'; worker-src 'self'; base-uri 'none'; object-src 'none'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="description" content="Silver Oak Dental Clinic — thoughtful dental care and a secure prescription workspace." />
     <meta name="theme-color" content="#0c232f" />
-    <title>Silver Oak Dental Clinic – Prescriptions</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Spectral:wght@500;600;700&display=swap" rel="stylesheet" />
+    <title>Silver Oak Dental Clinic</title>
   </head>
   <body>
-    <main>
-      <p>Opening Silver Oak Dental Clinic prescription desk…</p>
-      <p>If you are not redirected, <a href="./legacy.html">open the prescription desk</a>.</p>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

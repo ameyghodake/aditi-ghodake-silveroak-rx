@@ -34,3 +34,14 @@ test("workspace navigation changes the active clinical section", async ({ page }
     await expect(page.locator('nav button[data-t="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
 });
+
+test("clinic homepage remains usable without horizontal overflow across viewports @visual", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+    expect(Math.max(dimensions.document, dimensions.body), "homepage horizontal overflow at " + width + "px: " + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport);
+    await page.screenshot({ path: testInfo.outputPath("homepage-" + width + ".png"), fullPage: true, animations: "disabled" });
+  }
+});

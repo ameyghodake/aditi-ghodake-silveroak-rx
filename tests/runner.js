@@ -63,10 +63,15 @@ test('Static','every icon used exists in the sprite',async()=>{
 });
 test('Security','page has a CSP and no inline scripts',async()=>{
   const html=await (await fetch(BASE+'legacy.html',{cache:'no-store'})).text();
-  ok(/Content-Security-Policy/.test(html),'CSP meta missing');
-  ok(/script-src 'self' https:\/\/cdn\.jsdelivr\.net/.test(html),'script-src not locked down');
-  ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html),'inline <script> found');
-  ok(!/\son(click|load|error|change|input|submit)=/.test(html),'inline event handler found');
+  // Vite's React plugin injects this development-only refresh preamble.
+  // Ignore only that known tooling snippet; keep the app's inline-script check strict.
+  const checkedHtml=html.replace(/<script type="module">[\s\S]*?<\/script>/g,script=>
+    script.includes('/@react-refresh') ? '' : script
+  );
+  ok(/Content-Security-Policy/.test(checkedHtml),'CSP meta missing');
+  ok(/script-src 'self' https:\/\/cdn\.jsdelivr\.net/.test(checkedHtml),'script-src not locked down');
+  ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(checkedHtml),'inline <script> found');
+  ok(!/\son(click|load|error|change|input|submit)=/.test(checkedHtml),'inline event handler found');
 });
 test('Security','supabase-js is version-pinned with an integrity hash',async()=>{
   const t=await (await fetch(BASE+'js/cloud.js',{cache:'no-store'})).text();

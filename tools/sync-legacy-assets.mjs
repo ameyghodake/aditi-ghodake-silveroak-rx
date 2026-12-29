@@ -8,7 +8,7 @@ mkdirSync(publicDir, { recursive: true });
 for (const directory of ["css", "js"]) {
   cpSync(resolve(root, directory), resolve(publicDir, directory), { recursive: true });
 }
-for (const file of ["config.js", "sw.js", "icons.svg"]) {
+for (const file of ["config.js", "sw.js", "icons.svg", "tooth.svg", "icon.svg", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
   copyFileSync(resolve(root, file), resolve(publicDir, file));
 }
 
