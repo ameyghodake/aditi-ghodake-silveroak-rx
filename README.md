@@ -1,14 +1,25 @@
-# Silver Oak Dental Clinic — Homepage + prescription workspace
+# Silver Oak Dental Clinic — Homepage and prescription workspace
 
-The production root is a React + Vite clinic homepage. The same application includes a Prescription Maker workspace that hosts the established clinical prescription desk while its workflows are migrated and verified incrementally.
+The production root is a React + Vite clinic homepage. The Prescription Maker opens the established clinical workspace while its workflows are migrated and verified incrementally.
 
 ## Application structure
 
-- **Homepage (/)** — clinic introduction, care approach, and entry point to the clinical workspace.
-- **Prescription Maker** — accessible from the main navigation and homepage calls to action. It opens the existing prescription workflow inside the same app shell.
-- **Prescription runtime (prescription-runtime.html)** — retained internally for the clinical workflow during the staged migration. The old `legacy.html` URL redirects to the homepage.
+- `src/App.tsx` — application shell and homepage/workspace navigation.
+- `src/components/Brand.tsx` — shared clinic brand lockup.
+- `src/pages/HomePage.tsx` — homepage composition.
+- `src/pages/home/sections/` — independently maintained homepage sections.
+- `src/content/homepage.ts` — typed, reusable homepage copy and content data.
+- `src/styles.css` — global styles, design tokens, and existing application shell styles.
+- `src/styles/homepage-sections.css` — styles for the added homepage sections.
+- `src/styles/motion.css` and `src/motion/` — motion tokens and reduced-motion behavior.
+- `prescription-runtime.html` — preserved clinical prescription runtime.
+- `legacy.html` — compatibility redirect to the homepage.
 
-The homepage uses the existing Silver Oak identity: deep blue-green, warm ivory, muted sage, Open Sans, Spectral, and the clinic tooth mark. Motion is restrained and respects the operating system's reduced-motion preference.
+## Homepage content
+
+The homepage introduces the clinic's care philosophy, explains a typical patient journey, provides a practical appointment-preparation checklist, and keeps the clinical prescription workspace clearly separate from patient-facing information.
+
+Clinic contact details, opening hours, booking links, clinician biographies, and specific treatment availability are intentionally not published until verified information is supplied. General patient guidance is informational and does not replace an individual dental assessment.
 
 ## Clinical data safety
 
@@ -19,7 +30,7 @@ Do not change Supabase RLS, schema, local-storage keys, or service-worker cache 
 ## Stack and quality tooling
 
 - React 18 + TypeScript + Vite 6
-- Motion for React (motion/react) with shared timing tokens and a reduced-motion provider
+- Motion for React (`motion/react`) with shared timing tokens and a reduced-motion provider
 - ESLint flat configuration
 - Playwright Chromium browser tests
 - axe-core accessibility baseline reports
@@ -45,12 +56,13 @@ npm run test:legacy
 npm run test:visual
 npm run test:a11y
 npm run build
+npm run test:production
 ```
 
 Playwright tests use synthetic data only. The viewport suite captures screenshots at 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, and 2560 px. axe currently records a baseline report; WCAG compliance must not be claimed until findings are triaged and serious/critical issues are gated.
 
 ## Motion and migration
 
-See the Motion implementation guide for tokens, variants, reduced-motion policy, and safe animation rules. Do not animate clinical values, patient data, or critical actions in ways that impair comprehension.
+Motion is restrained and respects the operating system's reduced-motion preference. Do not animate clinical values, patient data, or critical actions in ways that impair comprehension.
 
-The prescription maker remains a compatibility-hosted workflow for now. Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage. See the frontend quality gates and deployment guide.
+The prescription maker remains a compatibility-hosted workflow for now. Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage.
