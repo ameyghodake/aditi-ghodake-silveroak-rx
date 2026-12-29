@@ -18,7 +18,7 @@ test("production homepage is a customer-facing clinic website with working conta
   });
 
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page).toHaveTitle("Silver Oak Dental Clinic");
+  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Islampur");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Thoughtful care for/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /Know what to expect/i })).toBeAttached();
