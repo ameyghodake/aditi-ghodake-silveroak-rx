@@ -55,7 +55,6 @@ function renderHistory() {
       toast('This older prescription is incomplete for safe sharing. Review it in a new prescription before sending.');
       return false;
     }
-    if (!confirmAllergyReview(r.patient || {})) return false;
     return confirm(`Confirm that ${r.patient.name} agrees to receive this prescription on WhatsApp.`);
   };
   host.querySelectorAll('[data-pdf]').forEach(b => b.onclick = guard(async () => { const r = db.rx[b.dataset.pdf]; if (!r || !guardSend(r)) return; if (await deliverPDF(r)) markSent(r); renderHistory() }));
