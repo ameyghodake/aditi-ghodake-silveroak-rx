@@ -23,5 +23,5 @@ The legacy browser suite is retained as the clinical regression gate while the R
 - CI must pass lint, typecheck, Playwright tests, and production build before a change is merged.
 - The GitHub Pages workflow publishes the React homepage and the compatibility clinical runtime together.
 - A motion-only change must not change Supabase schema, RLS policies, local-storage keys, service-worker cache semantics, or prescription business rules.
-- Do not switch `index.html` to the React app until the migrated workflows pass parity tests and the production rollback path is verified.
+- Keep the homepage as the React production entry; do not replace the compatibility-hosted prescription workflow until the migrated clinical workflows pass parity tests and the production rollback path is verified.
 - Performance budgets are targets, not assertions. Record Lighthouse / Web Vitals measurements before claiming LCP, INP, CLS, or frame-rate improvements.
