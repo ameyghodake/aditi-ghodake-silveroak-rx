@@ -13,7 +13,7 @@ function renderMeds(newIdx = -1) {
    <div><label>Medicine</label><input data-k="n" data-i="${i}" value="${esc(m.n)}"></div>
    <div><label>Dose</label><select data-k="f" data-i="${i}">${FREQ.map(f => `<option ${f === m.f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
    <div><label>Duration</label><input data-k="d" data-i="${i}" value="${esc(m.d)}"></div>
-   <div><label>Instruction</label><input data-k="i" data-i="${i}" value="${esc(rxText(m.i))}"></div>
+   <div><label>Instruction</label><input data-k="i" data-i="${i}" value="${esc(m.i)}"></div>
    <button class="btn x" data-del="${i}" title="Remove">✕</button></div></div>`).join('');
   $('meds').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meds[el.dataset.i][el.dataset.k] = el.value; lastAdded = -1; renderPaper() });
   $('meds').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -30,13 +30,13 @@ function paperHTML(r) {
   const s = db.settings, p = r.patient;
   return `
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
-    <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
+    <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || rxText('Patient name')}</b>${p.age ? `, ${esc(p.age)} ${esc(rxText('yrs'))}` : ''}${p.gender ? `, ${esc(rxText(p.gender))}` : ''}</span><span>${esc(r.date)}</span></div>
    ${p.allergies ? `<div class="meta"><span><b>${rxText('Allergies:')}</b> ${esc(p.allergies)}</span></div>` : ''}
    ${r.dx ? `<div class="meta"><span><b>${rxText('Diagnosis:')}</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
-   <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(m.i)}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">${rxText('Add medicines…')}</li>'}</ol>
+   <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(rxText(m.i))}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">${rxText('Add medicines…')}</li>'}</ol>
    ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
