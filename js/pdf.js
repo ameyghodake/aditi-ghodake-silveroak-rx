@@ -30,7 +30,7 @@ function drawRx(ctx, W, H, r, paint) {
     y += 24;
   });
   if (r.advice) {
-    const al = wrap(r.advice, `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
+    const al = wrap(rxAdviceText(r.advice), `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
     rect(M, y, CW, bh, '#f5f3ec'); rect(M, y, 7, bh, '#5f8799');
     const y0 = y; y = y0 + 46; ln(rxText('Advice'), M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
     al.forEach(l => ln(l, M + 30, `27px ${SANS}`, '#10222c', 'left', 38));
@@ -42,7 +42,7 @@ function drawRx(ctx, W, H, r, paint) {
   y = H - 235; ln(s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
   ln(s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
   if (paint) { ctx.fillStyle = '#dfe5e8'; for (let x = M; x < W - M; x += 18)ctx.fillRect(x, H - 135, 9, 2) }
-  y = H - 85; ln(`${rxText('Get well soon')}  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
+  y = H - 85; ln(`Get well soon  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
   return end;
 }
 function rxCanvas(r) {
