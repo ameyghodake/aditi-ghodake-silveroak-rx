@@ -108,10 +108,10 @@ function paperHTML(r) {
      const details = [
        m.generic ? `Generic: ${m.generic}` : '',
        m.strength ? `Strength: ${m.strength}` : '',
-       m.dose || '',
-       m.route || '',
-       medicineValue(m, 'frequency'),
-       medicineValue(m, 'duration'),
+       m.dose ? `Dosage: ${m.dose}` : '',
+       m.route ? `Route: ${m.route}` : '',
+       medicineValue(m, 'frequency') ? `Frequency: ${medicineValue(m, 'frequency')}` : '',
+       medicineValue(m, 'duration') ? `Duration: ${medicineValue(m, 'duration')}` : '',
        m.quantity ? `Qty: ${m.quantity}` : '',
      ].filter(Boolean).join(' · ');
      const instructions = medicineValue(m, 'instructions');
