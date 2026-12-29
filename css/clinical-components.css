@@ -430,65 +430,122 @@ table tr:hover td {
   }
 }
 
-/* Prescription language selector */
-.rx-language {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .82);
-}
-.rx-language-label {
-  padding: 0 8px 0 10px;
-  color: var(--mut);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.rx-language-option {
-  min-height: 34px;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--g2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
-}
-.rx-language-option.is-active {
-  background: var(--g2);
-  color: #fff;
-  box-shadow: 0 2px 7px rgba(18, 61, 53, .2);
-}
-.rx-language-option:focus-visible {
-  outline: 3px solid #d4a84e;
-  outline-offset: 2px;
-}
-@media (max-width: 760px) {
-  .rx-language { order: -1; }
-  .rx-language-label { display: none; }
-}
-
-
-/* Keep the language choice immediately above the prescription preview. */
+/* Prescription language — refined segmented control matching the clinic workspace. */
 .preview-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 14px;
+  margin-bottom: 12px;
 }
+
 .preview-toolbar .cap {
   margin: 0;
+  flex: 1;
 }
-@media (max-width: 480px) {
+
+.rx-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #dce7df;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #f5f9f5, #edf4ef);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 7px rgba(24, 55, 44, .045);
+}
+
+.rx-language-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px 0 9px;
+  color: #61766b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .65px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rx-language-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #79a895;
+  box-shadow: 0 0 0 3px rgba(121, 168, 149, .16);
+}
+
+.rx-language-option,
+.rx-language-option.btn {
+  min-height: 34px;
+  min-width: 82px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #526c5d;
+  box-shadow: none;
+  font-family: "Open Sans", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.rx-language-option:hover {
+  background: rgba(255, 255, 255, .75);
+  color: #174b40;
+  transform: translateY(-1px);
+}
+
+.rx-language-option.is-active {
+  border-color: rgba(23, 75, 64, .08);
+  background: linear-gradient(145deg, #1b5a4a, #123d35);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(18, 61, 53, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+.rx-language-option.is-active:hover {
+  background: linear-gradient(145deg, #205f4e, #174b40);
+  color: #fff;
+}
+
+.rx-language-option:focus-visible {
+  outline: 3px solid #8bb99a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
   .preview-toolbar {
     align-items: flex-start;
     flex-direction: column;
+    gap: 9px;
+  }
+
+  .rx-language {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 380px) {
+  .rx-language {
+    width: 100%;
+  }
+
+  .rx-language-label {
+    flex: 1;
+  }
+
+  .rx-language-option {
+    min-width: 74px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-language-option {
+    transition: none;
   }
 }
