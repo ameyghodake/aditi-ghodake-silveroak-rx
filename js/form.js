@@ -138,11 +138,13 @@ const DENTAL_MEDICINE_GROUPS = [
 const DENTAL_MEDICINES = [
   { id: 'paracetamol', name: 'Paracetamol', group: 'analgesics', en: 'Analgesic', mr: 'वेदनाशामक' },
   { id: 'ibuprofen', name: 'Ibuprofen', group: 'analgesics', en: 'NSAID analgesic', mr: 'दाह व वेदना कमी करणारे औषध' },
+  { id: 'diclofenac', name: 'Diclofenac', group: 'analgesics', en: 'NSAID analgesic · patient-specific risk review', mr: 'दाह व वेदना कमी करणारे औषध · रुग्णानुसार जोखीम तपासणी' },
   { id: 'clove-oil', name: 'Clove oil', group: 'oral-care', en: 'Traditional dental topical agent', mr: 'दातांसाठी बाह्योपचार' },
   { id: 'chlorhexidine', name: 'Chlorhexidine gluconate mouthwash', group: 'oral-care', en: 'Antiseptic mouthwash', mr: 'जंतुनाशक माउथवॉश' },
   { id: 'povidone-iodine', name: 'Povidone-iodine mouthwash', group: 'oral-care', en: 'Antiseptic mouthwash', mr: 'जंतुनाशक माउथवॉश' },
   { id: 'tannic-acid-gum-paint', name: 'Tannic acid astringent gum paint', group: 'oral-care', en: 'Astringent gum paint', mr: 'हिरड्यांसाठी अॅस्ट्रिंजंट पेंट' },
-  { id: 'lignocaine', name: 'Lignocaine (lidocaine)', group: 'local-anaesthesia', en: 'Local anaesthetic', mr: 'स्थानिक भूल देणारे औषध' },
+  { id: 'lignocaine-topical', name: 'Lignocaine 2% topical gel', group: 'local-anaesthesia', en: 'Topical anaesthetic · formulation listed in oral-care pathway', mr: 'बाह्य वापरासाठी स्थानिक भूल देणारे औषध' },
+  { id: 'lignocaine-injection', name: 'Lignocaine 2% injection', group: 'local-anaesthesia', en: 'Injectable local anaesthetic · dental professional use', mr: 'इंजेक्शनद्वारे दिले जाणारे स्थानिक भूलकारक' },
   { id: 'amoxicillin', name: 'Amoxicillin', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' },
   { id: 'metronidazole', name: 'Metronidazole', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' },
   { id: 'amox-clav', name: 'Amoxicillin + clavulanic acid', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' }
@@ -222,7 +224,7 @@ function renderMedicineCatalog() {
   }).join('') || '<p class="catalog-empty">No medicines match this search.</p>';
   $('medicineCatalogNotice').textContent = activeMedicineCategory === 'antimicrobials'
     ? 'Restricted category: antibiotics are not routine treatment for toothache, pulpitis or uncomplicated gingivitis. Confirm a bacterial indication and current ICMR guidance before selecting.'
-    : 'Selecting a medicine adds its name only. Strength, dosage, route, frequency, duration and quantity stay blank for the prescribing clinician to enter. No interaction or contraindication checker is connected.';
+    : 'Selecting a medicine adds its name only. Strength, dosage, route, frequency, duration and quantity stay blank for the prescribing clinician to enter. Check patient-specific allergies, medical history, pregnancy status, renal/hepatic risk, bleeding risk and interactions. No interaction or contraindication checker is connected.';
 }
 function renderAdviceChips() {
   const language = catalogLanguage();
