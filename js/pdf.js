@@ -8,17 +8,17 @@ function drawRx(ctx, W, H, r, paint) {
   rect(0, 0, W, H, '#fff'); rect(0, 0, W, 20, '#0c232f');
   y = 130;
   ln(s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);
-  ln(`${s.doc}${s.qual ? ', ' + s.qual : ''}${s.reg ? '   ·   Reg. No. ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
+  ln(`${s.doc}${s.qual ? ', ' + s.qual : ''}${s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
   ln(`${s.addr}${s.phone ? '   ·   ' + s.phone : ''}`, W / 2, `26px ${SANS}`, '#6b7f8a', 'center', 32);
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
   if (paint) {
-    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}${p.gender ? ', ' + p.gender : ''}`, M, y);
+    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${p.name}${p.age ? ', ' + p.age + ' ' + rxText('yrs') : ''}${rxText(p.gender) ? ', ' + p.gender : ''}`, M, y);
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
-  if (p.allergies) wrap('Allergies: ' + p.allergies, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
-  if (r.dx) wrap('Diagnosis: ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
+  if (p.allergies) wrap(rxText('Allergies:') + ' ' + p.allergies, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
+  if (r.dx) wrap(rxText('Diagnosis:') + ' ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
   ln('Rx', M, `italic bold 104px ${SERIF}`, '#0c232f', 'left', 50);
   r.meds.forEach((m, i) => {
@@ -26,23 +26,23 @@ function drawRx(ctx, W, H, r, paint) {
     if (paint) { ctx.font = nf; ctx.fillStyle = '#0c232f'; ctx.textAlign = 'left'; ctx.fillText((i + 1) + '.', M, y) }
     nl.forEach(l => ln(l, M + 60, nf, '#10222c', 'left', 42));
     ln(`${m.f}   ×   ${m.d}`, M + 60, `28px ${SANS}`, '#4d6370', 'left', 38);
-    if (m.i) wrap(m.i, `italic 26px ${SANS}`, CW - 70).forEach(l => ln(l, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
+    if (m.i) wrap(rxText(m.i), `italic 26px ${SANS}`, CW - 70).forEach(l => ln(l, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
     y += 24;
   });
   if (r.advice) {
     const al = wrap(r.advice, `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
     rect(M, y, CW, bh, '#f5f3ec'); rect(M, y, 7, bh, '#5f8799');
-    const y0 = y; y = y0 + 46; ln('Advice', M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
+    const y0 = y; y = y0 + 46; ln(rxText('Advice'), M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
     al.forEach(l => ln(l, M + 30, `27px ${SANS}`, '#10222c', 'left', 38));
     y = y0 + bh + 34;
   }
-  if (r.follow) ln('Next visit:  ' + fmtDate(r.follow), M, `bold 30px ${SANS}`, '#0c232f', 'left', 40);
+  if (r.follow) ln(rxText('Next visit:') + '  ' + fmtDate(r.follow), M, `bold 30px ${SANS}`, '#0c232f', 'left', 40);
   const end = y;
   // signature block pinned to bottom
   y = H - 235; ln(s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
   ln(s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
   if (paint) { ctx.fillStyle = '#dfe5e8'; for (let x = M; x < W - M; x += 18)ctx.fillRect(x, H - 135, 9, 2) }
-  y = H - 85; ln(`Get well soon  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
+  y = H - 85; ln(`${rxText('Get well soon')}  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
   return end;
 }
 function rxCanvas(r) {
