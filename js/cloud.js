@@ -99,7 +99,10 @@ function offerMigration() {
   } catch (e) { }
 }
 function refreshAll() {
-  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel'].forEach(i => $(i).value = ''); meds = [];
+  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel'].forEach(i => $(i).value = '');
+  $('pAllStatus').value = 'unknown';
+  syncAllergyInput(false);
+  meds = [];
   renderMeds(); renderPatientSelect(); loadSettings(); renderPaper(); refreshFolderLabel(); showTab('new');
 }
 
