@@ -7,21 +7,34 @@
     "predev": "node tools/sync-legacy-assets.mjs",
     "dev": "vite",
     "prebuild": "node tools/sync-legacy-assets.mjs",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && tsc --noEmit -p tsconfig.playwright.json && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty",
-    "test:legacy": "echo \"Run the existing browser suite at /tests/index.html with the static server\""
+    "lint": "eslint src tests/e2e vite.config.ts playwright.config.ts eslint.config.js",
+    "typecheck": "tsc -b --pretty && tsc --noEmit -p tsconfig.playwright.json --pretty",
+    "test": "playwright test",
+    "test:e2e": "playwright test",
+    "test:legacy": "playwright test tests/e2e/legacy-parity.spec.ts",
+    "test:visual": "playwright test --grep @visual",
+    "test:a11y": "playwright test --grep @a11y"
   },
   "dependencies": {
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "motion": "^12.4.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
     "@vitejs/plugin-react": "4.3.4",
+    "@types/node": "22.10.5",
+    "eslint": "^9.22.0",
+    "@eslint/js": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "typescript-eslint": "^8.26.0",
     "typescript": "5.7.3",
-    "vite": "6.0.7",
-    "@types/node": "22.10.5"
+    "vite": "6.0.7"
   }
 }

@@ -1,20 +1,21 @@
 # Silver Oak Dental Clinic — React + Vite migration
 
-The application is moving from a static HTML/CSS/JavaScript page to a React, TypeScript and Vite toolchain.
+The frontend is being prepared for a safe, incremental migration from the static HTML/CSS/JavaScript clinical application to React, TypeScript, and Vite.
 
-## Current migration stage
+## Production safety status
 
-The root entry point is now a Vite/React host. The original prescription application is retained at `legacy.html` as a compatibility runtime while the DOM-coupled clinical workflows are migrated into typed React features. This compatibility stage intentionally keeps existing patient records, browser storage, Supabase access, PDF generation, WhatsApp flow, screen lock, offline behaviour and database schema intact.
+The production root currently redirects to `legacy.html`. The existing clinical application remains the production runtime while React features are built and verified. The React iframe host is not the production entry. Do not change this redirect until workflow parity, data integrity, offline behavior, and release checks are complete.
 
-**This is not yet the completed component-by-component migration.** Do not remove the legacy runtime until each workflow has a React implementation and equivalent regression coverage.
+**This is not yet a completed React rewrite.** Existing patient records, browser storage, Supabase access, PDF generation, WhatsApp flow, screen lock, offline behavior, and database schema must remain compatible throughout migration.
 
-## Stack
+## Stack and quality tooling
 
-- React 18 + TypeScript
-- Vite 6
-- Supabase JS client dependency for the upcoming typed data-access layer
-- Existing CSS, Open Sans / Spectral typography, color palette and SVG icon sprite retained
-- Existing Supabase PostgreSQL schema and RLS migrations retained
+- React 18 + TypeScript + Vite 6
+- Motion for React (`motion/react`) with shared timing tokens and a reduced-motion provider
+- ESLint flat configuration
+- Playwright Chromium browser tests
+- axe-core accessibility baseline reports
+- Existing CSS, Open Sans / Spectral typography, palette, SVG icon sprite, Supabase schema and RLS retained
 
 ## Development
 
@@ -22,25 +23,35 @@ Requires Node.js 20.19+ or 22.12+.
 
 ```bash
 npm install
+npx playwright install chromium
 npm run dev
 ```
 
-## Production build
+## Quality gates
 
 ```bash
+npm run lint
 npm run typecheck
+npm run test
+npm run test:legacy
+npm run test:visual
+npm run test:a11y
 npm run build
-npm run preview
 ```
 
-Vite builds both the React entry (`index.html`) and the preserved compatibility entry (`legacy.html`). The default relative asset base supports GitHub Pages project paths.
+Playwright tests use synthetic data only. The viewport suite captures screenshots at 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, and 2560 px. axe currently records a baseline report; WCAG compliance must not be claimed until findings are triaged and serious/critical issues are gated.
 
-## Migration sequence
+## Motion foundation
 
-1. Establish the React/Vite build and keep the legacy runtime available.
-2. Extract typed domain models and local/cloud repository interfaces.
-3. Port patient, prescription and settings workflows with parity tests.
-4. Port PDF/WhatsApp, reports, screen lock and backup/import workflows.
-5. Replace the compatibility host after parity, security and offline checks pass.
+See [Motion implementation guide](docs/MOTION_IMPLEMENTATION_GUIDE.md) for tokens, variants, reduced-motion policy, device guidance, and implementation rules. Motion scaffolding is not applied to the legacy clinical runtime.
 
-Do not change Supabase RLS, schema or local-storage keys as part of the UI migration without a separately reviewed data migration plan.
+## Safe migration sequence
+
+1. Keep the production redirect and legacy runtime intact.
+2. Define typed clinical domain models and repository interfaces.
+3. Port patient, prescription, and settings workflows with parity tests.
+4. Port PDF/WhatsApp, reports, lock, offline sync, and backup/restore.
+5. Add motion only after each React feature's non-animated behavior and keyboard flow pass.
+6. Switch the production entry only after complete parity and release approval.
+
+Do not change Supabase RLS, schema, local-storage keys, service-worker cache behavior, or clinical business logic as part of motion work. See [frontend quality gates](docs/FRONTEND_QUALITY_GATES.md) and [deployment guide](DEPLOY.md).
