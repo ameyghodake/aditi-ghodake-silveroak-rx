@@ -1,40 +1,46 @@
-# Silver Oak Dental Clinic – Prescription desk
+# Silver Oak Dental Clinic — React + Vite migration
 
-Write dental prescriptions, send them to patients on WhatsApp (PDF), and track the clinic with a reports dashboard.
-Static web app (HTML/CSS/vanilla JS) + Supabase (PostgreSQL, Auth, row-level security). No build step.
+The application is moving from a static HTML/CSS/JavaScript page to a React, TypeScript and Vite toolchain.
 
-## Architecture
+## Current migration stage
+
+The root entry point is now a Vite/React host. The original prescription application is retained at `legacy.html` as a compatibility runtime while the DOM-coupled clinical workflows are migrated into typed React features. This compatibility stage intentionally keeps existing patient records, browser storage, Supabase access, PDF generation, WhatsApp flow, screen lock, offline behaviour and database schema intact.
+
+**This is not yet the completed component-by-component migration.** Do not remove the legacy runtime until each workflow has a React implementation and equivalent regression coverage.
+
+## Stack
+
+- React 18 + TypeScript
+- Vite 6
+- Supabase JS client dependency for the upcoming typed data-access layer
+- Existing CSS, Open Sans / Spectral typography, color palette and SVG icon sprite retained
+- Existing Supabase PostgreSQL schema and RLS migrations retained
+
+## Development
+
+Requires Node.js 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run dev
 ```
-index.html            page shell, CSP, markup
-css/app.css           design system (tokens, components, responsive + phone tab bar)
-js/core.js            state (db), storage, error boundary, tabs, helpers
-js/form.js            prescription form + live preview
-js/pdf.js             PDF drawn on a canvas, wrapped as a one-page PDF
-js/send.js            WhatsApp send flow, validation, consent gate, double-submit guard
-js/lists.js           patients / history (search, filter, sort, pagination, skeletons), settings
-js/lock.js            device-local PIN screen lock (5 min idle)
-js/reports.js         dashboard (KPIs, charts, heatmap, follow-ups, CSV)
-js/cloud.js           Supabase login + sync (queue, bounded exponential backoff, soft delete)
-js/main.js            system status panel, offline shell registration, init
-config.js             Supabase URL + publishable key (the only environment-specific file)
-sw.js, manifest.webmanifest, icon*.png|svg   installable offline shell (PWA)
-db/migrations/        001 schema, 002 hardening (versioned SQL)
-tests/                browser test suite (29 tests) + in-memory Supabase mock
-tools/serve.ps1       tiny static server for local use
+
+## Production build
+
+```bash
+npm run typecheck
+npm run build
+npm run preview
 ```
-Two modes: **local** (empty `config.js`: data stays in the browser) and **cloud** (keys set: login + database).
-Business rules that must not be bypassed live in the database (RLS, constraints, triggers, audit log), not only in the page.
 
-## Run locally
-```powershell
-powershell -ExecutionPolicy Bypass -File tools/serve.ps1 -Root . -Port 8000
-```
-Open http://127.0.0.1:8000/ . (Any static server works, e.g. `python -m http.server 8000`.)
+Vite builds both the React entry (`index.html`) and the preserved compatibility entry (`legacy.html`). The default relative asset base supports GitHub Pages project paths.
 
-## Run the tests
-Start the server above, then open http://127.0.0.1:8000/tests/index.html . The page prints PASS/FAIL per test and a summary line.
-The same suite runs in CI (`.github/workflows/ci.yml`) in headless Chrome.
+## Migration sequence
 
-## Deploy / operate
-See [DEPLOY.md](DEPLOY.md) (hosting, release checklist, rollback, backups) and [SETUP.md](SETUP.md) (database + users).
-Security notes: [SECURITY.md](SECURITY.md). Third-party licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+1. Establish the React/Vite build and keep the legacy runtime available.
+2. Extract typed domain models and local/cloud repository interfaces.
+3. Port patient, prescription and settings workflows with parity tests.
+4. Port PDF/WhatsApp, reports, screen lock and backup/import workflows.
+5. Replace the compatibility host after parity, security and offline checks pass.
+
+Do not change Supabase RLS, schema or local-storage keys as part of the UI migration without a separately reviewed data migration plan.
