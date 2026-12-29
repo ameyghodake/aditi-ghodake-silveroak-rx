@@ -6,6 +6,37 @@ function renderChips() {
   $('advChips').innerHTML = ADV.map(d => `<button type="button">${esc(d)}</button>`).join('');
   $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('advice').value += ($('advice').value ? '\n' : '') + b.textContent; renderPaper() });
 }
+const RX_TEXT = {
+  en: {
+    prescription: 'Prescription', patient: 'Patient', date: 'Date', years: 'yrs',
+    allergies: 'Allergies', noKnownAllergies: 'No known allergies', notRecorded: 'Not recorded',
+    diagnosis: 'Diagnosis', medicines: 'Medicines', generic: 'Generic', strength: 'Strength',
+    dosage: 'Dosage', route: 'Route', frequency: 'Frequency', duration: 'Duration',
+    quantity: 'Qty', instructions: 'Special instructions', advice: 'Advice',
+    nextVisit: 'Next visit', footer: 'Get well soon'
+  },
+  mr: {
+    prescription: 'औषधपत्र', patient: 'रुग्ण', date: 'दिनांक', years: 'वर्षे',
+    allergies: 'अॅलर्जी', noKnownAllergies: 'माहितीनुसार कोणतीही ज्ञात अॅलर्जी नाही', notRecorded: 'नोंद नाही',
+    diagnosis: 'निदान', medicines: 'औषधे', generic: 'जेनेरिक नाव', strength: 'औषधाची ताकद',
+    dosage: 'मात्रा', route: 'देण्याचा मार्ग', frequency: 'वारंवारता', duration: 'कालावधी',
+    quantity: 'संख्या', instructions: 'विशेष सूचना', advice: 'सूचना',
+    nextVisit: 'पुढील भेट', footer: 'लवकर बरे व्हा'
+  }
+};
+function rxText(language) {
+  return RX_TEXT[language === 'mr' ? 'mr' : 'en'];
+}
+function setPrescriptionLanguage(language) {
+  const selected = language === 'mr' ? 'mr' : 'en';
+  $('rxLanguage').value = selected;
+  $('langEn').setAttribute('aria-pressed', String(selected === 'en'));
+  $('langMr').setAttribute('aria-pressed', String(selected === 'mr'));
+  renderPaper();
+}
+$('langEn').addEventListener('click', () => setPrescriptionLanguage('en'));
+$('langMr').addEventListener('click', () => setPrescriptionLanguage('mr'));
+
 function emptyMedicine() {
   return { n: '', generic: '', strength: '', dose: '', route: '', frequency: '', duration: '', quantity: '', instructions: '' };
 }
@@ -85,6 +116,7 @@ const curPatient = () => ({
 });
 const curRx = () => ({
   date: today(),
+  language: $('rxLanguage').value === 'mr' ? 'mr' : 'en',
   patient: curPatient(),
   dx: $('dx').value.trim(),
   meds: meds.map(m => ({
@@ -114,38 +146,41 @@ function medicineIssues(list) {
   return issues;
 }
 function paperHTML(r) {
-  const s = db.settings, p = r.patient;
+  const s = db.settings, p = r.patient, L = rxText(r.language);
+  const allergies = p.allergies === 'No known allergies' ? L.noKnownAllergies : esc(p.allergies) || L.notRecorded;
   return `
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
-   <div class="meta"><span><b>${esc(p.name) || 'Patient name'}</b>${p.age ? `, ${esc(p.age)} yrs` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span>${esc(r.date)}</span></div>
-   <div class="meta"><span><b>Allergies:</b> ${p.allergies === 'No known allergies' ? 'No known allergies' : esc(p.allergies) || 'Not recorded'}</span></div>
-   ${r.dx ? `<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>` : ''}
+   <div class="meta"><span><b>${L.patient}:</b> ${esc(p.name) || '—'}${p.age ? `, ${esc(p.age)} ${L.years}` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span><b>${L.date}:</b> ${esc(r.date)}</span></div>
+   <div class="meta"><span><b>${L.allergies}:</b> ${allergies}</span></div>
+   ${r.dx ? `<div class="meta"><span><b>${L.diagnosis}:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
+   <div class="rx-section-title">${L.medicines}</div>
    <ol>${r.meds.map(m => {
      const details = [
-       m.generic ? `Generic: ${m.generic}` : '',
-       m.strength ? `Strength: ${m.strength}` : '',
-       m.dose ? `Dosage: ${m.dose}` : '',
-       m.route ? `Route: ${m.route}` : '',
-       medicineValue(m, 'frequency') ? `Frequency: ${medicineValue(m, 'frequency')}` : '',
-       medicineValue(m, 'duration') ? `Duration: ${medicineValue(m, 'duration')}` : '',
-       m.quantity ? `Qty: ${m.quantity}` : '',
+       m.generic ? `${L.generic}: ${m.generic}` : '',
+       m.strength ? `${L.strength}: ${m.strength}` : '',
+       m.dose ? `${L.dosage}: ${m.dose}` : '',
+       m.route ? `${L.route}: ${m.route}` : '',
+       medicineValue(m, 'frequency') ? `${L.frequency}: ${medicineValue(m, 'frequency')}` : '',
+       medicineValue(m, 'duration') ? `${L.duration}: ${medicineValue(m, 'duration')}` : '',
+       m.quantity ? `${L.quantity}: ${m.quantity}` : '',
      ].filter(Boolean).join(' · ');
      const instructions = medicineValue(m, 'instructions');
-     return `<li><b>${esc(m.n)}</b><br><span>${esc(details)}</span>${instructions ? `<br><small>${esc(instructions)}</small>` : ''}</li>`;
+     return `<li><b>${esc(m.n)}</b><br><span>${esc(details)}</span>${instructions ? `<br><small>${L.instructions}: ${esc(instructions)}</small>` : ''}</li>`;
    }).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
-   ${r.advice ? `<div class="adv"><b>Advice</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
-   ${r.follow ? `<p><b>Next visit:</b> ${fmtDate(r.follow)}</p>` : ''}
+   ${r.advice ? `<div class="adv"><b>${L.advice}</b><br>${esc(r.advice).replace(/\\n/g, '<br>')}</div>` : ''}
+   ${r.follow ? `<p><b>${L.nextVisit}:</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
-   <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
+   <div class="ft">${L.footer} · ${esc(s.clinic)}</div>`;
 }
 function renderPaper() {
   const r = curRx();
   const issues = medicineIssues(r.meds);
   const html = issues.length ? `<div class="warn" role="alert"><b>Medicine details need attention</b><ul>${issues.map(issue => `<li>${esc(issue)}</li>`).join('')}</ul><span>No drug-interaction checking is enabled.</span></div>` : '';
   if ($('warns').innerHTML !== html) $('warns').innerHTML = html;
+  $('paper').setAttribute('lang', r.language === 'mr' ? 'mr' : 'en');
   $('paper').innerHTML = paperHTML(r);
   if (lastAdded >= 0) { const li = $('paper').querySelectorAll('ol li')[lastAdded]; if (li) li.classList.add('new'); lastAdded = -1 }
 }
