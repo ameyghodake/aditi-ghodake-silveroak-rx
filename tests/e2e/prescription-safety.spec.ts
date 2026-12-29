@@ -288,6 +288,7 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await expect(page.locator('#tplChips [data-medicine-id="paracetamol"]')).toBeEnabled();
 
   // Antibiotics are isolated behind a category filter and carry a stewardship warning.
+  await page.locator("#medCatalogSearch").fill("");
   await page.locator('#medCategories [data-med-category="antimicrobials"]').click();
   await expect(page.locator("#medicineCatalogNotice")).toContainText("antibiotics are not routine treatment");
   await expect(page.locator('#tplChips [data-medicine-id="amoxicillin"]')).toBeVisible();
