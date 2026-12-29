@@ -1,21 +1,21 @@
-// Network-first static app shell. The version bump invalidates caches created by the
-// pre-React prescription-only homepage so visitors receive the current entry point.
-const CACHE = 'rx-shell-v3.6.0';
+// Network-first static app shell. Patient records remain in the authenticated
+// clinical runtime and Supabase; this cache contains only same-origin application assets.
+const CACHE = 'rx-shell-v3.7.0';
 const SHELL = [
   './',
   'index.html',
   'legacy.html',
   'prescription-runtime.html',
   'sw-register.js',
-  'css/app.css',
-  'css/clinical-refresh.css',
-  'css/production-polish.css',
-  'css/signature-workspace.css',
-  'css/a11y-fixes.css',
-  'css/brand-preserving-refinements.css',
-  'css/Download Silver Oak Premium CSS.css',
-  'css/Download Silver Oak UI Redesign v2.css',
-  'css/ux-refinement.css',
+  'css/base.css',
+  'css/clinical-components.css',
+  'css/workspace-visuals.css',
+  'css/prescription-workspace.css',
+  'css/theme.css',
+  'css/layout.css',
+  'css/accessibility.css',
+  'css/interactions.css',
+  'css/brand-theme.css',
   'icons.svg',
   'icon.svg',
   'tooth.svg',
@@ -45,7 +45,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith("rx-shell-") && key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key.startsWith('rx-shell-') && key !== CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
