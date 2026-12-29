@@ -23,9 +23,11 @@ type ClinicalWindow = Window & {
   medicineIssues: (medicines: unknown[]) => string[];
   importDb: (backup: { patients: DemoPatient[]; rx: unknown[] }) => void;
   validate: (needPhone: boolean) => unknown;
+  curRx: () => { language: string };
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
   buildMessage: (prescription: {
     date: string;
+    language?: string;
     patient: { name: string; age?: string; allergies: string };
     dx: string;
     meds: PrescriptionMedicine[];
@@ -58,6 +60,17 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.locator("#pAllStatus").selectOption("unknown");
   await expect(page.locator("#pAll")).toBeDisabled();
 
+  await page.locator("#dx").fill("Acute pulpitis");
+  await page.getByRole("button", { name: "मराठी" }).click();
+  await expect(page.locator("#langMr")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#paper")).toHaveAttribute("lang", "mr");
+  await expect(page.locator("#paper")).toContainText("रुग्ण");
+  await expect(page.locator("#paper")).toContainText("अॅलर्जी");
+  await expect(page.locator("#paper")).toContainText("निदान");
+  expect(await page.evaluate(() => (window as unknown as ClinicalWindow).curRx().language)).toBe("mr");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("#paper")).toHaveAttribute("lang", "en");
+
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   await expect(page.locator("#warns")).toContainText("missing name");
   const malformedMedicationIssues = await page.evaluate(() => (window as unknown as ClinicalWindow).medicineIssues([null, {}]));
@@ -87,17 +100,29 @@ test("prescription composer requires clinician-entered structured medicine detai
 
   const textMessage = await page.evaluate(() => (window as unknown as ClinicalWindow).buildMessage({
     date: '29 Dec 2026',
+    language: 'mr',
     patient: { name: 'Sample Patient', allergies: 'No known allergies' },
     dx: 'Test diagnosis',
     meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
-    advice: '',
+    advice: 'गरम पेय टाळा',
     follow: '',
   }));
-  expect(textMessage).toContain("Allergies:");
-  expect(textMessage).toContain("No known allergies");
+  expect(textMessage).toContain("अॅलर्जी:");
+  expect(textMessage).toContain("माहितीनुसार कोणतीही ज्ञात अॅलर्जी नाही");
+  expect(textMessage).toContain("औषधपत्र");
+  expect(textMessage).toContain("रुग्ण:");
+  expect(textMessage).toContain("औषधाची ताकद: 10 mg");
+  expect(textMessage).toContain("Once daily");
+  expect(textMessage).toContain("गरम पेय टाळा");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
+  await page.getByRole("button", { name: "मराठी" }).click();
+  await expect(page.locator("#paper")).toContainText("औषधे");
+  await expect(page.locator("#paper")).toContainText("औषधाची ताकद: Verified strength");
+  await expect(page.locator("#paper")).toContainText("मात्रा: Clinician-entered dosage");
+  await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
+  await page.getByRole("button", { name: "English" }).click();
 
   await page.locator("#pName").fill("Sample Patient");
   await page.locator('nav button[data-t="settings"]').click();
