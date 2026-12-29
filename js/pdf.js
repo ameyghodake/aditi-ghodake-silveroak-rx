@@ -1,6 +1,6 @@
 // ---------- PDF (drawn on a canvas, wrapped as a one-page PDF) ----------
 function drawRx(ctx, W, H, r, paint) {
-  const s = db.settings, p = r.patient, M = 96, CW = W - 2 * M, SANS = '"Segoe UI",Arial,"Noto Sans Devanagari",sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
+  const s = db.settings, p = r.patient, L = rxText(r.language), M = 96, CW = W - 2 * M, SANS = '"Noto Sans Devanagari","Nirmala UI","Mangal","Segoe UI",Arial,sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
   let y = 0;
   const wrap = (t, font, maxW) => { ctx.font = font; const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > maxW && line) { out.push(line); line = w } else line = tst }); out.push(line) }); return out };
   const ln = (t, x, font, color, align, step) => { if (paint) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y) } y += step };
@@ -13,46 +13,47 @@ function drawRx(ctx, W, H, r, paint) {
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
   if (paint) {
-    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}${p.gender ? ', ' + p.gender : ''}`, M, y);
+    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${L.patient}: ${p.name}${p.age ? ', ' + p.age + ' ' + L.years : ''}${p.gender ? ', ' + p.gender : ''}`, M, y);
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
-  wrap('Allergies: ' + (p.allergies === 'No known allergies' ? 'No known allergies' : p.allergies || 'Not recorded'), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
-  if (r.dx) wrap('Diagnosis: ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
+  wrap(L.allergies + ': ' + (p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
+  if (r.dx) wrap(L.diagnosis + ': ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
-  ln('Rx', M, `italic bold 104px ${SERIF}`, '#0c232f', 'left', 50);
+  ln(L.prescription, M, `bold 42px ${SANS}`, '#0c232f', 'left', 50);
+  ln(L.medicines, M, `bold 30px ${SANS}`, '#4d6370', 'left', 40);
   r.meds.forEach((m, i) => {
     const nf = `bold 33px ${SANS}`, nl = wrap(m.n, nf, CW - 70);
     if (paint) { ctx.font = nf; ctx.fillStyle = '#0c232f'; ctx.textAlign = 'left'; ctx.fillText((i + 1) + '.', M, y) }
     nl.forEach(l => ln(l, M + 60, nf, '#10222c', 'left', 42));
     const details = [
-      m.generic ? `Generic: ${m.generic}` : '',
-      m.strength ? `Strength: ${m.strength}` : '',
-      m.dose ? `Dosage: ${m.dose}` : '',
-      m.route ? `Route: ${m.route}` : '',
-      (m.frequency || m.f) ? `Frequency: ${m.frequency || m.f}` : '',
-      (m.duration || m.d) ? `Duration: ${m.duration || m.d}` : '',
-      m.quantity ? `Qty: ${m.quantity}` : ''
+      m.generic ? `${L.generic}: ${m.generic}` : '',
+      m.strength ? `${L.strength}: ${m.strength}` : '',
+      m.dose ? `${L.dosage}: ${m.dose}` : '',
+      m.route ? `${L.route}: ${m.route}` : '',
+      (m.frequency || m.f) ? `${L.frequency}: ${m.frequency || m.f}` : '',
+      (m.duration || m.d) ? `${L.duration}: ${m.duration || m.d}` : '',
+      m.quantity ? `${L.quantity}: ${m.quantity}` : ''
     ].filter(Boolean).join(' · ');
     wrap(details, `26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `26px ${SANS}`, '#4d6370', 'left', 36));
     const instructions = m.instructions || m.i || '';
-    if (instructions) wrap(instructions, `italic 26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
+    if (instructions) wrap(`${L.instructions}: ${instructions}`, `italic 26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
     y += 24;
   });
   if (r.advice) {
     const al = wrap(r.advice, `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
     rect(M, y, CW, bh, '#f5f3ec'); rect(M, y, 7, bh, '#5f8799');
-    const y0 = y; y = y0 + 46; ln('Advice', M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
+    const y0 = y; y = y0 + 46; ln(L.advice, M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
     al.forEach(l => ln(l, M + 30, `27px ${SANS}`, '#10222c', 'left', 38));
     y = y0 + bh + 34;
   }
-  if (r.follow) ln('Next visit:  ' + fmtDate(r.follow), M, `bold 30px ${SANS}`, '#0c232f', 'left', 40);
+  if (r.follow) ln(L.nextVisit + ':  ' + fmtDate(r.follow), M, `bold 30px ${SANS}`, '#0c232f', 'left', 40);
   const end = y;
   // signature block pinned to bottom
   y = H - 235; ln(s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
   ln(s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
   if (paint) { ctx.fillStyle = '#dfe5e8'; for (let x = M; x < W - M; x += 18)ctx.fillRect(x, H - 135, 9, 2) }
-  y = H - 85; ln(`Get well soon  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
+  y = H - 85; ln(`${L.footer}  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
   return end;
 }
 function rxCanvas(r) {
