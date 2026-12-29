@@ -25,6 +25,15 @@ type ClinicalWindow = Window & {
   validate: (needPhone: boolean) => unknown;
   curRx: () => { language: string };
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
+  makePDF: (prescription: {
+    date: string;
+    language?: string;
+    patient: { name: string; age?: string; gender?: string; allergies: string };
+    dx: string;
+    meds: PrescriptionMedicine[];
+    advice: string;
+    follow: string;
+  }) => Promise<Blob>;
   buildMessage: (prescription: {
     date: string;
     language?: string;
@@ -114,6 +123,22 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(textMessage).toContain("औषधाची ताकद: 10 mg");
   expect(textMessage).toContain("Once daily");
   expect(textMessage).toContain("गरम पेय टाळा");
+
+  const pdfResult = await page.evaluate(async () => {
+    const app = window as unknown as ClinicalWindow;
+    const blob = await app.makePDF({
+      date: "29 Dec 2026",
+      language: "mr",
+      patient: { name: "Sample Patient", age: "32", gender: "Other", allergies: "No known allergies" },
+      dx: "Test diagnosis",
+      meds: [{ n: "Sample medicine", strength: "10 mg", dose: "1 tablet", route: "Oral", frequency: "Once daily", duration: "3 days", quantity: "3" }],
+      advice: "गरम पेय टाळा",
+      follow: "",
+    });
+    return { type: blob.type, size: blob.size };
+  });
+  expect(pdfResult.type).toBe("application/pdf");
+  expect(pdfResult.size).toBeGreaterThan(1000);
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
