@@ -3,6 +3,12 @@ function buildMessage(r) {
   const s = db.settings, p = r.patient;
   let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
   t += `\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}\n`;
+  const allergyStatus = p.allergies === 'No known allergies'
+    ? 'No known allergies recorded — clinician confirmation required'
+    : p.allergies
+      ? `Known allergies: ${p.allergies} — clinician review required`
+      : 'Not recorded — verify before prescribing';
+  t += `*Allergy status:* ${allergyStatus}\n`;
   if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
   t += `\n*Medicines*\n`;
   r.meds.forEach((m, i) => {
