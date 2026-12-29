@@ -25,11 +25,10 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
         <main className="startup-error" role="alert">
           <p className="eyebrow dark">SILVER OAK DENTAL CLINIC</p>
           <h1>We could not open the homepage.</h1>
-          <p>Your saved prescription data has not been changed. Reload the page or open the clinical workspace directly.</p>
+          <p>Please reload the page or try again in a moment.</p>
           <div className="startup-error-actions">
             <button type="button" onClick={() => window.location.reload()}>Reload homepage</button>
-            <a href="./prescription-runtime.html">Open prescription workspace</a>
-          </div>
+            </div>
         </main>
       );
     }
