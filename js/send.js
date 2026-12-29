@@ -41,8 +41,10 @@ function confirmAllergyReview(patient) {
 }
 function validate(needPhone) {
   if (!clinicReady()) return null;
-  const r = curRx();
+  let r = curRx();
   if (!r.patient.name) { toast('Enter the patient name'); return null }
+  if (reconcilePatientAllergies(r.patient)) return null;
+  r = curRx();
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
   const issues = medicineIssues(r.meds);
   if (issues.length) { toast('Complete all required medicine fields and resolve duplicates before continuing'); $('warns').focus(); return null }
