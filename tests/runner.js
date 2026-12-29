@@ -215,10 +215,12 @@ test('Cloud','shows the login screen, rejects a wrong password, accepts the righ
 });
 test('Cloud','saving a prescription syncs patient + prescription once, with correct fields',async()=>{
   const a=await boot({cloud:true});try{
-    await login(a);a.setClinic();a.fillRx('Cloud Patient','9812345678');a.ev('persist(curRx())');
+    await login(a);a.setClinic();a.$('langMr').click();a.fillRx('Cloud Patient','9812345678');a.ev('persist(curRx())');
     await a.waitFor(()=>a.w.__store.prescriptions.length===1,5000,'rx synced');
     const rx=a.w.__store.prescriptions[0],pt=a.w.__store.patients[0];
     eq(rx.clinic_id,'clinic-1');eq(rx.patient_id,pt.id,'FK');eq(rx.meds[0].n,'Clinician-entered medicine');eq(pt.name,'Cloud Patient');
+    eq(rx.patient._prescriptionLanguage,'mr','prescription language persisted in cloud JSON');
+    eq(a.ev('db.rx[0].language'),'mr','prescription language retained locally');
     await a.ev('syncNow()');await a.ev('syncNow()');
     eq(a.w.__store.prescriptions.length,1,'idempotent upsert');eq(a.ev('anyDirty()'),false,'dirty flags cleared');
   }finally{a.done()}
