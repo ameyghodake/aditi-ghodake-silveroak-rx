@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+
+test("prescription composer requires clinician-entered structured medicine details", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: 'window.SUPABASE_CONFIG = { url: "", anon: "", allowSignup: false };',
+  }));
+
+  await page.goto("/prescription-runtime.html");
+  await expect(page.locator("#localMode")).toBeVisible();
+  await expect(page.locator("#meds .med")).toHaveCount(0);
+  await expect(page.locator("#tplChips")).toContainText("No verified medicine catalogue is connected");
+  await expect(page.locator("#warns")).toContainText("Allergy status not recorded");
+
+  await page.getByRole("button", { name: "+ Add custom medicine" }).click();
+  for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
+    await expect(page.locator(`#med-0-${field}`)).toHaveAttribute("required", "");
+  }
+
+  await page.locator("#med-0-n").fill("Clinician-entered medicine");
+  await page.locator("#med-0-strength").fill("Verified strength");
+  await page.locator("#med-0-dose").fill("Clinician-entered dosage");
+  await page.locator("#med-0-route").selectOption("Oral");
+  await page.locator("#med-0-frequency").fill("Clinician-entered frequency");
+  await page.locator("#med-0-duration").fill("Clinician-entered duration");
+  await page.locator("#med-0-quantity").fill("Clinician-entered quantity");
+  await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
+  await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
+  await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
+  await expect(page.locator("#paper")).toContainText("Route: Oral");
+});
