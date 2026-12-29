@@ -473,3 +473,22 @@ table tr:hover td {
   .rx-language { order: -1; }
   .rx-language-label { display: none; }
 }
+
+
+/* Keep the language choice immediately above the prescription preview. */
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.preview-toolbar .cap {
+  margin: 0;
+}
+@media (max-width: 480px) {
+  .preview-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
