@@ -13,7 +13,7 @@ async function useLocalTestMode(page: import("@playwright/test").Page) {
 
 test("axe accessibility baseline is captured for the clinical workspace @a11y", async ({ page }, testInfo) => {
   await useLocalTestMode(page);
-  await page.goto("/legacy.html");
+  await page.goto("/prescription-runtime.html");
   await expect(page.locator("#main")).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const report = {
@@ -33,7 +33,7 @@ test("axe accessibility baseline is captured for the clinical workspace @a11y", 
 test("reduced-motion preference does not hide or disable clinical navigation @a11y", async ({ page }) => {
   await useLocalTestMode(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/legacy.html");
+  await page.goto("/prescription-runtime.html");
   expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
   await page.locator('nav button[data-t="patients"]').click();
   await expect(page.locator("#t-patients")).toBeVisible();
