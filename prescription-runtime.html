@@ -223,7 +223,8 @@
             <span class="catalog-count">Curated clinical list</span>
           </div>
           <label for="dxSearch">Find a dental diagnosis</label>
-          <input id="dxSearch" type="search" placeholder="Search caries, pulpitis, periodontal, trauma…" autocomplete="off">
+          <input id="dxSearch" type="search" list="dxSearchOptions" placeholder="Search caries, pulpitis, periodontal, trauma…" autocomplete="off">
+          <datalist id="dxSearchOptions"></datalist>
           <div class="catalog-category-select" id="dxCategories"></div>
           <div class="chips dental-diagnosis-pills" id="dxChips" role="group" aria-label="Selectable dental diagnoses"></div>
           <p class="catalog-selection" id="dxSelectionSummary" role="status" aria-live="polite">Select one or more diagnoses above.</p>
@@ -244,7 +245,8 @@
             <span class="catalog-count">Clinician controlled</span>
           </div>
           <label for="medCatalogSearch">Search dental medicines</label>
-          <input id="medCatalogSearch" type="search" placeholder="Search medicine name or use…" autocomplete="off">
+          <input id="medCatalogSearch" type="search" list="medSearchOptions" placeholder="Search medicine name or use…" autocomplete="off">
+          <datalist id="medSearchOptions"></datalist>
           <div class="catalog-category-select" id="medCategories"></div>
           <div class="chips dental-medicine-pills" id="tplChips" role="group" aria-label="Selectable dental medicines"></div>
           <p class="catalog-footnote" id="medicineCatalogNotice">Selecting a medicine adds its name only. Strength, dosage, route, frequency, duration and quantity stay blank for the prescribing clinician to enter.</p>
