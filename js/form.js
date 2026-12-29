@@ -170,9 +170,31 @@ function fillPatient(p) {
   syncAllergyInput(false);
   renderPaper();
 }
+function reconcilePatientAllergies(patient) {
+  const existing = db.patients.find(candidate =>
+    normPhone(candidate.phone) === normPhone(patient.phone) &&
+    String(candidate.name || '').trim().toLowerCase() === String(patient.name || '').trim().toLowerCase()
+  );
+  const recorded = String(existing?.allergies || '').trim();
+  const current = String(patient.allergies || '').trim();
+  if (!recorded) return false;
+
+  if (!current) {
+    fillPatient(existing);
+    toast('Previously recorded allergy information has been loaded. Review it before continuing.');
+    return true;
+  }
+
+  if (current === 'No known allergies' && recorded !== 'No known allergies') {
+    return !confirm(`The existing patient record lists: ${recorded}. Confirm with the patient and prescribing clinician before replacing this with “No known allergies”. Continue with this explicit override?`);
+  }
+
+  return false;
+}
+
 function upsertPatient(p) {
   const key = normPhone(p.phone);
-  const i = db.patients.findIndex(x => normPhone(x.phone) === key && x.name.toLowerCase() === p.name.toLowerCase());
+  const i = db.patients.findIndex(x => normPhone(x.phone) === key && String(x.name || '').trim().toLowerCase() === String(p.name || '').trim().toLowerCase());
   let obj;
   if (i >= 0) {
     const existing = db.patients[i];
