@@ -49,6 +49,33 @@ test("prescription composer requires clinician-entered structured medicine detai
   });
   expect(allergyPreservation).toBe("Penicillin");
 
+  const previousAllergyReview = await page.evaluate(() => window.eval(`
+    db.patients = [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }];
+    $('pName').value = 'Existing Patient';
+    $('pPhone').value = '9876543210';
+    $('pAllStatus').value = 'unknown';
+    $('pAll').value = '';
+    syncAllergyInput(false);
+    const blocked = reconcilePatientAllergies(curPatient());
+    ({ blocked, status: $('pAllStatus').value, allergies: $('pAll').value });
+  `));
+  expect(previousAllergyReview.blocked).toBe(true);
+  expect(previousAllergyReview.status).toBe("known");
+  expect(previousAllergyReview.allergies).toBe("Penicillin");
+
+  const conflictOverride = await page.evaluate(() => window.eval(`
+    $('pAllStatus').value = 'none';
+    $('pAll').value = '';
+    syncAllergyInput(false);
+    window.confirm = () => false;
+    const denied = reconcilePatientAllergies(curPatient());
+    window.confirm = () => true;
+    const approved = reconcilePatientAllergies(curPatient());
+    ({ denied, approved });
+  `));
+  expect(conflictOverride.denied).toBe(true);
+  expect(conflictOverride.approved).toBe(false);
+
   const textMessage = await page.evaluate(() => window.eval(`
     buildMessage({
       date: '29 Dec 2026',
