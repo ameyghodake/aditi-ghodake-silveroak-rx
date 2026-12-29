@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { MotionProvider } from "./motion/MotionProvider";
 import "./styles.css";
+import "./styles/homepage-sections.css";
 import "./styles/motion.css";
 
 type BoundaryState = { hasError: boolean };

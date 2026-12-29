@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("built production site renders and opens the clinical workspace without browser errors", async ({ page }) => {
+test("built production site renders the expanded homepage and opens the clinical workspace without browser errors", async ({ page }) => {
   const pageErrors: string[] = [];
   const failedLocalRequests: string[] = [];
   const badLocalResponses: string[] = [];
@@ -26,8 +26,14 @@ test("built production site renders and opens the clinical workspace without bro
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page).toHaveTitle("Silver Oak Dental Clinic");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Know what to expect/i })).toBeAttached();
+  await expect(page.getByRole("heading", { name: /Make the most of/i })).toBeAttached();
+  await expect(page.getByRole("list").filter({ has: page.getByText(/Bring a list of current medicines/i) })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Patient guide" })).toHaveAttribute("href", "#patient-guide");
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await expect.poll(() => page.evaluate(async () => {
     const registration = await navigator.serviceWorker.getRegistration();
     return Boolean(registration?.active);
@@ -41,6 +47,22 @@ test("built production site renders and opens the clinical workspace without bro
   expect(pageErrors, "uncaught browser exceptions").toEqual([]);
   expect(failedLocalRequests, "failed same-origin requests").toEqual([]);
   expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
+});
+
+test("expanded homepage stays usable without horizontal overflow across key viewport widths", async ({ page }) => {
+  for (const width of [320, 375, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+    await expect(page.locator("#your-visit")).toBeAttached();
+    await expect(page.locator("#patient-guide")).toBeAttached();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
+    expect(await page.locator("h1").count()).toBe(1);
+  }
 });
 
 test("legacy entry redirects to the homepage in the production build", async ({ page }) => {
