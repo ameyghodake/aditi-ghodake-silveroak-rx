@@ -13,7 +13,7 @@ function drawRx(ctx, W, H, r, paint) {
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
   if (paint) {
-    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${p.name}${p.age ? ', ' + p.age + ' ' + rxText('yrs') : ''}${rxText(p.gender) ? ', ' + p.gender : ''}`, M, y);
+    ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${p.name}${p.age ? ', ' + p.age + ' ' + rxText('yrs') : ''}${rxText(p.gender) ? ', ' + rxText(p.gender) : ''}`, M, y);
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
