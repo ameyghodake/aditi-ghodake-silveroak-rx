@@ -23,7 +23,7 @@ test("prescription output can switch between English and Marathi and remembers t
 
   await page.locator("#pName").fill("Asha Patil");
   await page.locator("#dx").fill("Acute pulpitis");
-  await page.locator("#advice").fill("Avoid hot food/drink for 2 hours\\nSoft diet for 2 days");
+  await page.locator("#advice").fill("Avoid hot food/drink for 2 hours\nSoft diet for 2 days");
   await page.locator("#addMed").click();
   await page.locator('#meds [data-k="n"]').fill("Amoxicillin 500 mg");
 
