@@ -72,11 +72,3 @@ function normPhone(p) {
 const today = () => new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const fmtDate = iso => iso ? new Date(iso + 'T00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
 
-function allergyWarnings() {
-  // No validated drug-allergy knowledge base is integrated. Never infer a match.
-  const status = $('pAllStatus')?.value || ($('pAll').value.trim() ? 'known' : 'unknown');
-  if (status === 'none') return ['No known allergies recorded — clinician confirmation required'];
-  if (status === 'known') return ['Recorded allergy information requires clinician review'];
-  return ['Allergy status not recorded — verify before signing or sharing'];
-}
-
