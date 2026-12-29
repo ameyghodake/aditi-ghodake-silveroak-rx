@@ -4,13 +4,22 @@ on:
     branches: [main]
   pull_request:
 jobs:
-  browser-tests:
+  build-and-browser-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Serve the site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Type-check React application
+        run: npm run typecheck
+      - name: Build production assets
+        run: npm run build
+      - name: Serve the existing compatibility app and tests
         run: python3 -m http.server 8000 --bind 127.0.0.1 &
-      - name: Run the browser test suite in headless Chrome
+      - name: Run the existing browser test suite in headless Chrome
         run: |
           sleep 2
           google-chrome --headless=new --no-sandbox --disable-gpu --virtual-time-budget=120000 \
