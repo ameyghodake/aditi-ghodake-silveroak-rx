@@ -84,6 +84,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#langMr")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#paper")).toHaveAttribute("lang", "mr");
   await expect(page.locator("#paper")).toContainText("रुग्ण");
+  await expect(page.locator("#paper")).toContainText("पुरुष");
   await expect(page.locator("#paper")).not.toContainText("ॲलर्जी");
   await expect(page.locator("#paper")).toContainText("निदान");
   await expect(page.locator("#advChips button").first()).toContainText("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
@@ -191,6 +192,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(pdfText.unspecified).not.toContain("ॲलर्जी");
   expect(pdfText.explicitNone).toContain("ॲलर्जी: माहितीनुसार कोणतीही ॲलर्जी नाही");
   expect(pdfText.unspecified).toContain("सक्रिय घटकाचे प्रमाण");
+  expect(pdfText.unspecified).toContain("इतर");
   expect(pdfText.unspecified).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
