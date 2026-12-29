@@ -1,21 +1,29 @@
-# Silver Oak Dental Clinic — React + Vite migration
+# Silver Oak Dental Clinic — Homepage + prescription workspace
 
-The frontend is being prepared for a safe, incremental migration from the static HTML/CSS/JavaScript clinical application to React, TypeScript, and Vite.
+The production root is a React + Vite clinic homepage. The same application includes a Prescription Maker workspace that hosts the established clinical prescription desk while its workflows are migrated and verified incrementally.
 
-## Production safety status
+## Application structure
 
-The production root currently redirects to `legacy.html`. The existing clinical application remains the production runtime while React features are built and verified. The React iframe host is not the production entry. Do not change this redirect until workflow parity, data integrity, offline behavior, and release checks are complete.
+- **Homepage (/)** — clinic introduction, care approach, and entry point to the clinical workspace.
+- **Prescription Maker** — accessible from the main navigation and homepage calls to action. It opens the existing prescription workflow inside the same app shell.
+- **Compatibility runtime (legacy.html)** — retained as the internal clinical runtime during the staged migration; it is no longer the root landing page.
 
-**This is not yet a completed React rewrite.** Existing patient records, browser storage, Supabase access, PDF generation, WhatsApp flow, screen lock, offline behavior, and database schema must remain compatible throughout migration.
+The homepage uses the existing Silver Oak identity: deep blue-green, warm ivory, muted sage, Open Sans, Spectral, and the clinic tooth mark. Motion is restrained and respects the operating system's reduced-motion preference.
+
+## Clinical data safety
+
+The prescription maker continues to use the established clinical runtime. Existing patient records, browser storage, Supabase access, PDF generation, WhatsApp flow, screen lock, offline behavior, and database schema are preserved. The homepage does not read or display patient data.
+
+Do not change Supabase RLS, schema, local-storage keys, or service-worker cache behavior as part of homepage or motion work. Never point development at the production database, and never commit a service-role key or database password.
 
 ## Stack and quality tooling
 
 - React 18 + TypeScript + Vite 6
-- Motion for React (`motion/react`) with shared timing tokens and a reduced-motion provider
+- Motion for React (motion/react) with shared timing tokens and a reduced-motion provider
 - ESLint flat configuration
 - Playwright Chromium browser tests
 - axe-core accessibility baseline reports
-- Existing CSS, Open Sans / Spectral typography, palette, SVG icon sprite, Supabase schema and RLS retained
+- Existing legacy CSS/JS assets and Supabase schema/RLS retained
 
 ## Development
 
@@ -41,17 +49,8 @@ npm run build
 
 Playwright tests use synthetic data only. The viewport suite captures screenshots at 320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, and 2560 px. axe currently records a baseline report; WCAG compliance must not be claimed until findings are triaged and serious/critical issues are gated.
 
-## Motion foundation
+## Motion and migration
 
-See [Motion implementation guide](docs/MOTION_IMPLEMENTATION_GUIDE.md) for tokens, variants, reduced-motion policy, device guidance, and implementation rules. Motion scaffolding is not applied to the legacy clinical runtime.
+See the Motion implementation guide for tokens, variants, reduced-motion policy, and safe animation rules. Do not animate clinical values, patient data, or critical actions in ways that impair comprehension.
 
-## Safe migration sequence
-
-1. Keep the production redirect and legacy runtime intact.
-2. Define typed clinical domain models and repository interfaces.
-3. Port patient, prescription, and settings workflows with parity tests.
-4. Port PDF/WhatsApp, reports, lock, offline sync, and backup/restore.
-5. Add motion only after each React feature's non-animated behavior and keyboard flow pass.
-6. Switch the production entry only after complete parity and release approval.
-
-Do not change Supabase RLS, schema, local-storage keys, service-worker cache behavior, or clinical business logic as part of motion work. See [frontend quality gates](docs/FRONTEND_QUALITY_GATES.md) and [deployment guide](DEPLOY.md).
+The prescription maker remains a compatibility-hosted workflow for now. Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage. See the frontend quality gates and deployment guide.
