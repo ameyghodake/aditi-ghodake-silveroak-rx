@@ -39,11 +39,8 @@ document.addEventListener('click', e => {
   s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 650);
 });
 
-// No medication catalog is connected. Do not ship hard-coded drug or dose suggestions.
-const TEMPLATES = [];
 const DX = ['Dental caries', 'Acute pulpitis', 'Pericoronitis', 'Periapical abscess', 'Post-extraction', 'Post-RCT', 'Gingivitis', 'Dry socket'];
 const ADV = ['Avoid hot food/drink for 2 hours', 'Warm saline rinses 3–4 times a day', 'No spitting or rinsing for 24 hrs after extraction', 'Soft diet for 2 days', 'Brush gently with soft brush', 'Return immediately if swelling or fever'];
-const FREQ = ['1-0-1', '1-1-1', '1-0-0', '0-0-1', '0-1-0', 'SOS', 'Once a day', 'Twice a day'];
 
 // ---------- tabs ----------
 const TABS = ['new', 'patients', 'history', 'reports', 'settings'];
