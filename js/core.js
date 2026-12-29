@@ -1,4 +1,4 @@
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 const $ = id => document.getElementById(id);
 // ---- error boundary: nothing fails silently; the last 20 problems are kept for Settings → System status ----
 const ERR_KEY = 'dentrx.errors';
