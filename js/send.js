@@ -6,9 +6,9 @@ function buildMessage(r) {
   if (r.dx) t += `*${rxText('Diagnosis:')}* ${r.dx}\n`;
   t += `\n*${rxText('Medicines')}*\n`;
   r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + rxText(m.i) + '_' : ''}\n` });
-  if (r.advice) t += `\n*${rxText('Advice')}*\n${r.advice}\n`;
+  if (r.advice) t += `\n*${rxText('Advice')}*\n${rxAdviceText(r.advice)}\n`;
   if (r.follow) t += `\n📅 *${rxText('Next visit:')}* ${fmtDate(r.follow)}\n`;
-  return t + `\n${rxText('Get well soon')}! 😊`;
+  return t + `\nGet well soon! 😊`;
 }
 const shortMsg = r => `Hello ${r.patient.name}, ${rxText('Please find your prescription from our clinic attached.')} ${db.settings.clinic}.\n— ${db.settings.doc}`;
 const openWA = (r, text) => window.open('https://wa.me/' + normPhone(r.patient.phone) + '?text=' + encodeURIComponent(text), '_blank');
