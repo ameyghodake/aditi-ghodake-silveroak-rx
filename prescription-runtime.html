@@ -142,7 +142,7 @@
                 <option>Female</option>
                 <option>Other</option>
               </select></div>
-            <div><label for="pAll">Known allergies</label><input id="pAll" placeholder="e.g. penicillin" maxlength="500"
+            <div><label for="pAll">Recorded allergies</label><input id="pAll" placeholder="Enter documented allergies; blank means not recorded" maxlength="500"
                 autocomplete="off"></div>
           </div>
         </div>
@@ -161,6 +161,7 @@
               <use href="icons.svg#pill" />
             </svg>Medicines</h3>
           <div class="chips" id="tplChips"></div>
+          <p class="note">Medication details must be entered and checked by the prescribing clinician. No medication catalogue, interaction checker, or autonomous prescribing is connected.</p>
           <div id="meds" aria-live="polite"></div>
           <div id="warns" role="alert" aria-live="assertive"></div>
           <button type="button" class="btn sec" id="addMed" style="margin-top:8px">+ Add custom medicine</button>
