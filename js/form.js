@@ -65,7 +65,23 @@ function renderMeds(newIdx = -1) {
 }
 $('addMed').onclick = () => addMed();
 
-const curPatient = () => ({ name: $('pName').value.trim(), phone: $('pPhone').value.trim(), age: $('pAge').value, gender: $('pGen').value, allergies: $('pAll').value.trim() });
+function syncAllergyInput(render = true) {
+  const status = $('pAllStatus').value;
+  const known = status === 'known';
+  $('pAll').disabled = !known;
+  $('pAll').required = known;
+  $('pAll').placeholder = known ? 'Enter documented allergy details' : 'Select Known allergies to enter details';
+  if (!known) $('pAll').value = '';
+  if (render) renderPaper();
+}
+$('pAllStatus').addEventListener('change', () => syncAllergyInput());
+const curPatient = () => ({
+  name: $('pName').value.trim(),
+  phone: $('pPhone').value.trim(),
+  age: $('pAge').value,
+  gender: $('pGen').value,
+  allergies: $('pAllStatus').value === 'none' ? 'No known allergies' : $('pAllStatus').value === 'known' ? $('pAll').value.trim() : ''
+});
 const curRx = () => ({
   date: today(),
   patient: curPatient(),
@@ -101,7 +117,7 @@ function paperHTML(r) {
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || 'Patient name'}</b>${p.age ? `, ${esc(p.age)} yrs` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span>${esc(r.date)}</span></div>
-   <div class="meta allergy-status"><span><b>Allergy status:</b> ${p.allergies ? esc(p.allergies) + ' · clinician review required' : 'Not recorded — verify before signing or sharing'}</span></div>
+   <div class="meta allergy-status"><span><b>Allergy status:</b> ${p.allergies === 'No known allergies' ? 'No known allergies recorded — clinician confirmation required' : p.allergies ? esc(p.allergies) + ' · clinician review required' : 'Not recorded — verify before signing or sharing'}</span></div>
    ${r.dx ? `<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <ol>${r.meds.map(m => {
@@ -141,7 +157,16 @@ const pickSaved = () => {
   if (p) { fillPatient(p); $('pSel').blur() }
 };
 $('pSel').addEventListener('input', pickSaved); $('pSel').addEventListener('change', pickSaved);
-function fillPatient(p) { $('pName').value = p.name; $('pPhone').value = p.phone; $('pAge').value = p.age || ''; $('pGen').value = p.gender || 'Male'; $('pAll').value = p.allergies || ''; renderPaper() }
+function fillPatient(p) {
+  $('pName').value = p.name;
+  $('pPhone').value = p.phone;
+  $('pAge').value = p.age || '';
+  $('pGen').value = p.gender || 'Male';
+  $('pAllStatus').value = p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown';
+  $('pAll').value = p.allergies === 'No known allergies' ? '' : p.allergies || '';
+  syncAllergyInput(false);
+  renderPaper();
+}
 function upsertPatient(p) {
   const key = normPhone(p.phone);
   const i = db.patients.findIndex(x => normPhone(x.phone) === key && x.name.toLowerCase() === p.name.toLowerCase());
