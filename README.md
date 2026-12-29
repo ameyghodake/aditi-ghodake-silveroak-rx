@@ -19,7 +19,7 @@ The production root is a React + Vite clinic homepage. The Prescription Maker op
 
 The homepage introduces the clinic's care philosophy, explains a typical patient journey, provides a practical appointment-preparation checklist, and keeps the clinical prescription workspace clearly separate from patient-facing information.
 
-Clinic contact details, opening hours, booking links, clinician biographies, and specific treatment availability are intentionally not published until verified information is supplied. General patient guidance is informational and does not replace an individual dental assessment.
+Clinic contact details, opening hours, booking links, clinician biographies, and specific treatment availability are intentionally not published until verified information is supplied. General patient guidance is informational and does not replace an individual dental assessment. Keyboard users can use the skip-to-content link; interactive controls retain visible focus indicators.
 
 ## Clinical data safety
 
