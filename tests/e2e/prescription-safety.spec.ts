@@ -25,6 +25,15 @@ type ClinicalWindow = Window & {
   validate: (needPhone: boolean) => unknown;
   curRx: () => { language: string };
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
+  drawRx: (context: CanvasRenderingContext2D, width: number, height: number, prescription: {
+    date: string;
+    language?: string;
+    patient: { name: string; age?: string; gender?: string; allergies: string };
+    dx: string;
+    meds: PrescriptionMedicine[];
+    advice: string;
+    follow: string;
+  }, paint: boolean) => number;
   makePDF: (prescription: {
     date: string;
     language?: string;
@@ -76,6 +85,9 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).toContainText("रुग्ण");
   await expect(page.locator("#paper")).toContainText("अॅलर्जी");
   await expect(page.locator("#paper")).toContainText("निदान");
+  await expect(page.locator("#advChips button").first()).toContainText("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
+  await page.locator("#advChips button").first().click();
+  await expect(page.locator("#advice")).toHaveValue("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   expect(await page.evaluate(() => (window as unknown as ClinicalWindow).curRx().language)).toBe("mr");
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("#paper")).toHaveAttribute("lang", "en");
@@ -113,7 +125,7 @@ test("prescription composer requires clinician-entered structured medicine detai
     patient: { name: 'Sample Patient', allergies: 'No known allergies' },
     dx: 'Test diagnosis',
     meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
-    advice: 'गरम पेय टाळा',
+    advice: 'Avoid hot food/drink for 2 hours\\nCustom clinician note',
     follow: '',
   }));
   expect(textMessage).toContain("अॅलर्जी:");
@@ -122,7 +134,9 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(textMessage).toContain("रुग्ण:");
   expect(textMessage).toContain("औषधाची ताकद: 10 mg");
   expect(textMessage).toContain("Once daily");
-  expect(textMessage).toContain("गरम पेय टाळा");
+  expect(textMessage).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
+  expect(textMessage).toContain("Custom clinician note");
+  expect(textMessage).not.toContain("Avoid hot food/drink for 2 hours");
 
   const pdfResult = await page.evaluate(async () => {
     const app = window as unknown as ClinicalWindow;
@@ -139,6 +153,28 @@ test("prescription composer requires clinician-entered structured medicine detai
   });
   expect(pdfResult.type).toBe("application/pdf");
   expect(pdfResult.size).toBeGreaterThan(1000);
+
+  const pdfText = await page.evaluate(() => {
+    const app = window as unknown as ClinicalWindow;
+    const text: string[] = [];
+    const context = {
+      measureText: (value: string) => ({ width: value.length * 12 }),
+      fillText: (value: string) => { text.push(value); },
+      fillRect: () => undefined,
+    } as unknown as CanvasRenderingContext2D;
+    app.drawRx(context, 1240, 6000, {
+      date: "29 Dec 2026",
+      language: "mr",
+      patient: { name: "Sample Patient", age: "32", gender: "Other", allergies: "No known allergies" },
+      dx: "Test diagnosis",
+      meds: [{ n: "Sample medicine", strength: "10 mg", dose: "1 tablet", route: "Oral", frequency: "Once daily", duration: "3 days", quantity: "3" }],
+      advice: "Avoid hot food/drink for 2 hours",
+      follow: "",
+    }, true);
+    return text.join(" ");
+  });
+  expect(pdfText).toContain("औषधाची ताकद");
+  expect(pdfText).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
