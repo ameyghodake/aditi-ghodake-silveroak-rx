@@ -2,9 +2,9 @@ import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { MotionProvider } from "./motion/MotionProvider";
-import "./styles.css";
-import "./styles/homepage-sections.css";
-import "./styles/motion.css";
+import "./App.css";
+import "./pages/HomePage.css";
+import "./motion/Motion.css";
 
 type BoundaryState = { hasError: boolean };
 
