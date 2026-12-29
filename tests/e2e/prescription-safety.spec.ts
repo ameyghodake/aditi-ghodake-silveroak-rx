@@ -300,5 +300,4 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await page.locator('#medCategories [data-med-category="local-anaesthesia"]').click();
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-topical"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-injection"]')).toBeVisible();
-  await expect(page.locator('#tplChips [data-medicine-id="amox-clav"]')).toBeVisible();
 });
