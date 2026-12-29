@@ -23,7 +23,7 @@ async function boot({cloud=false}={}){
     async waitFor(fn,ms=5000,msg='condition'){const t=Date.now();while(Date.now()-t<ms){try{if(fn())return true}catch(_){}await sleep(40)}throw new Error('timed out waiting for '+msg)},
     toast:()=>doc.getElementById('toast').textContent,
     setClinic(){w.eval("db.settings.reg='DCI-12345';db.settings.phone='9000000000';loadSettings()")},
-    fillRx(name='Test Patient',phone='9876543210'){app.set('pName',name);app.set('pPhone',phone);w.eval("addMed({n:'Amoxicillin 500 mg',f:'1-0-1',d:'5 days',i:'After food'})")},
+    fillRx(name='Test Patient',phone='9876543210'){app.set('pName',name);app.set('pPhone',phone);app.set('pAllStatus','none');w.eval("addMed({n:'Clinician-entered medicine',generic:'',strength:'Verified strength',dose:'1 tablet',route:'Oral',frequency:'1-0-1',duration:'5 days',quantity:'10',instructions:'Clinician-entered instruction'})")},
     seedRx(n){w.eval(`for(let i=0;i<${n};i++)db.rx.push({uid:'u'+i,id:Date.now()-i*60000,date:'01 Jan 2026',patient:{name:'Patient '+i,phone:'98765'+String(10000+i),age:'30',gender:'Male',allergies:''},dx:i%3?'Caries':'Pulpitis',meds:[{n:'Med '+i,f:'1-0-1',d:'3 days',i:''}],advice:'',follow:'',sent:i%2===0})`)},
     done(){f.remove()}
   };
@@ -117,14 +117,15 @@ test('Workflow','validation: patient name, medicine, and phone are required',asy
     a.setClinic();
     eq(a.ev('validate(true)'),null);ok(a.toast().includes('patient name'));
     a.set('pName','Asha');eq(a.ev('validate(true)'),null);ok(a.toast().includes('medicine'));
-    a.ev("addMed({n:'Paracetamol 500 mg',f:'SOS',d:'3 days',i:''})");
+    a.ev("addMed({n:'Clinician-entered medicine',strength:'Verified strength',dose:'1 tablet',route:'Oral',frequency:'SOS',duration:'3 days',quantity:'6',instructions:''})");
+    a.w.confirm=()=>true;
     a.set('pPhone','123');eq(a.ev('validate(true)'),null);ok(a.toast().includes('valid WhatsApp number'));
     a.set('pPhone','9876543210');ok(a.ev('!!validate(true)'));
   }finally{a.done()}
 });
 test('Workflow','double-clicking Send saves exactly one prescription',async()=>{
   const a=await boot();try{
-    a.setClinic();a.fillRx();a.$('consent').checked=true;
+    a.setClinic();a.fillRx();a.$('consent').checked=true;a.w.confirm=()=>true;
     a.ev("window.open=()=>({});storeFile=async()=>'downloads';makePDF=async()=>new Blob(['pdf'])");
     a.$('sendPDF').click();a.$('sendPDF').click();a.$('sendPDF').click();
     await a.waitFor(()=>a.ev('db.rx.length')>=1&&a.$('attach').classList.contains('on'),5000,'send finished');await sleep(300);
