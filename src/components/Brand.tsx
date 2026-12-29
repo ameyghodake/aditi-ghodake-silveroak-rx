@@ -11,7 +11,7 @@ export default function Brand({ compact = false, onHome }: BrandProps) {
           onHome();
         }
       }}
-      aria-label="Silver Oak Dental Clinic home"
+      aria-label="Silver Oak Dentistry home"
     >
       <span className="brand-mark"><img src="./tooth.svg" alt="" /></span>
       <span className="brand-copy">
