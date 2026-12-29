@@ -1,23 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("production root opens the clinic homepage, then the prescription maker in the same app", async ({ page }) => {
-  await page.route("**/config.js", route => route.fulfill({
-    status: 200,
-    contentType: "application/javascript",
-    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
-  }));
+test("production root and legacy entry expose only the public clinic homepage", async ({ page }) => {
   await page.goto("/legacy.html");
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveTitle("Silver Oak Dental Clinic");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
-  await expect(page.locator(".site-nav").getByRole("button", { name: "Prescription Maker" })).toBeVisible();
-  await page.getByRole("button", { name: /Open prescription maker/i }).click();
-  await expect(page.getByRole("button", { name: /Back to homepage/i })).toBeVisible();
-  const clinicalApp = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
-  await expect(clinicalApp.locator("#main")).toBeVisible();
-  await expect(clinicalApp.locator('nav button[data-t="new"]')).toBeVisible();
-  await page.getByRole("button", { name: /Back to homepage/i }).click();
-  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.locator(".site-nav")).toContainText("Our approach");
+  await expect(page.locator(".site-nav")).toContainText("Dental care");
+  await expect(page.locator(".site-nav")).toContainText("Patient guide");
+  await expect(page.locator(".site-nav")).toContainText("Find us");
+  await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
+  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
 });
