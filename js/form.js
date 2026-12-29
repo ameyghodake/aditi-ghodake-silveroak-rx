@@ -20,7 +20,7 @@ const RX_TEXT = {
     allergies: 'अॅलर्जी', noKnownAllergies: 'माहितीनुसार कोणतीही ज्ञात अॅलर्जी नाही', notRecorded: 'नोंद नाही',
     diagnosis: 'निदान', medicines: 'औषधे', generic: 'जेनेरिक नाव', strength: 'औषधाची ताकद',
     dosage: 'मात्रा', route: 'देण्याचा मार्ग', frequency: 'वारंवारता', duration: 'कालावधी',
-    quantity: 'संख्या', instructions: 'विशेष सूचना', advice: 'सूचना',
+    quantity: 'प्रमाण', instructions: 'विशेष सूचना', advice: 'सूचना',
     nextVisit: 'पुढील भेट', footer: 'लवकर बरे व्हा'
   }
 };
