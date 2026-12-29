@@ -5,7 +5,8 @@ const CACHE = 'rx-shell-v3.2.0';   // was v3.0.0 — bump because SHELL changed
 const SHELL = ['./', 'index.html',
   'css/app.css', 'css/clinical-refresh.css', 'css/production-polish.css',
   'css/signature-workspace.css', 'css/silveroak-premium.css',
-  'css/silveroak-redesign-v2.css', 'css/a11y-fixes.css', 'css/ux-refinement.css',
+  'css/a11y-fixes.css', 'css/brand-preserving-refinements.css',
+  'css/Download Silver Oak Premium CSS.css', 'css/Download Silver Oak UI Redesign v2.css', 'css/ux-refinement.css',
   'icons.svg', 'icon.svg', 'tooth.svg', 'manifest.webmanifest', 'config.js', 'icon-192.png',
   'js/core.js', 'js/form.js', 'js/pdf.js', 'js/send.js', 'js/lists.js',
   'js/lock.js', 'js/reports.js', 'js/cloud.js', 'js/main.js'];
