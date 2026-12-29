@@ -18,10 +18,10 @@ const RX_TEXT = {
   },
   mr: {
     prescription: 'औषधपत्र', patient: 'रुग्ण', date: 'दिनांक', years: 'वर्षे',
-    allergies: 'अॅलर्जी', noKnownAllergies: 'माहितीनुसार कोणतीही ज्ञात अॅलर्जी नाही', notRecorded: 'नोंद नाही',
-    diagnosis: 'निदान', medicines: 'औषधे', generic: 'जेनेरिक नाव', strength: 'औषधाची ताकद',
-    dosage: 'मात्रा', route: 'देण्याचा मार्ग', frequency: 'वारंवारता', duration: 'कालावधी',
-    quantity: 'प्रमाण', instructions: 'विशेष सूचना', advice: 'सूचना',
+    allergies: 'ॲलर्जी', noKnownAllergies: 'माहितीनुसार कोणतीही ॲलर्जी नाही',
+    diagnosis: 'निदान', medicines: 'औषधे', generic: 'औषधाचे जेनेरिक नाव', strength: 'सक्रिय घटकाचे प्रमाण',
+    dosage: 'मात्रा', route: 'औषध देण्याचा मार्ग', frequency: 'औषध देण्याची वारंवारता', duration: 'कालावधी',
+    quantity: 'एकूण प्रमाण', instructions: 'विशेष सूचना', advice: 'रुग्णांसाठी सूचना',
     nextVisit: 'पुढील भेट', footer: 'लवकर बरे व्हा'
   }
 };
@@ -31,7 +31,7 @@ const RX_ADVICE_MR = {
   'No spitting or rinsing for 24 hrs after extraction': 'दात काढल्यानंतर २४ तास थुंकणे किंवा गुळण्या करणे टाळा.',
   'Soft diet for 2 days': '२ दिवस मऊ आहार घ्या.',
   'Brush gently with soft brush': 'मऊ टूथब्रशने हलक्या हाताने दात घासा.',
-  'Return immediately if swelling or fever': 'सूज किंवा ताप आल्यास त्वरित दवाखान्यात परत या.'
+  'Return immediately if swelling or fever': 'सूज किंवा ताप आल्यास त्वरित दवाखान्यात या.'
 };
 function translateStandardAdvice(text) {
   return RX_ADVICE_MR[text] || text;
@@ -42,6 +42,22 @@ function prescriptionAdvice(text, language) {
 }
 function rxText(language) {
   return RX_TEXT[language === 'mr' ? 'mr' : 'en'];
+}
+const RX_ROUTE_MR = {
+  Oral: 'तोंडावाटे',
+  Topical: 'स्थानिक वापरासाठी',
+  Buccal: 'गालाच्या आतील बाजूस',
+  Sublingual: 'जिभेखाली',
+  Inhalation: 'श्वासावाटे',
+  Other: 'इतर'
+};
+function medicineRouteLabel(route, language) {
+  return language === 'mr' ? (RX_ROUTE_MR[route] || route) : route;
+}
+function allergyLabel(patient, language) {
+  const value = String(patient && patient.allergies || '').trim();
+  if (!value) return '';
+  return value === 'No known allergies' ? rxText(language).noKnownAllergies : value;
 }
 function setPrescriptionLanguage(language) {
   const selected = language === 'mr' ? 'mr' : 'en';
@@ -164,14 +180,14 @@ function medicineIssues(list) {
 }
 function paperHTML(r) {
   const s = db.settings, p = r.patient, L = rxText(r.language);
-  const allergies = p.allergies === 'No known allergies' ? L.noKnownAllergies : esc(p.allergies) || L.notRecorded;
+  const allergies = allergyLabel(p, r.language);
   const advice = prescriptionAdvice(r.advice, r.language);
   return `
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${L.patient}:</b> ${esc(p.name) || '—'}${p.age ? `, ${esc(p.age)} ${L.years}` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span><b>${L.date}:</b> ${esc(r.date)}</span></div>
-   <div class="meta"><span><b>${L.allergies}:</b> ${allergies}</span></div>
+   ${allergies ? `<div class="meta"><span><b>${L.allergies}:</b> ${esc(allergies)}</span></div>` : ''}
    ${r.dx ? `<div class="meta"><span><b>${L.diagnosis}:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <div class="rx-section-title">${L.medicines}</div>
@@ -180,7 +196,7 @@ function paperHTML(r) {
        m.generic ? `${L.generic}: ${m.generic}` : '',
        m.strength ? `${L.strength}: ${m.strength}` : '',
        m.dose ? `${L.dosage}: ${m.dose}` : '',
-       m.route ? `${L.route}: ${m.route}` : '',
+       m.route ? `${L.route}: ${medicineRouteLabel(m.route, r.language)}` : '',
        medicineValue(m, 'frequency') ? `${L.frequency}: ${medicineValue(m, 'frequency')}` : '',
        medicineValue(m, 'duration') ? `${L.duration}: ${medicineValue(m, 'duration')}` : '',
        m.quantity ? `${L.quantity}: ${m.quantity}` : '',
