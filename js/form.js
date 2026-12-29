@@ -104,7 +104,7 @@ function medicineIssues(list) {
   });
   const seen = new Set();
   list.forEach((medicine, index) => {
-    const key = `${medicine.n.trim().toLowerCase()}|${medicine.strength.trim().toLowerCase()}`;
+    const key = `${String(medicine.n || '').trim().toLowerCase()}|${String(medicine.strength || '').trim().toLowerCase()}`;
     if (medicine.n.trim() && seen.has(key)) issues.push(`Possible duplicate medicine at entry ${index + 1}: ${medicine.n}`);
     if (medicine.n.trim()) seen.add(key);
   });
