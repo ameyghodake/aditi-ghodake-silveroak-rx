@@ -100,6 +100,7 @@ $('clear').onclick = () => {
   ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow'].forEach(i => $(i).value = '');
   $('pAllStatus').value = 'unknown';
   syncAllergyInput(false);
-  $('pSel').value = ''; meds = []; renderMeds(); renderPaper();
+  selectedDiagnosisIds.clear();
+  $('pSel').value = ''; meds = []; renderMeds(); renderDiagnosisCatalog(); renderMedicineCatalog(); renderPaper();
 };
 
