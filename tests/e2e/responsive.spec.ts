@@ -2,7 +2,18 @@ import { expect, test } from "@playwright/test";
 
 const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
 
+async function useLocalTestMode(page: import("@playwright/test").Page) {
+  // Keep CI isolated from the clinic's Supabase project and avoid a real sign-in flow.
+  // Browser tests use synthetic, browser-local data only.
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
+}
+
 test("clinical workspace fits the required viewport matrix @visual", async ({ page }, testInfo) => {
+  await useLocalTestMode(page);
   await page.goto("/legacy.html");
   await expect(page.locator("#main")).toBeVisible();
   await expect(page.locator('nav button[data-t="new"]')).toBeVisible();
@@ -15,6 +26,7 @@ test("clinical workspace fits the required viewport matrix @visual", async ({ pa
 });
 
 test("workspace navigation changes the active clinical section", async ({ page }) => {
+  await useLocalTestMode(page);
   await page.goto("/legacy.html");
   for (const [tab, section] of [["patients", "#t-patients"], ["history", "#t-history"], ["reports", "#t-reports"], ["settings", "#t-settings"], ["new", "#t-new"]]) {
     await page.locator('nav button[data-t="' + tab + '"]').click();
