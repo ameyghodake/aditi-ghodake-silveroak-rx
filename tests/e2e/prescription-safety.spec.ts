@@ -63,7 +63,8 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.goto("/prescription-runtime.html");
   await expect(page.locator("#localMode")).toBeVisible();
   await expect(page.locator("#meds .med")).toHaveCount(0);
-  await expect(page.locator("#tplChips")).toContainText("No verified medicine catalogue is connected");
+  await expect(page.locator("#tplChips [data-medicine-id]")).toHaveCount(10);
+  await expect(page.locator("#medicineCatalogNotice")).toContainText("Strength, dosage, route, frequency, duration and quantity stay blank");
   await expect(page.locator("#warns")).not.toContainText("Allergy");
   await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
   await expect(page.locator("#paper")).not.toContainText("Allergies");
@@ -229,4 +230,67 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.locator("#med-1-n").fill("Clinician-entered medicine");
   await page.locator("#med-1-strength").fill("Verified strength");
   await expect(page.locator("#warns")).toContainText("Possible duplicate medicine at entry 2");
+});
+
+
+test("dental diagnosis and medicine libraries are searchable, selectable and stateful", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: 'window.SUPABASE_CONFIG = { url: "", anon: "", allowSignup: false };',
+  }));
+
+  await page.goto("/prescription-runtime.html");
+  await expect(page.locator("#localMode")).toBeVisible();
+
+  // Language controls are rendered by the application and delegated to real state handlers.
+  await expect(page.locator("#rxLanguageControl #langEn")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#rxLanguageControl #langMr")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#dxChips [data-dx-id]")).toHaveCount(107);
+
+  // Search, select, localize, and deselect a diagnosis.
+  await page.locator("#dxSearch").fill("reversible pulpitis");
+  const pulpitis = page.locator('#dxChips [data-dx-id="reversible-pulpitis"]');
+  await expect(pulpitis).toBeVisible();
+  await pulpitis.click();
+  await expect(page.locator('#dxChips [data-dx-id="reversible-pulpitis"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#paper")).toContainText("Diagnosis: Reversible pulpitis");
+
+  await page.locator("#langMr").click();
+  await expect(page.locator("#rxLanguage")).toHaveValue("mr");
+  await expect(page.locator("#langMr")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#paper")).toHaveAttribute("lang", "mr");
+  await expect(page.locator("#paper")).toContainText("निदान: प्रतिवर्ती पल्पायटिस");
+  await expect(page.locator('#dxChips [data-dx-id="reversible-pulpitis"]')).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator("#langEn").click();
+  await expect(page.locator("#paper")).toContainText("Diagnosis: Reversible pulpitis");
+  await page.locator('#dxChips [data-dx-id="reversible-pulpitis"]').click();
+  await expect(page.locator("#paper")).not.toContainText("Reversible pulpitis");
+  await expect(page.locator("#dxSelectionSummary")).toContainText("Select one or more diagnoses");
+
+  // Medicine quick-pick adds only the generic name; all prescribing fields remain blank.
+  await page.locator("#medCatalogSearch").fill("paracetamol");
+  const paracetamol = page.locator('#tplChips [data-medicine-id="paracetamol"]');
+  await expect(paracetamol).toBeVisible();
+  await paracetamol.click();
+  await expect(page.locator("#meds .med")).toHaveCount(1);
+  await expect(page.locator("#med-0-n")).toHaveValue("Paracetamol");
+  for (const field of ["strength", "dose", "route", "frequency", "duration", "quantity"]) {
+    await expect(page.locator("#med-0-" + field)).toHaveValue("");
+  }
+  await expect(page.locator("#warns")).toContainText("missing");
+  await expect(page.locator('#tplChips [data-medicine-id="paracetamol"]')).toBeDisabled();
+
+  // Removing the row restores the catalogue action.
+  await page.locator('#meds [data-del="0"]').click();
+  await expect(page.locator("#meds .med")).toHaveCount(0);
+  await expect(page.locator('#tplChips [data-medicine-id="paracetamol"]')).toBeEnabled();
+
+  // Antibiotics are isolated behind a category filter and carry a stewardship warning.
+  await page.locator('#medCategories [data-med-category="antimicrobials"]').click();
+  await expect(page.locator("#medicineCatalogNotice")).toContainText("antibiotics are not routine treatment");
+  await expect(page.locator('#tplChips [data-medicine-id="amoxicillin"]')).toBeVisible();
+  await expect(page.locator('#tplChips [data-medicine-id="metronidazole"]')).toBeVisible();
+  await expect(page.locator('#tplChips [data-medicine-id="amox-clav"]')).toBeVisible();
 });
