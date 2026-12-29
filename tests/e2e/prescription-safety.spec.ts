@@ -22,9 +22,9 @@ type PrescriptionMedicine = {
 type ClinicalWindow = Window & {
   medicineIssues: (medicines: unknown[]) => string[];
   importDb: (backup: { patients: DemoPatient[]; rx: unknown[] }) => void;
+  db: { settings: { reg: string; phone: string } };
+  validate: (needPhone: boolean) => unknown;
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
-  reconcilePatientAllergies: (patient: Pick<DemoPatient, "name" | "phone" | "allergies">) => boolean;
-  syncAllergyInput: (render?: boolean) => void;
   buildMessage: (prescription: {
     date: string;
     patient: { name: string; age?: string; allergies: string };
@@ -46,15 +46,16 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#localMode")).toBeVisible();
   await expect(page.locator("#meds .med")).toHaveCount(0);
   await expect(page.locator("#tplChips")).toContainText("No verified medicine catalogue is connected");
-  await expect(page.locator("#warns")).toContainText("Allergy status not recorded");
+  await expect(page.locator("#warns")).not.toContainText("Allergy");
   await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
   await page.locator("#pAllStatus").selectOption("none");
-  await expect(page.locator("#paper")).toContainText("No known allergies recorded");
+  await expect(page.locator("#paper")).toContainText("No known allergies");
   await page.locator("#pAllStatus").selectOption("known");
   await expect(page.locator("#pAll")).toBeEnabled();
-  await expect(page.locator("#pAll")).toHaveAttribute("required", "");
+  await expect(page.locator("#pAll")).not.toHaveAttribute("required");
   await page.locator("#pAll").fill("Clinician-recorded allergy");
   await expect(page.locator("#paper")).toContainText("Clinician-recorded allergy");
+  await expect(page.locator("#paper")).not.toContainText("clinician review required");
   await page.locator("#pAllStatus").selectOption("unknown");
   await expect(page.locator("#pAll")).toBeDisabled();
 
@@ -85,37 +86,6 @@ test("prescription composer requires clinician-entered structured medicine detai
   });
   expect(allergyPreservation).toBe("Penicillin");
 
-  const previousAllergyReview = await page.evaluate(() => {
-    const app = window as unknown as ClinicalWindow;
-    app.importDb({
-      patients: [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }],
-      rx: [],
-    });
-    const blocked = app.reconcilePatientAllergies({ name: 'Existing Patient', phone: '9876543210', allergies: '' });
-    return {
-      blocked,
-      status: (document.querySelector("#pAllStatus") as HTMLSelectElement).value,
-      allergies: (document.querySelector("#pAll") as HTMLInputElement).value,
-    };
-  });
-  expect(previousAllergyReview.blocked).toBe(true);
-  expect(previousAllergyReview.status).toBe("known");
-  expect(previousAllergyReview.allergies).toBe("Penicillin");
-
-  const conflictOverride = await page.evaluate(() => {
-    const app = window as unknown as ClinicalWindow;
-    (document.querySelector("#pAllStatus") as HTMLSelectElement).value = "none";
-    (document.querySelector("#pAll") as HTMLInputElement).value = "";
-    app.syncAllergyInput(false);
-    window.confirm = () => false;
-    const denied = app.reconcilePatientAllergies({ name: "Existing Patient", phone: "9876543210", allergies: "No known allergies" });
-    window.confirm = () => true;
-    const approved = app.reconcilePatientAllergies({ name: "Existing Patient", phone: "9876543210", allergies: "No known allergies" });
-    return { denied, approved };
-  });
-  expect(conflictOverride.denied).toBe(true);
-  expect(conflictOverride.approved).toBe(false);
-
   const textMessage = await page.evaluate(() => (window as unknown as ClinicalWindow).buildMessage({
     date: '29 Dec 2026',
     patient: { name: 'Sample Patient', allergies: 'No known allergies' },
@@ -124,11 +94,28 @@ test("prescription composer requires clinician-entered structured medicine detai
     advice: '',
     follow: '',
   }));
-  expect(textMessage).toContain("Allergy status:");
-  expect(textMessage).toContain("No known allergies recorded");
+  expect(textMessage).toContain("Allergies:");
+  expect(textMessage).toContain("No known allergies");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
+
+  await page.locator("#pName").fill("Sample Patient");
+  const allergyGateCheck = await page.evaluate(() => {
+    const app = window as unknown as ClinicalWindow;
+    app.db.settings.reg = "DENT-12345";
+    app.db.settings.phone = "9000000000";
+    const originalConfirm = window.confirm;
+    let confirmCalls = 0;
+    window.confirm = () => { confirmCalls += 1; return false; };
+    try {
+      return { valid: Boolean(app.validate(false)), confirmCalls };
+    } finally {
+      window.confirm = originalConfirm;
+    }
+  });
+  expect(allergyGateCheck.valid).toBe(true);
+  expect(allergyGateCheck.confirmCalls).toBe(0);
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   await page.locator("#med-1-n").fill("Clinician-entered medicine");
