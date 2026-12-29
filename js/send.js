@@ -101,6 +101,8 @@ $('clear').onclick = () => {
   $('pAllStatus').value = 'unknown';
   syncAllergyInput(false);
   selectedDiagnosisIds.clear();
+  activeDiagnosisCategory = 'all'; activeMedicineCategory = 'all';
+  $('dxSearch').value = ''; $('medCatalogSearch').value = '';
   $('pSel').value = ''; meds = []; renderMeds(); renderDiagnosisCatalog(); renderMedicineCatalog(); renderPaper();
 };
 
