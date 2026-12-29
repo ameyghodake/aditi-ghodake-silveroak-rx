@@ -28,6 +28,10 @@ test("built production site renders and opens the clinical workspace without bro
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
+  await expect.poll(() => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    return Boolean(registration?.active);
+  })).toBe(true);
 
   await page.getByRole("button", { name: /Open prescription maker/i }).click();
   const clinical = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
