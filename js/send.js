@@ -105,16 +105,14 @@ $('saveOnly').onclick = guard(async () => {
 });
 $('print').onclick = () => { if (validate(false)) window.print() };
 $('clear').onclick = () => {
-  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pBpSystolic', 'pBpDiastolic', 'pGlucose', 'pHbA1c'].forEach(i => $(i).value = '');
+  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow'].forEach(i => $(i).value = '');
   $('pAllStatus').value = 'unknown';
   $('pDiabetes').value = 'unknown';
   $('pHypertension').value = 'unknown';
-  $('pGlucoseType').value = '';
-  $('pMedicalStatus').textContent = 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
   syncAllergyInput(false);
   selectedDiagnosisIds.clear();
   activeDiagnosisCategory = 'all'; activeMedicineCategory = 'all';
-  $('dxSearch').value = ''; $('medCatalogSearch').value = '';
-  $('pSel').value = ''; meds = []; renderMeds(); renderDiagnosisCatalog(); renderMedicineCatalog(); renderPaper();
+  $('dxSearch').value = '';
+  $('pSel').value = ''; meds = []; renderMeds(); renderDiagnosisCatalog(); renderPaper();
 };
 
