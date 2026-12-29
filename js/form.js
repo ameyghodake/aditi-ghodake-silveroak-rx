@@ -475,7 +475,7 @@ function upsertPatient(p) {
     obj = {
       ...existing,
       ...p,
-      // Unspecified status/readings must not erase the most recently documented patient history.
+      // Unspecified history selections must not erase previously documented patient history.
       allergies: String(p.allergies || '').trim() ? p.allergies : existing.allergies || '',
       allergyStatus: p.allergyStatus && p.allergyStatus !== 'unknown' ? p.allergyStatus : existing.allergyStatus || (existing.allergies === 'No known allergies' ? 'none' : existing.allergies ? 'known' : 'unknown'),
       diabetesStatus: p.diabetesStatus && p.diabetesStatus !== 'unknown' ? p.diabetesStatus : existing.diabetesStatus || 'unknown',
@@ -483,5 +483,6 @@ function upsertPatient(p) {
     };
     db.patients[i] = obj;
   } else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
+  ['bpSystolic', 'bpDiastolic', 'glucoseType', 'glucoseValue', 'hba1c', 'vitalsRecordedAt'].forEach(key => delete obj[key]);
   return mark(obj);
 }
