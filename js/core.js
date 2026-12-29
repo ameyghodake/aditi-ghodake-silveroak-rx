@@ -1,4 +1,4 @@
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const $ = id => document.getElementById(id);
 // ---- error boundary: nothing fails silently; the last 20 problems are kept for Settings → System status ----
 const ERR_KEY = 'dentrx.errors';
@@ -39,7 +39,6 @@ document.addEventListener('click', e => {
   s.style.left = (e.clientX - r.left) + 'px'; s.style.top = (e.clientY - r.top) + 'px'; b.appendChild(s); setTimeout(() => s.remove(), 650);
 });
 
-const DX = ['Dental caries', 'Acute pulpitis', 'Pericoronitis', 'Periapical abscess', 'Post-extraction', 'Post-RCT', 'Gingivitis', 'Dry socket'];
 const ADV = ['Avoid hot food/drink for 2 hours', 'Warm saline rinses 3–4 times a day', 'No spitting or rinsing for 24 hrs after extraction', 'Soft diet for 2 days', 'Brush gently with soft brush', 'Return immediately if swelling or fever'];
 
 // ---------- tabs ----------
