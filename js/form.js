@@ -180,6 +180,9 @@ function diagnosisText() {
 function renderDiagnosisCatalog() {
   const language = catalogLanguage();
   const query = $('dxSearch').value.trim().toLocaleLowerCase();
+  $('dxSearchOptions').innerHTML = DENTAL_DIAGNOSES.map(item =>
+    '<option value="' + esc(item.en) + '"></option><option value="' + esc(item.mr) + '"></option>'
+  ).join('');
   $('dxCategories').innerHTML =
     '<label for="dxCategorySelect">Browse by dental specialty</label>' +
     '<select id="dxCategorySelect" data-dx-category aria-label="Filter diagnoses by category">' +
@@ -208,6 +211,9 @@ function renderDiagnosisCatalog() {
 function renderMedicineCatalog() {
   const language = catalogLanguage();
   const query = $('medCatalogSearch').value.trim().toLocaleLowerCase();
+  $('medSearchOptions').innerHTML = DENTAL_MEDICINES.map(item =>
+    '<option value="' + esc(item.name) + '"></option><option value="' + esc(item[language] || item.en) + '"></option>'
+  ).join('');
   $('medCategories').innerHTML =
     '<label for="medCategorySelect">Browse by medicine type</label>' +
     '<select id="medCategorySelect" data-med-category aria-label="Filter medicines by category">' +
