@@ -1,6 +1,6 @@
 // ---------- PDF (drawn on a canvas, wrapped as a one-page PDF) ----------
 function drawRx(ctx, W, H, r, paint) {
-  const s = db.settings, p = r.patient, L = rxText(r.language), M = 96, CW = W - 2 * M, SANS = '"Noto Sans Devanagari","Nirmala UI","Mangal","Segoe UI",Arial,sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
+  const s = db.settings, p = r.patient, L = rxText(r.language), advice = prescriptionAdvice(r.advice, r.language), M = 96, CW = W - 2 * M, SANS = '"Noto Sans Devanagari","Nirmala UI","Mangal","Segoe UI",Arial,sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
   let y = 0;
   const wrap = (t, font, maxW) => { ctx.font = font; const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > maxW && line) { out.push(line); line = w } else line = tst }); out.push(line) }); return out };
   const ln = (t, x, font, color, align, step) => { if (paint) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y) } y += step };
@@ -40,8 +40,8 @@ function drawRx(ctx, W, H, r, paint) {
     if (instructions) wrap(`${L.instructions}: ${instructions}`, `italic 26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
     y += 24;
   });
-  if (r.advice) {
-    const al = wrap(r.advice, `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
+  if (advice) {
+    const al = wrap(advice, `27px ${SANS}`, CW - 60), bh = al.length * 38 + 76;
     rect(M, y, CW, bh, '#f5f3ec'); rect(M, y, 7, bh, '#5f8799');
     const y0 = y; y = y0 + 46; ln(L.advice, M + 30, `bold 27px ${SANS}`, '#0c232f', 'left', 40);
     al.forEach(l => ln(l, M + 30, `27px ${SANS}`, '#10222c', 'left', 38));
