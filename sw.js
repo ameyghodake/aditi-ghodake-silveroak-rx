@@ -1,8 +1,8 @@
 // Offline app shell. Network-first so a new deploy is picked up on the next load;
 // the cache is only used when the network fails. Patient data never passes through here
 // (the database lives on supabase.co, which is cross-origin and ignored by this worker).
-const CACHE = 'rx-shell-v3.3.0';   // was v3.0.0 — bump because SHELL changed
-const SHELL = ['./', 'index.html',
+const CACHE = 'rx-shell-v3.4.0';   // was v3.0.0 — bump because SHELL changed
+const SHELL = ['./', 'index.html', 'legacy.html',
   'css/app.css', 'css/clinical-refresh.css', 'css/production-polish.css',
   'css/signature-workspace.css',
   'css/a11y-fixes.css', 'css/brand-preserving-refinements.css',
