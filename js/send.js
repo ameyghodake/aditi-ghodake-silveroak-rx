@@ -5,7 +5,7 @@ function buildMessage(r) {
   t += `\n*${rxText('Prescription')}* — ${r.date}\n*${rxText('Patient:')}* ${p.name}${p.age ? ', ' + p.age + ' ' + rxText('yrs') : ''}\n`;
   if (r.dx) t += `*${rxText('Diagnosis:')}* ${r.dx}\n`;
   t += `\n*${rxText('Medicines')}*\n`;
-  r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + m.i + '_' : ''}\n` });
+  r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + rxText(m.i) + '_' : ''}\n` });
   if (r.advice) t += `\n*${rxText('Advice')}*\n${r.advice}\n`;
   if (r.follow) t += `\n📅 *${rxText('Next visit:')}* ${fmtDate(r.follow)}\n`;
   return t + `\n${rxText('Get well soon')}! 😊`;
