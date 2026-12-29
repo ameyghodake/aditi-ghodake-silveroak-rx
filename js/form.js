@@ -37,10 +37,10 @@ function paperHTML(r) {
    ${r.dx ? `<div class="meta"><span><b>${rxText('Diagnosis:')}</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(rxText(m.i))}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">' + esc(rxText('Add medicines…')) + '</li>'}</ol>
-   ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
+   ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(rxAdviceText(r.advice)).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
-   <div class="ft">${rxText('Get well soon')} · ${esc(s.clinic)}</div>`;
+   <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
 }
 function renderPaper() {
   const r = curRx(), w = allergyWarnings();
