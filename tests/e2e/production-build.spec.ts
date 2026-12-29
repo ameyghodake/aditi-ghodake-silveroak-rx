@@ -75,7 +75,7 @@ test("staff workspace footer link opens the private clinical workspace behind it
 
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: /Staff workspace/i }).click();
-  await expect(page).toHaveURL(/prescription-runtime\\.html$/);
+  await expect(page).toHaveURL(/prescription-runtime\.html$/);
   await expect(page).toHaveTitle(/Silver Oak Dental Clinic – Prescriptions/);
   await expect(page.locator("#auth")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Silver Oak Dental Clinic" })).toBeVisible();
