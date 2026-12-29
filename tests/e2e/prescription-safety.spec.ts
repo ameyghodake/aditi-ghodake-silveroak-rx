@@ -25,7 +25,7 @@ test("prescription composer requires clinician-entered structured medicine detai
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   await expect(page.locator("#warns")).toContainText("missing name");
-  const malformedMedicationIssues = await page.evaluate(() => window.eval('medicineIssues([null, {}])'));
+  const malformedMedicationIssues = await page.evaluate(() => (window as any).medicineIssues([null, {}]));
   expect(malformedMedicationIssues).toHaveLength(2);
   for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
     await expect(page.locator(`#med-0-${field}`)).toHaveAttribute("required", "");
@@ -41,51 +41,54 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
 
   const allergyPreservation = await page.evaluate(() => {
-    return window.eval(`
-      db.patients = [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }];
-      const current = upsertPatient({ name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: '' });
-      current.allergies;
-    `);
+    const app = window as any;
+    app.importDb({
+      patients: [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }],
+      rx: [],
+    });
+    return app.upsertPatient({ name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: '' }).allergies;
   });
   expect(allergyPreservation).toBe("Penicillin");
 
-  const previousAllergyReview = await page.evaluate(() => window.eval(`
-    db.patients = [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }];
-    $('pName').value = 'Existing Patient';
-    $('pPhone').value = '9876543210';
-    $('pAllStatus').value = 'unknown';
-    $('pAll').value = '';
-    syncAllergyInput(false);
-    const blocked = reconcilePatientAllergies(curPatient());
-    ({ blocked, status: $('pAllStatus').value, allergies: $('pAll').value });
-  `));
+  const previousAllergyReview = await page.evaluate(() => {
+    const app = window as any;
+    app.importDb({
+      patients: [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }],
+      rx: [],
+    });
+    const blocked = app.reconcilePatientAllergies({ name: 'Existing Patient', phone: '9876543210', allergies: '' });
+    return {
+      blocked,
+      status: (document.querySelector("#pAllStatus") as HTMLSelectElement).value,
+      allergies: (document.querySelector("#pAll") as HTMLInputElement).value,
+    };
+  });
   expect(previousAllergyReview.blocked).toBe(true);
   expect(previousAllergyReview.status).toBe("known");
   expect(previousAllergyReview.allergies).toBe("Penicillin");
 
-  const conflictOverride = await page.evaluate(() => window.eval(`
-    $('pAllStatus').value = 'none';
-    $('pAll').value = '';
-    syncAllergyInput(false);
+  const conflictOverride = await page.evaluate(() => {
+    const app = window as any;
+    (document.querySelector("#pAllStatus") as HTMLSelectElement).value = "none";
+    (document.querySelector("#pAll") as HTMLInputElement).value = "";
+    app.syncAllergyInput(false);
     window.confirm = () => false;
-    const denied = reconcilePatientAllergies(curPatient());
+    const denied = app.reconcilePatientAllergies({ name: "Existing Patient", phone: "9876543210", allergies: "No known allergies" });
     window.confirm = () => true;
-    const approved = reconcilePatientAllergies(curPatient());
-    ({ denied, approved });
-  `));
+    const approved = app.reconcilePatientAllergies({ name: "Existing Patient", phone: "9876543210", allergies: "No known allergies" });
+    return { denied, approved };
+  });
   expect(conflictOverride.denied).toBe(true);
   expect(conflictOverride.approved).toBe(false);
 
-  const textMessage = await page.evaluate(() => window.eval(`
-    buildMessage({
-      date: '29 Dec 2026',
-      patient: { name: 'Sample Patient', allergies: 'No known allergies' },
-      dx: 'Test diagnosis',
-      meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
-      advice: '',
-      follow: ''
-    });
-  `));
+  const textMessage = await page.evaluate(() => (window as any).buildMessage({
+    date: '29 Dec 2026',
+    patient: { name: 'Sample Patient', allergies: 'No known allergies' },
+    dx: 'Test diagnosis',
+    meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
+    advice: '',
+    follow: '',
+  }));
   expect(textMessage).toContain("Allergy status:");
   expect(textMessage).toContain("No known allergies recorded");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
