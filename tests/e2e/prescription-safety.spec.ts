@@ -24,6 +24,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#pAll")).toBeDisabled();
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
+  await expect(page.locator("#warns")).toContainText("missing name");
   for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
     await expect(page.locator(`#med-0-${field}`)).toHaveAttribute("required", "");
   }
@@ -39,4 +40,9 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
+
+  await page.getByRole("button", { name: "+ Add custom medicine" }).click();
+  await page.locator("#med-1-n").fill("Clinician-entered medicine");
+  await page.locator("#med-1-strength").fill("Verified strength");
+  await expect(page.locator("#warns")).toContainText("Possible duplicate medicine at entry 2");
 });
