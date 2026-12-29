@@ -77,8 +77,7 @@ $('atShare').onclick = async () => {
 };
 $('atAgain').onclick = () => { if (!lastPDF) return; const a = document.createElement('a'); a.href = URL.createObjectURL(lastPDF.blob); a.download = lastPDF.name; a.click() };
 async function sendPDF(r) {
-  const w = allergyWarnings();
-  if (w.length && !confirm('Allergy warning for: ' + w.join(', ') + '\nSend anyway?')) return;
+  // validate() or the history guard has already required an explicit allergy review.
   if (await deliverPDF(r)) markSent(r);
 }
 let busy = false;
@@ -87,8 +86,6 @@ const needConsent = () => { if ($('consent').checked) return false; toast('Tick 
 $('sendPDF').onclick = guard(async () => { const r = validate(true); if (!r || needConsent()) return; persist(r); $('consent').checked = false; await sendPDF(r) });
 $('sendTxt').onclick = guard(async () => {
   const r = validate(true); if (!r || needConsent()) return;
-  const w = allergyWarnings();
-  if (w.length && !confirm('Allergy warning for: ' + w.join(', ') + '\nSend anyway?')) return;
   await getFolder(true); persist(r);
   if (openWA(r, buildMessage(r))) { markSent(r); showDone('Chat opened') } else toast('Pop-up blocked — allow pop-ups for this page');
   $('consent').checked = false;
