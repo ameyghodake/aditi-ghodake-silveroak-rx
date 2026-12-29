@@ -47,7 +47,7 @@ test("built production site renders the expanded homepage and opens the clinical
   await expect(clinical.locator(".app-sidebar")).toBeVisible();
 
   const runtimeHtml = await readFile(new URL("../../prescription-runtime.html", import.meta.url), "utf8");
-  const declaredStylesheets = [...runtimeHtml.matchAll(/href="css\/([^"]+\\.css)"/g)].map(([, name]) => name);
+  const declaredStylesheets = [...runtimeHtml.matchAll(/href="css\/([^"]+\.css)"/g)].map(([, name]) => name);
   expect(declaredStylesheets).toEqual([
     "base.css",
     "clinical-components.css",
@@ -67,7 +67,7 @@ test("built production site renders the expanded homepage and opens the clinical
       .map(url => url.pathname)
   );
   expect(bundledStylesheets).toHaveLength(1);
-  expect(bundledStylesheets[0]).toMatch(/prescriptionRuntime-.*\\.css$/);
+  expect(bundledStylesheets[0]).toMatch(/prescriptionRuntime-.*\.css$/);
 
   expect(pageErrors, "uncaught browser exceptions").toEqual([]);
   expect(failedLocalRequests, "failed same-origin requests").toEqual([]);
