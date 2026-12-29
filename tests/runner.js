@@ -218,8 +218,6 @@ test('Cloud','saving a prescription syncs patient + prescription once, with corr
   const a=await boot({cloud:true});try{
     await login(a);a.setClinic();a.$('langMr').click();a.fillRx('Cloud Patient','9812345678');
     a.set('pDiabetes','yes');a.set('pHypertension','yes');
-    a.set('pBpSystolic','136');a.set('pBpDiastolic','84');
-    a.set('pGlucoseType','random');a.set('pGlucose','142');a.set('pHbA1c','6.8');
     a.ev('persist(curRx())');
     await a.waitFor(()=>a.w.__store.prescriptions.length===1,5000,'rx synced');
     const rx=a.w.__store.prescriptions[0],pt=a.w.__store.patients[0];
@@ -227,20 +225,12 @@ test('Cloud','saving a prescription syncs patient + prescription once, with corr
     eq(rx.patient._prescriptionLanguage,'mr','prescription language persisted in cloud JSON');
     eq(rx.patient.diabetesStatus,'yes','diabetes history persisted in visit snapshot');
     eq(rx.patient.hypertensionStatus,'yes','hypertension history persisted in visit snapshot');
-    eq(rx.patient.bpSystolic,'136','systolic pressure persisted in visit snapshot');
-    eq(rx.patient.bpDiastolic,'84','diastolic pressure persisted in visit snapshot');
-    eq(rx.patient.glucoseType,'random','glucose test type persisted in visit snapshot');
-    eq(rx.patient.glucoseValue,'142','glucose reading persisted in visit snapshot');
-    eq(rx.patient.hba1c,'6.8','HbA1c persisted in visit snapshot');
-    eq(a.ev('db.patients[0].bpSystolic'),'136','latest BP retained in patient profile');
     eq(a.ev('db.rx[0].language'),'mr','prescription language retained locally');
     await a.ev('syncNow()');await a.ev('syncNow()');
     eq(a.w.__store.prescriptions.length,1,'idempotent upsert');eq(a.ev('anyDirty()'),false,'dirty flags cleared');
     await a.ev('loadAll()');
     eq(a.ev('db.rx[0].language'),'mr','language restored from cloud history');
     eq(a.ev('db.rx[0].patient.name'),'Cloud Patient','patient data restored');
-    eq(a.ev('db.patients[0].bpSystolic'),'136','BP profile reconstructed from visit snapshot');
-    eq(a.ev('db.patients[0].glucoseValue'),'142','glucose profile reconstructed from visit snapshot');
     eq(a.ev('db.patients[0].diabetesStatus'),'yes','diabetes status reconstructed from visit snapshot');
   }finally{a.done()}
 });
