@@ -23,7 +23,6 @@ type ClinicalWindow = Window & {
   medicineIssues: (medicines: unknown[]) => string[];
   importDb: (backup: { patients: DemoPatient[]; rx: unknown[] }) => void;
   validate: (needPhone: boolean) => unknown;
-  curRx: () => { language: string };
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
   drawRx: (context: CanvasRenderingContext2D, width: number, height: number, prescription: {
     date: string;
@@ -88,7 +87,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#advChips button").first()).toContainText("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await page.locator("#advChips button").first().click();
   await expect(page.locator("#advice")).toHaveValue("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
-  expect(await page.evaluate(() => (window as unknown as ClinicalWindow).curRx().language)).toBe("mr");
+  await expect(page.locator("#rxLanguage")).toHaveValue("mr");
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("#paper")).toHaveAttribute("lang", "en");
 
