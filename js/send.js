@@ -1,20 +1,28 @@
 // ---------- WhatsApp ----------
 function buildMessage(r) {
-  const s = db.settings, p = r.patient;
-  let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
-  t += `\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}\n`;
-  const allergyStatus = p.allergies === 'No known allergies' ? 'No known allergies' : p.allergies || 'Not recorded';
-  t += `*Allergies:* ${allergyStatus}\n`;
-  if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
-  t += `\n*Medicines*\n`;
+  const s = db.settings, p = r.patient, L = rxText(r.language);
+  let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\\n' : ''}`;
+  t += `\n*${L.prescription}* — *${L.date}:* ${r.date}\n*${L.patient}:* ${p.name}${p.age ? ', ' + p.age + ' ' + L.years : ''}\n`;
+  const allergyStatus = p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded;
+  t += `*${L.allergies}:* ${allergyStatus}\n`;
+  if (r.dx) t += `*${L.diagnosis}:* ${r.dx}\n`;
+  t += `\n*${L.medicines}*\n`;
   r.meds.forEach((m, i) => {
-    const details = [m.generic ? 'Generic: ' + m.generic : '', m.strength ? 'Strength: ' + m.strength : '', m.dose ? 'Dosage: ' + m.dose : '', m.route ? 'Route: ' + m.route : '', (m.frequency || m.f) ? 'Frequency: ' + (m.frequency || m.f) : '', (m.duration || m.d) ? 'Duration: ' + (m.duration || m.d) : '', m.quantity ? 'Qty: ' + m.quantity : ''].filter(Boolean).join(' · ');
+    const details = [
+      m.generic ? L.generic + ': ' + m.generic : '',
+      m.strength ? L.strength + ': ' + m.strength : '',
+      m.dose ? L.dosage + ': ' + m.dose : '',
+      m.route ? L.route + ': ' + m.route : '',
+      (m.frequency || m.f) ? L.frequency + ': ' + (m.frequency || m.f) : '',
+      (m.duration || m.d) ? L.duration + ': ' + (m.duration || m.d) : '',
+      m.quantity ? L.quantity + ': ' + m.quantity : ''
+    ].filter(Boolean).join(' · ');
     const instructions = m.instructions || m.i || '';
-    t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\n    _' + instructions + '_' : ''}\n`;
+    t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\\n    _' + L.instructions + ': ' + instructions + '_' : ''}\n`;
   });
-  if (r.advice) t += `\n*Advice*\n${r.advice}\n`;
-  if (r.follow) t += `\n📅 *Next visit:* ${fmtDate(r.follow)}\n`;
-  return t + `\nGet well soon! 😊`;
+  if (r.advice) t += `\n*${L.advice}*\n${r.advice}\n`;
+  if (r.follow) t += `\n📅 *${L.nextVisit}:* ${fmtDate(r.follow)}\n`;
+  return t + `\n${L.footer}! 😊`;
 }
 const shortMsg = r => `Hello ${r.patient.name}, please find your prescription from ${db.settings.clinic} attached.\n— ${db.settings.doc}`;
 const openWA = (r, text) => window.open('https://wa.me/' + normPhone(r.patient.phone) + '?text=' + encodeURIComponent(text), '_blank');
