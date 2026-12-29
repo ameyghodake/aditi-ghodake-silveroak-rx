@@ -66,6 +66,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#tplChips")).toContainText("No verified medicine catalogue is connected");
   await expect(page.locator("#warns")).not.toContainText("Allergy");
   await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
+  await expect(page.locator("#paper")).not.toContainText("Allergies");
   await page.locator("#pAllStatus").selectOption("none");
   await expect(page.locator("#paper")).toContainText("No known allergies");
   await page.locator("#pAllStatus").selectOption("known");
@@ -76,13 +77,14 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).not.toContainText("clinician review required");
   await page.locator("#pAllStatus").selectOption("unknown");
   await expect(page.locator("#pAll")).toBeDisabled();
+  await expect(page.locator("#paper")).not.toContainText("Allergies");
 
   await page.locator("#dx").fill("Acute pulpitis");
   await page.getByRole("button", { name: "मराठी" }).click();
   await expect(page.locator("#langMr")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#paper")).toHaveAttribute("lang", "mr");
   await expect(page.locator("#paper")).toContainText("रुग्ण");
-  await expect(page.locator("#paper")).toContainText("अॅलर्जी");
+  await expect(page.locator("#paper")).not.toContainText("ॲलर्जी");
   await expect(page.locator("#paper")).toContainText("निदान");
   await expect(page.locator("#advChips button").first()).toContainText("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await page.locator("#advChips button").first().click();
@@ -127,15 +129,25 @@ test("prescription composer requires clinician-entered structured medicine detai
     advice: 'Avoid hot food/drink for 2 hours\nCustom clinician note',
     follow: '',
   }));
-  expect(textMessage).toContain("अॅलर्जी:");
-  expect(textMessage).toContain("माहितीनुसार कोणतीही ज्ञात अॅलर्जी नाही");
+  expect(textMessage).toContain("ॲलर्जी:");
+  expect(textMessage).toContain("माहितीनुसार कोणतीही ॲलर्जी नाही");
   expect(textMessage).toContain("औषधपत्र");
   expect(textMessage).toContain("रुग्ण:");
-  expect(textMessage).toContain("औषधाची ताकद: 10 mg");
+  expect(textMessage).toContain("सक्रिय घटकाचे प्रमाण: 10 mg");
   expect(textMessage).toContain("Once daily");
   expect(textMessage).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   expect(textMessage).toContain("Custom clinician note");
   expect(textMessage).not.toContain("Avoid hot food/drink for 2 hours");
+  const unspecifiedAllergyMessage = await page.evaluate(() => (window as unknown as ClinicalWindow).buildMessage({
+    date: '29 Dec 2026',
+    language: 'mr',
+    patient: { name: 'Sample Patient', allergies: '' },
+    dx: '',
+    meds: [],
+    advice: '',
+    follow: '',
+  }));
+  expect(unspecifiedAllergyMessage).not.toContain("ॲलर्जी");
 
   const pdfResult = await page.evaluate(async () => {
     const app = window as unknown as ClinicalWindow;
@@ -172,15 +184,17 @@ test("prescription composer requires clinician-entered structured medicine detai
     }, true);
     return text.join(" ");
   });
-  expect(pdfText).toContain("औषधाची ताकद");
+  expect(pdfText).not.toContain("ॲलर्जी");
+  expect(pdfText).toContain("सक्रिय घटकाचे प्रमाण");
   expect(pdfText).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
   await page.getByRole("button", { name: "मराठी" }).click();
   await expect(page.locator("#paper")).toContainText("औषधे");
-  await expect(page.locator("#paper")).toContainText("औषधाची ताकद: Verified strength");
+  await expect(page.locator("#paper")).toContainText("सक्रिय घटकाचे प्रमाण: Verified strength");
   await expect(page.locator("#paper")).toContainText("मात्रा: Clinician-entered dosage");
+  await expect(page.locator("#paper")).toContainText("औषध देण्याचा मार्ग: तोंडावाटे");
   await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
   await page.getByRole("button", { name: "English" }).click();
 
