@@ -6,7 +6,7 @@ The production root is a React + Vite clinic homepage. The same application incl
 
 - **Homepage (/)** — clinic introduction, care approach, and entry point to the clinical workspace.
 - **Prescription Maker** — accessible from the main navigation and homepage calls to action. It opens the existing prescription workflow inside the same app shell.
-- **Compatibility runtime (legacy.html)** — retained as the internal clinical runtime during the staged migration; it is no longer the root landing page.
+- **Prescription runtime (prescription-runtime.html)** — retained internally for the clinical workflow during the staged migration. The old `legacy.html` URL redirects to the homepage.
 
 The homepage uses the existing Silver Oak identity: deep blue-green, warm ivory, muted sage, Open Sans, Spectral, and the clinic tooth mark. Motion is restrained and respects the operating system's reduced-motion preference.
 
