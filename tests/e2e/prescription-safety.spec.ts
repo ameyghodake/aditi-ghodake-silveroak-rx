@@ -76,7 +76,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
 
   const allergyPreservation = await page.evaluate(() => {
-    const app = window as any;
+    const app = window as unknown as ClinicalWindow;
     app.importDb({
       patients: [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }],
       rx: [],
@@ -86,7 +86,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(allergyPreservation).toBe("Penicillin");
 
   const previousAllergyReview = await page.evaluate(() => {
-    const app = window as any;
+    const app = window as unknown as ClinicalWindow;
     app.importDb({
       patients: [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }],
       rx: [],
@@ -103,7 +103,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(previousAllergyReview.allergies).toBe("Penicillin");
 
   const conflictOverride = await page.evaluate(() => {
-    const app = window as any;
+    const app = window as unknown as ClinicalWindow;
     (document.querySelector("#pAllStatus") as HTMLSelectElement).value = "none";
     (document.querySelector("#pAll") as HTMLInputElement).value = "";
     app.syncAllergyInput(false);
@@ -116,7 +116,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(conflictOverride.denied).toBe(true);
   expect(conflictOverride.approved).toBe(false);
 
-  const textMessage = await page.evaluate(() => (window as any).buildMessage({
+  const textMessage = await page.evaluate(() => (window as unknown as ClinicalWindow).buildMessage({
     date: '29 Dec 2026',
     patient: { name: 'Sample Patient', allergies: 'No known allergies' },
     dx: 'Test diagnosis',
