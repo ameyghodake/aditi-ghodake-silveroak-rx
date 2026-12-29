@@ -61,8 +61,7 @@ async function loadAll() {
     uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender,
     allergies: p.allergies || '',
     allergyStatus: p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown',
-    diabetesStatus: 'unknown', hypertensionStatus: 'unknown',
-    bpSystolic: '', bpDiastolic: '', glucoseType: '', glucoseValue: '', hba1c: '', vitalsRecordedAt: ''
+    diabetesStatus: 'unknown', hypertensionStatus: 'unknown'
   }));
   const loadedRx = rxs.map(x => {
     const patient = { ...(x.patient || {}) };
@@ -86,16 +85,6 @@ async function loadAll() {
     if (!profile.allergies && snapshot.allergies) profile.allergies = snapshot.allergies;
     if (profile.diabetesStatus === 'unknown' && snapshot.diabetesStatus && snapshot.diabetesStatus !== 'unknown') profile.diabetesStatus = snapshot.diabetesStatus;
     if (profile.hypertensionStatus === 'unknown' && snapshot.hypertensionStatus && snapshot.hypertensionStatus !== 'unknown') profile.hypertensionStatus = snapshot.hypertensionStatus;
-    if (!profile.bpSystolic && snapshot.bpSystolic && snapshot.bpDiastolic) {
-      profile.bpSystolic = snapshot.bpSystolic;
-      profile.bpDiastolic = snapshot.bpDiastolic;
-    }
-    if (!profile.glucoseValue && snapshot.glucoseValue && snapshot.glucoseType) {
-      profile.glucoseType = snapshot.glucoseType;
-      profile.glucoseValue = snapshot.glucoseValue;
-    }
-    if (!profile.hba1c && snapshot.hba1c) profile.hba1c = snapshot.hba1c;
-    if (!profile.vitalsRecordedAt && snapshot.vitalsRecordedAt) profile.vitalsRecordedAt = snapshot.vitalsRecordedAt;
   }
   const nd = {
     settings: { ...DEFAULTS, ...Object.fromEntries(Object.entries((r2.data && r2.data.settings) || {}).filter(([, v]) => v)) },
@@ -124,9 +113,6 @@ function importDb(d) {
     name: p.name, phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '',
     allergyStatus: p.allergyStatus || (p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown'),
     diabetesStatus: p.diabetesStatus || 'unknown', hypertensionStatus: p.hypertensionStatus || 'unknown',
-    bpSystolic: p.bpSystolic || '', bpDiastolic: p.bpDiastolic || '',
-    glucoseType: p.glucoseType || '', glucoseValue: p.glucoseValue || '', hba1c: p.hba1c || '',
-    vitalsRecordedAt: p.vitalsRecordedAt || ''
   }));
   let added = 0;
   real.forEach(r => {
@@ -146,10 +132,9 @@ function offerMigration() {
   } catch (e) { }
 }
 function refreshAll() {
-  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel', 'pBpSystolic', 'pBpDiastolic', 'pGlucose', 'pHbA1c'].forEach(i => $(i).value = '');
+  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel'].forEach(i => $(i).value = '');
   $('pAllStatus').value = 'unknown';
-  $('pDiabetes').value = 'unknown'; $('pHypertension').value = 'unknown'; $('pGlucoseType').value = '';
-  $('pMedicalStatus').textContent = 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
+  $('pDiabetes').value = 'unknown'; $('pHypertension').value = 'unknown';
   syncAllergyInput(false);
   meds = [];
   renderMeds(); renderPatientSelect(); loadSettings(); renderPaper(); refreshFolderLabel(); showTab('new');
