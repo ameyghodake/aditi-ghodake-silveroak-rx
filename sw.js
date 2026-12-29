@@ -60,7 +60,7 @@ self.addEventListener('fetch', event => {
     fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
-        event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
+        caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => undefined);
       }
       return response;
     }).catch(async () => {
