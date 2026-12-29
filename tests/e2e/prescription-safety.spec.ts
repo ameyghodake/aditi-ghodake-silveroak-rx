@@ -125,7 +125,7 @@ test("prescription composer requires clinician-entered structured medicine detai
     patient: { name: 'Sample Patient', allergies: 'No known allergies' },
     dx: 'Test diagnosis',
     meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
-    advice: 'Avoid hot food/drink for 2 hours\\nCustom clinician note',
+    advice: 'Avoid hot food/drink for 2 hours\nCustom clinician note',
     follow: '',
   }));
   expect(textMessage).toContain("अॅलर्जी:");
