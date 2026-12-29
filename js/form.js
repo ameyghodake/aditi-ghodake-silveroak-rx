@@ -120,7 +120,7 @@ function paperHTML(r) {
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || 'Patient name'}</b>${p.age ? `, ${esc(p.age)} yrs` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span>${esc(r.date)}</span></div>
-   <div class="meta allergy-status"><span><b>Allergies:</b> ${p.allergies === 'No known allergies' ? 'No known allergies' : esc(p.allergies) || 'Not recorded'}</span></div>
+   <div class="meta"><span><b>Allergies:</b> ${p.allergies === 'No known allergies' ? 'No known allergies' : esc(p.allergies) || 'Not recorded'}</span></div>
    ${r.dx ? `<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <ol>${r.meds.map(m => {
