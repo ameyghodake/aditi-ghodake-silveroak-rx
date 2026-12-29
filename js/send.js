@@ -1,6 +1,6 @@
 // ---------- WhatsApp ----------
 function buildMessage(r) {
-  const s = db.settings, p = r.patient, L = rxText(r.language);
+  const s = db.settings, p = r.patient, L = rxText(r.language), advice = prescriptionAdvice(r.advice, r.language);
   let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
   t += `\n*${L.prescription}* — *${L.date}:* ${r.date}\n*${L.patient}:* ${p.name}${p.age ? ', ' + p.age + ' ' + L.years : ''}\n`;
   const allergyStatus = p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded;
@@ -20,7 +20,7 @@ function buildMessage(r) {
     const instructions = m.instructions || m.i || '';
     t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\n    _' + L.instructions + ': ' + instructions + '_' : ''}\n`;
   });
-  if (r.advice) t += `\n*${L.advice}*\n${r.advice}\n`;
+  if (advice) t += `\n*${L.advice}*\n${advice}\n`;
   if (r.follow) t += `\n📅 *${L.nextVisit}:* ${fmtDate(r.follow)}\n`;
   return t + `\n${L.footer}! 😊`;
 }
