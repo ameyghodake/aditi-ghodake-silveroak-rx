@@ -4,7 +4,9 @@
   "version": "3.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node tools/sync-legacy-assets.mjs",
     "dev": "vite",
+    "prebuild": "node tools/sync-legacy-assets.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
