@@ -10,7 +10,7 @@ test("production root opens the clinic homepage, then the prescription maker in 
   await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveTitle("Silver Oak Dental Clinic");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Prescription Maker/i })).toBeVisible();
+  await expect(page.locator(".site-nav").getByRole("button", { name: "Prescription Maker" })).toBeVisible();
   await page.getByRole("button", { name: /Open prescription maker/i }).click();
   await expect(page.getByRole("button", { name: /Back to homepage/i })).toBeVisible();
   const clinicalApp = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
