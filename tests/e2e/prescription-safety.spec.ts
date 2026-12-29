@@ -12,6 +12,16 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#meds .med")).toHaveCount(0);
   await expect(page.locator("#tplChips")).toContainText("No verified medicine catalogue is connected");
   await expect(page.locator("#warns")).toContainText("Allergy status not recorded");
+  await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
+  await page.locator("#pAllStatus").selectOption("none");
+  await expect(page.locator("#paper")).toContainText("No known allergies recorded");
+  await page.locator("#pAllStatus").selectOption("known");
+  await expect(page.locator("#pAll")).toBeEnabled();
+  await expect(page.locator("#pAll")).toHaveAttribute("required", "");
+  await page.locator("#pAll").fill("Clinician-recorded allergy");
+  await expect(page.locator("#paper")).toContainText("Clinician-recorded allergy");
+  await page.locator("#pAllStatus").selectOption("unknown");
+  await expect(page.locator("#pAll")).toBeDisabled();
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
