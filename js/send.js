@@ -6,9 +6,9 @@ function buildMessage(r) {
   if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
   t += `\n*Medicines*\n`;
   r.meds.forEach((m, i) => {
-    const details = [m.generic, m.strength, m.dose, m.route, m.frequency || m.f, m.duration || m.d, m.quantity ? 'Qty: ' + m.quantity : ''].filter(Boolean).join(' · ');
+    const details = [m.generic ? 'Generic: ' + m.generic : '', m.strength ? 'Strength: ' + m.strength : '', m.dose ? 'Dosage: ' + m.dose : '', m.route ? 'Route: ' + m.route : '', (m.frequency || m.f) ? 'Frequency: ' + (m.frequency || m.f) : '', (m.duration || m.d) ? 'Duration: ' + (m.duration || m.d) : '', m.quantity ? 'Qty: ' + m.quantity : ''].filter(Boolean).join(' · ');
     const instructions = m.instructions || m.i || '';
-    t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\\n    _' + instructions + '_' : ''}\\n`;
+    t += `${i + 1}. *${m.n}* — ${details}${instructions ? '\n    _' + instructions + '_' : ''}\n`;
   });
   if (r.advice) t += `\n*Advice*\n${r.advice}\n`;
   if (r.follow) t += `\n📅 *Next visit:* ${fmtDate(r.follow)}\n`;
