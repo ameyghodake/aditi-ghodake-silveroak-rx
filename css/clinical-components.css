@@ -438,7 +438,6 @@ table tr:hover td {
 .med-field label { margin: 5px 0; }
 .med-field input, .med-field select { width: 100%; min-width: 0; }
 .med-remove { margin-top: 10px; }
-.paper .allergy-status { color: #785400; background: #fff8e8; padding: 8px 10px; border-radius: 8px; }
 .paper ol li { margin-bottom: 14px; line-height: 1.55; break-inside: avoid; }
 .paper ol li span { font-size: 12px; color: #4d6370; }
 @media (max-width: 480px) { .med-fields { grid-template-columns: minmax(0, 1fr); } .med-field-wide { grid-column: auto; } }
