@@ -245,8 +245,18 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await expect(page.locator("#localMode")).toBeVisible();
 
   // Language controls are rendered by the application and delegated to real state handlers.
+  await expect(page.locator("#rxLanguageControl")).toBeVisible();
+  await expect(page.locator("#rxLanguageControl #langEn")).toBeVisible();
+  await expect(page.locator("#rxLanguageControl #langMr")).toBeVisible();
   await expect(page.locator("#rxLanguageControl #langEn")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#rxLanguageControl #langMr")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#dxCategorySelect")).toBeVisible();
+  await expect(page.locator("#medCategorySelect")).toBeVisible();
+  await expect(page.locator("#dxCategorySelect option")).toHaveCount(10);
+  await expect(page.locator("#medCategorySelect option")).toHaveCount(5);
+  await expect(page.locator("#dxSearchOptions option")).toHaveCount(214);
+  await expect(page.locator("#medSearchOptions option")).toHaveCount(24);
+  await expect(page.locator(".catalog-source-links")).toHaveCount(0);
   await expect(page.locator("#dxChips [data-dx-id]")).toHaveCount(107);
 
   // Search, select, localize, and deselect a diagnosis.
@@ -290,14 +300,75 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
 
   // Antibiotics are isolated behind a category filter and carry a stewardship warning.
   await page.locator("#medCatalogSearch").fill("");
-  await page.locator('#medCategories [data-med-category="antimicrobials"]').click();
+  await page.locator("#medCategorySelect").selectOption("antimicrobials");
   await expect(page.locator("#medicineCatalogNotice")).toContainText("antibiotics are not routine treatment");
   await expect(page.locator('#tplChips [data-medicine-id="amoxicillin"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="metronidazole"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="amox-clav"]')).toBeVisible();
-  await page.locator('#medCategories [data-med-category="analgesics"]').click();
+  await page.locator("#medCategorySelect").selectOption("analgesics");
   await expect(page.locator('#tplChips [data-medicine-id="diclofenac"]')).toBeVisible();
-  await page.locator('#medCategories [data-med-category="local-anaesthesia"]').click();
+  await page.locator("#medCategorySelect").selectOption("local-anaesthesia");
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-topical"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="lignocaine-injection"]')).toBeVisible();
+});
+
+
+test("patient medical record captures allergies, diabetes, blood pressure and blood glucose per visit", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: 'window.SUPABASE_CONFIG = { url: "", anon: "", allowSignup: false };',
+  }));
+
+  await page.goto("/prescription-runtime.html");
+  await expect(page.locator("#localMode")).toBeVisible();
+  await page.locator("#pName").fill("Clinical Record Patient");
+  await page.locator("#pPhone").fill("9876543210");
+  await page.locator("#pAllStatus").selectOption("known");
+  await page.locator("#pAll").fill("Penicillin");
+  await page.locator("#pDiabetes").selectOption("yes");
+  await page.locator("#pHypertension").selectOption("yes");
+  await page.locator("#pBpSystolic").fill("136");
+  await page.locator("#pBpDiastolic").fill("84");
+  await page.locator("#pGlucoseType").selectOption("fasting");
+  await page.locator("#pGlucose").fill("118");
+  await page.locator("#pHbA1c").fill("6.8");
+
+  const snapshot = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify(curRx().patient)")
+  ));
+  expect(snapshot.allergies).toBe("Penicillin");
+  expect(snapshot.allergyStatus).toBe("known");
+  expect(snapshot.diabetesStatus).toBe("yes");
+  expect(snapshot.hypertensionStatus).toBe("yes");
+  expect(snapshot.bpSystolic).toBe("136");
+  expect(snapshot.bpDiastolic).toBe("84");
+  expect(snapshot.glucoseType).toBe("fasting");
+  expect(snapshot.glucoseValue).toBe("118");
+  expect(snapshot.hba1c).toBe("6.8");
+
+  // The form rejects incomplete measurement pairs but does not apply clinical thresholds.
+  await page.locator("#pBpDiastolic").fill("");
+  const bpIssues = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify(patientRecordIssues(curRx().patient))")
+  ));
+  expect(bpIssues.join(" ")).toContain("both systolic and diastolic");
+  await page.locator("#pBpDiastolic").fill("84");
+
+  // Persist to the patient directory and verify that the saved record is retrievable.
+  await page.evaluate(() => (window as unknown as { eval: (source: string) => void }).eval("persist(curRx())"));
+  const stored = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify({ patient: db.patients[0], rx: db.rx[0] })")
+  ));
+  expect(stored.patient.bpSystolic).toBe("136");
+  expect(stored.patient.glucoseValue).toBe("118");
+  expect(stored.rx.patient.allergies).toBe("Penicillin");
+  expect(stored.rx.patient.hba1c).toBe("6.8");
+  expect(stored.patient.vitalsRecordedAt).toBeTruthy();
+
+  await page.locator('nav button[data-t="patients"]').click();
+  await expect(page.locator("#pList")).toContainText("Allergy: Penicillin");
+  await expect(page.locator("#pList")).toContainText("BP 136/84 mmHg");
+  await expect(page.locator("#pList")).toContainText("Fasting glucose 118 mg/dL");
+  await expect(page.locator("#pList")).toContainText("HbA1c 6.8%");
 });
