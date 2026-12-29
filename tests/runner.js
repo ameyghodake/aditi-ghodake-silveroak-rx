@@ -1,5 +1,5 @@
 // Browser-based test runner. Open tests/index.html over http://localhost (any static server).
-// It loads the real index.html into an iframe (with the CSP meta stripped and config swapped),
+// It loads the real legacy.html compatibility app into an iframe (with the CSP meta stripped and config swapped),
 // drives it like a user, and asserts on the DOM and on the in-page state. Cloud tests use tests/mock-supabase.js.
 const BASE=location.href.replace(/tests\/[^/]*$/,'').replace(/[?#].*$/,'');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -9,7 +9,7 @@ const tests=[];const test=(group,name,fn)=>tests.push({group,name,fn});
 
 async function boot({cloud=false}={}){
   localStorage.clear();
-  let html=await (await fetch(BASE+'index.html',{cache:'no-store'})).text();
+  let html=await (await fetch(BASE+'legacy.html',{cache:'no-store'})).text();
   html=html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'')
     .replace('<script src="config.js"></script>',cloud?`<script src="${BASE}tests/mock-supabase.js"></script>`:'<script>window.SUPABASE_CONFIG={url:"",anon:""}</script>')
     .replace('<head>',`<head><base href="${BASE}">`);
@@ -48,13 +48,13 @@ test('Unit','uuid() produces valid v4 ids',async()=>{const a=await boot();try{ok
 
 // ================= static / assets / security =================
 test('Static','every local asset referenced by the page exists (no broken links)',async()=>{
-  const html=await (await fetch(BASE+'index.html',{cache:'no-store'})).text();
+  const html=await (await fetch(BASE+'legacy.html',{cache:'no-store'})).text();
   const refs=[...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m=>m[1]).filter(x=>!x.startsWith('//'));
   ok(refs.length>8,'expected several local references, found '+refs.length);
   for(const r of refs){const res=await fetch(BASE+r,{cache:'no-store'});ok(res.ok,r+' returned '+res.status)}
 });
 test('Static','every icon used exists in the sprite',async()=>{
-  const files=['index.html','js/core.js','js/form.js','js/lists.js','js/reports.js','js/cloud.js','js/main.js','js/send.js','js/lock.js','js/pdf.js'];
+  const files=['legacy.html','js/core.js','js/form.js','js/lists.js','js/reports.js','js/cloud.js','js/main.js','js/send.js','js/lock.js','js/pdf.js'];
   const sprite=await (await fetch(BASE+'icons.svg')).text();const used=new Set();
   for(const f of files){const t=await (await fetch(BASE+f,{cache:'no-store'})).text();
     [...t.matchAll(/icons\.svg#([a-z0-9-]+)/g)].forEach(m=>used.add(m[1]));[...t.matchAll(/ICON\('([a-z0-9-]+)'\)/g)].forEach(m=>used.add(m[1]))}
@@ -62,7 +62,7 @@ test('Static','every icon used exists in the sprite',async()=>{
   for(const n of used)ok(sprite.includes(`id="${n}"`),'missing icon: '+n);
 });
 test('Security','page has a CSP and no inline scripts',async()=>{
-  const html=await (await fetch(BASE+'index.html',{cache:'no-store'})).text();
+  const html=await (await fetch(BASE+'legacy.html',{cache:'no-store'})).text();
   ok(/Content-Security-Policy/.test(html),'CSP meta missing');
   ok(/script-src 'self' https:\/\/cdn\.jsdelivr\.net/.test(html),'script-src not locked down');
   ok(!/<script(?![^>]*\bsrc=)[^>]*>/.test(html),'inline <script> found');

@@ -1,0 +1,27 @@
+{
+  "name": "silver-oak-prescription-desk",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node tools/sync-legacy-assets.mjs",
+    "dev": "vite",
+    "prebuild": "node tools/sync-legacy-assets.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --pretty",
+    "test:legacy": "echo \"Run the existing browser suite at /tests/index.html with the static server\""
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.18",
+    "@types/react-dom": "18.3.5",
+    "@vitejs/plugin-react": "4.3.4",
+    "typescript": "5.7.3",
+    "vite": "6.0.7",
+    "@types/node": "22.10.5"
+  }
+}

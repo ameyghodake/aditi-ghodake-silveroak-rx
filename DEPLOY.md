@@ -40,3 +40,14 @@ Never point development at the production database. Never put a `service_role` /
 - Static hosting cannot send HTTP security headers; the CSP is set in a `<meta>` tag (no `frame-ancestors`).
 - Two devices editing the same record offline: last write wins.
 - "Opened in WhatsApp" means the chat was opened; WhatsApp does not report delivery to the page.
+
+## React + Vite deployment
+
+The application entry is now built with Vite. GitHub Pages must publish the generated `dist/` artifact; do not use the old “Deploy from branch / root” setting for this version.
+
+1. Merge the React/Vite migration branch into `main` after CI succeeds.
+2. In **Settings → Pages → Build and deployment**, select **GitHub Actions**.
+3. The `Deploy GitHub Pages` workflow installs dependencies, type-checks, builds Vite and publishes `dist/`.
+4. Open the Pages URL after the workflow completes, then hard-refresh.
+
+The original app remains available at `legacy.html` during the migration. The React entry currently hosts that compatibility runtime so existing patient records and workflows remain available while the features are migrated into React modules.
