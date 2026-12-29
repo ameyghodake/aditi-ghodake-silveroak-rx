@@ -2,7 +2,7 @@
 
 The production root is a public, customer-facing React + Vite website for Silver Oak Dentistry in Uran Islampur. It introduces the clinic, explains its care approach, provides patient guidance, and makes verified contact and location details easy to find.
 
-The prescription maker is a separate, sign-in-protected clinical workspace. It is not linked or promoted from the public homepage.
+The prescription maker is a separate, sign-in-protected clinical workspace. Staff can reach it through the discreet Staff workspace link in the public website footer; it is not presented as a patient-facing feature.
 
 ## Application structure
 
@@ -28,7 +28,7 @@ The homepage uses the location, phone number, opening hours, and review summary 
 
 ## Clinical data safety
 
-The public homepage does not read or display patient data and contains no link to the clinical workspace. The existing clinical runtime, Supabase sign-in, patient records, browser storage, PDF generation, WhatsApp flow, screen lock, offline behavior, database schema, and row-level security are preserved.
+The public homepage does not read or display patient data. The staff workspace is a separate static entry protected by Supabase Auth and database row-level security; its URL is not an access-control boundary. The existing clinical runtime, patient records, browser storage, PDF generation, WhatsApp flow, screen lock, offline behavior, database schema, and row-level security remain the foundation.
 
 Do not change Supabase RLS, schema, local-storage keys, or clinical data workflows as part of public website work. Never point development at the production database, and never commit a service-role key or database password.
 
@@ -70,4 +70,8 @@ Playwright tests use synthetic data only. The viewport suite captures screenshot
 
 Motion is restrained and respects the operating system's reduced-motion preference. Do not animate clinical values, patient data, or critical actions in ways that impair comprehension.
 
-The prescription maker remains a compatibility-hosted workflow. Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage.
+The prescription maker remains a compatibility-hosted workflow. The first clinical increment adds structured, clinician-entered medication fields and explicit allergy status while retaining the existing JSON medicine payload shape for historical records. No verified medication catalogue or drug-interaction service is integrated; medication selection and clinical decisions remain with the prescribing clinician.
+
+The current PDF generator is still a single tall canvas page, not an A4 paginated document. Prescription signing, immutable versions/amendments, draft autosave, patient 360, and server-enforced role permissions are not implemented. Do not treat this workspace as production-ready clinical software until those workflows and the associated backend controls are implemented and independently validated.
+
+Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage.
