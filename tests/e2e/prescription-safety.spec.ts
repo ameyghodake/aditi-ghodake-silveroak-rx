@@ -134,6 +134,7 @@ test("prescription composer requires clinician-entered structured medicine detai
   expect(textMessage).toContain("औषधपत्र");
   expect(textMessage).toContain("रुग्ण:");
   expect(textMessage).toContain("सक्रिय घटकाचे प्रमाण: 10 mg");
+  expect(textMessage).toContain("औषध देण्याचा मार्ग: तोंडावाटे");
   expect(textMessage).toContain("Once daily");
   expect(textMessage).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   expect(textMessage).toContain("Custom clinician note");
