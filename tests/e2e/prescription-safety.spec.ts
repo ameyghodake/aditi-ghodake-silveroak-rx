@@ -167,26 +167,30 @@ test("prescription composer requires clinician-entered structured medicine detai
 
   const pdfText = await page.evaluate(() => {
     const app = window as unknown as ClinicalWindow;
-    const text: string[] = [];
-    const context = {
-      measureText: (value: string) => ({ width: value.length * 12 }),
-      fillText: (value: string) => { text.push(value); },
-      fillRect: () => undefined,
-    } as unknown as CanvasRenderingContext2D;
-    app.drawRx(context, 1240, 6000, {
-      date: "29 Dec 2026",
-      language: "mr",
-      patient: { name: "Sample Patient", age: "32", gender: "Other", allergies: "No known allergies" },
-      dx: "Test diagnosis",
-      meds: [{ n: "Sample medicine", strength: "10 mg", dose: "1 tablet", route: "Oral", frequency: "Once daily", duration: "3 days", quantity: "3" }],
-      advice: "Avoid hot food/drink for 2 hours",
-      follow: "",
-    }, true);
-    return text.join(" ");
+    const renderText = (allergies: string) => {
+      const text: string[] = [];
+      const context = {
+        measureText: (value: string) => ({ width: value.length * 12 }),
+        fillText: (value: string) => { text.push(value); },
+        fillRect: () => undefined,
+      } as unknown as CanvasRenderingContext2D;
+      app.drawRx(context, 1240, 6000, {
+        date: "29 Dec 2026",
+        language: "mr",
+        patient: { name: "Sample Patient", age: "32", gender: "Other", allergies },
+        dx: "Test diagnosis",
+        meds: [{ n: "Sample medicine", strength: "10 mg", dose: "1 tablet", route: "Oral", frequency: "Once daily", duration: "3 days", quantity: "3" }],
+        advice: "Avoid hot food/drink for 2 hours",
+        follow: "",
+      }, true);
+      return text.join(" ");
+    };
+    return { unspecified: renderText(""), explicitNone: renderText("No known allergies") };
   });
-  expect(pdfText).not.toContain("ॲलर्जी");
-  expect(pdfText).toContain("सक्रिय घटकाचे प्रमाण");
-  expect(pdfText).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
+  expect(pdfText.unspecified).not.toContain("ॲलर्जी");
+  expect(pdfText.explicitNone).toContain("ॲलर्जी: माहितीनुसार कोणतीही ॲलर्जी नाही");
+  expect(pdfText.unspecified).toContain("सक्रिय घटकाचे प्रमाण");
+  expect(pdfText.unspecified).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा.");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
