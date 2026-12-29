@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("built production site renders and opens the clinical workspace without browser errors", async ({ page }) => {
+test("built production site renders the expanded homepage and opens the clinical workspace without browser errors", async ({ page }) => {
   const pageErrors: string[] = [];
   const failedLocalRequests: string[] = [];
   const badLocalResponses: string[] = [];
@@ -26,6 +26,10 @@ test("built production site renders and opens the clinical workspace without bro
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page).toHaveTitle("Silver Oak Dental Clinic");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Know what to expect/i })).toBeAttached();
+  await expect(page.getByRole("heading", { name: /Make the most of/i })).toBeAttached();
+  await expect(page.getByRole("list").filter({ has: page.getByText(/Bring a list of current medicines/i) })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Patient guide" })).toHaveAttribute("href", "#patient-guide");
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
   await expect.poll(() => page.evaluate(async () => {
