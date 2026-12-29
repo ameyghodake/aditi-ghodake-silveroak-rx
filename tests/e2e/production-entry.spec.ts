@@ -11,6 +11,7 @@ test("production root and legacy entry expose only the public clinic homepage", 
   await expect(page.locator(".site-nav")).toContainText("Patient guide");
   await expect(page.locator(".site-nav")).toContainText("Find us");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
-  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Staff workspace/i })).toHaveAttribute("href", "./prescription-runtime.html");
   await expect(page.locator("iframe")).toHaveCount(0);
 });
