@@ -43,6 +43,21 @@ test("built production site renders the expanded homepage and opens the clinical
   const clinical = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
   await expect(clinical.locator("#main")).toBeVisible();
   await expect(clinical.locator('nav button[data-t="new"]')).toBeVisible();
+  const stylesheetPaths = await clinical.locator('link[rel="stylesheet"]').evaluateAll(links =>
+    links.map(link => new URL((link as HTMLLinkElement).href).pathname.split("/").pop())
+  );
+  expect(stylesheetPaths).toEqual([
+    "base.css",
+    "clinical-components.css",
+    "workspace-visuals.css",
+    "prescription-workspace.css",
+    "theme.css",
+    "layout.css",
+    "accessibility.css",
+    "interactions.css",
+    "brand-theme.css",
+  ]);
+  expect(stylesheetPaths.some(name => /download|refinement|refresh|polish|fixes/i.test(name ?? ""))).toBe(false);
 
   expect(pageErrors, "uncaught browser exceptions").toEqual([]);
   expect(failedLocalRequests, "failed same-origin requests").toEqual([]);
