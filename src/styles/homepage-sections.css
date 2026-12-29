@@ -79,3 +79,24 @@
 @media (prefers-reduced-motion: reduce) {
   .footer-nav a { transition: none; }
 }
+
+/* Keyboard navigation affordances shared by the application shell and homepage. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  transform: translateY(calc(-100% - 16px));
+  padding: 12px 16px;
+  background: #f8f7f1;
+  color: #0c232f;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .18);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { transform: translateY(0); }
+:where(a, button):focus-visible {
+  outline: 3px solid #8eb5a9;
+  outline-offset: 3px;
+}
