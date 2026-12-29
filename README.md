@@ -70,7 +70,7 @@ Playwright tests use synthetic data only. The viewport suite captures screenshot
 
 Motion is restrained and respects the operating system's reduced-motion preference. Do not animate clinical values, patient data, or critical actions in ways that impair comprehension.
 
-The prescription maker remains a compatibility-hosted workflow. The first clinical increment adds structured, clinician-entered medication fields and explicit allergy status while retaining the existing JSON medicine payload shape for historical records. No verified medication catalogue or drug-interaction service is integrated; medication selection and clinical decisions remain with the prescribing clinician.
+The prescription maker remains a compatibility-hosted workflow. The first clinical increment adds structured, clinician-entered medication fields and optional allergy information while retaining the existing JSON medicine payload shape for historical records. Allergy information is displayed when entered but does not trigger confirmation prompts or block saving, printing, or sharing. No verified medication catalogue or drug-interaction service is integrated; medication selection and clinical decisions remain with the prescribing clinician.
 
 The current PDF generator is still a single tall canvas page, not an A4 paginated document. Prescription signing, immutable versions/amendments, draft autosave, patient 360, and server-enforced role permissions are not implemented. Do not treat this workspace as production-ready clinical software until those workflows and the associated backend controls are implemented and independently validated.
 
