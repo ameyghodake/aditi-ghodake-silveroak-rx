@@ -17,7 +17,8 @@ function drawRx(ctx, W, H, r, paint) {
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(`${L.date}: ${r.date}`, W - M, y)
   }
   y += 46;
-  wrap(L.allergies + ': ' + (p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
+  const allergies = allergyLabel(p, r.language);
+  if (allergies) wrap(L.allergies + ': ' + allergies, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
   if (r.dx) wrap(L.diagnosis + ': ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
   ln(L.prescription, M, `bold 42px ${SANS}`, '#0c232f', 'left', 50);
@@ -30,7 +31,7 @@ function drawRx(ctx, W, H, r, paint) {
       m.generic ? `${L.generic}: ${m.generic}` : '',
       m.strength ? `${L.strength}: ${m.strength}` : '',
       m.dose ? `${L.dosage}: ${m.dose}` : '',
-      m.route ? `${L.route}: ${m.route}` : '',
+      m.route ? `${L.route}: ${medicineRouteLabel(m.route, r.language)}` : '',
       (m.frequency || m.f) ? `${L.frequency}: ${m.frequency || m.f}` : '',
       (m.duration || m.d) ? `${L.duration}: ${m.duration || m.d}` : '',
       m.quantity ? `${L.quantity}: ${m.quantity}` : ''
