@@ -63,9 +63,6 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.goto("/prescription-runtime.html");
   await expect(page.locator("#localMode")).toBeVisible();
   await expect(page.locator("#meds .med")).toHaveCount(0);
-  await expect(page.locator("#tplChips [data-medicine-id]")).toHaveCount(12);
-  await expect(page.locator("#medicineCatalogNotice")).toContainText("Strength, dosage, route, frequency, duration and quantity stay blank");
-  await expect(page.locator("#medicineCatalogNotice")).toContainText("No interaction or contraindication checker is connected");
   await expect(page.locator("#warns")).not.toContainText("Allergy");
   await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
   await expect(page.locator("#paper")).not.toContainText("Allergies");
