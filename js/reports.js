@@ -7,6 +7,17 @@ const pkey = r => (r.patient.name || '').trim().toLowerCase() + '|' + normPhone(
 const dxTokens = r => (r.dx || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean);
 const fmtN = n => n >= 10000 ? (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'K' : n.toLocaleString();
 const dShort = t => { const d = new Date(t); return d.getDate() + ' ' + MON[d.getMonth()] };
+const DEMO_MEDICINES = Array.from({ length: 10 }, (_, i) => ({
+  n: `Sample medicine ${i + 1}`,
+  generic: '',
+  strength: 'Sample strength',
+  dose: 'Sample dosage',
+  route: 'Oral',
+  frequency: 'Sample frequency',
+  duration: 'Sample duration',
+  quantity: 'Sample quantity',
+  instructions: 'Demonstration data only — not for clinical use'
+}));
 let TIPS = [];
 const addTip = (title, rows) => TIPS.push({ title, rows }) - 1;
 
@@ -194,7 +205,7 @@ $('fCsv').onclick = () => {
   const rows = [['Date', 'Time', 'Patient', 'Phone', 'Age', 'Gender', 'Allergies', 'Diagnosis', 'Medicines', 'Advice', 'Next visit', 'Opened in WhatsApp']];
   cur.slice().sort((a, b) => rxTime(a) - rxTime(b)).forEach(r => {
     const d = new Date(rxTime(r));
-    rows.push([d.toISOString().slice(0, 10), d.toTimeString().slice(0, 5), r.patient.name, r.patient.phone, r.patient.age, r.patient.gender, r.patient.allergies, r.dx, r.meds.map(m => `${m.n} ${m.f} x ${m.d}`).join('; '), r.advice, r.follow, r.sent ? 'Yes' : 'No'])
+    rows.push([d.toISOString().slice(0, 10), d.toTimeString().slice(0, 5), r.patient.name, r.patient.phone, r.patient.age, r.patient.gender, r.patient.allergies, r.dx, r.meds.map(m => `${m.n} ${m.strength || ''} ${m.dose || ''} ${m.route || ''} ${m.frequency || m.f || ''} ${m.duration || m.d || ''}`).join('; '), r.advice, r.follow, r.sent ? 'Yes' : 'No'])
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
@@ -220,7 +231,7 @@ function toggleDemo() {
     const hr = Math.random() < .55 ? pick([10, 11, 11, 12, 13]) : pick([17, 18, 18, 19, 20]);
     dt.setHours(hr, rnd(0, 59), rnd(0, 59)); let t = dt.getTime(); if (t > now) t = now - i * 60000;
     const p = pts[Math.floor(Math.pow(Math.random(), 1.5) * pts.length)], dx = pick(dxPool);
-    const idx = medsFor[dx], ms = [...new Set([pick(idx), pick(idx)])].map(k => ({ ...TEMPLATES[k] }));
+    const idx = medsFor[dx], ms = [...new Set([pick(idx), pick(idx)])].map(k => ({ ...DEMO_MEDICINES[k] }));
     const fu = Math.random() < .6 ? new Date(t + rnd(3, 10) * DAY) : null;
     list.push({ id: t + i, date: new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patient: { name: p.name, phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies }, dx, meds: ms, advice: '', follow: fu ? fu.toISOString().slice(0, 10) : '', sent: Math.random() < .88, demo: true });
   }
