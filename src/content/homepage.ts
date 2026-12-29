@@ -3,13 +3,13 @@ export const clinicIntroduction = {
   headline: "A healthier smile starts with",
   headlineEmphasis: "thoughtful care.",
   description:
-    "Welcome to Silver Oak Dentistry in Uran Islampur. A calm, considered approach to dental care, with clear guidance at every step.",
+    "Welcome to Silver Oak Dentistry in Uran Ishwarpur. A calm, considered approach to dental care, with clear guidance at every step.",
   promise: "Carefully considered.",
   promiseDetail: "Clear communication. Thoughtful follow-up.",
 };
 
 export const clinicDetails = {
-  address: "Behind ST Stand Road, above Ajinkya Bazar, Shirala Naka, Uran Islampur, Maharashtra 415409, India",
+  address: "Behind ST Stand Road, above Ajinkya Bazar, Shirala Naka, Uran Ishwarpur, Maharashtra 415409, India",
   phoneDisplay: "+91 77983 63387",
   phoneInternational: "+917798363387",
   hours: "Monday – Sunday · 10:30 AM – 7:00 PM",

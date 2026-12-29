@@ -1,6 +1,6 @@
 # Silver Oak Dentistry — public clinic website and private workspace
 
-The production root is a public, customer-facing React + Vite website for Silver Oak Dentistry in Uran Islampur. It introduces the clinic, explains its care approach, provides patient guidance, and makes verified contact and location details easy to find.
+The production root is a public, customer-facing React + Vite website for Silver Oak Dentistry in Uran Ishwarpur. It introduces the clinic, explains its care approach, provides patient guidance, and makes verified contact and location details easy to find.
 
 The prescription maker is a separate, sign-in-protected clinical workspace. Staff can reach it through the discreet Staff workspace link in the public website footer; it is not presented as a patient-facing feature.
 

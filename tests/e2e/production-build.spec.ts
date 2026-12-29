@@ -18,7 +18,7 @@ test("production homepage is a customer-facing clinic website with working conta
   });
 
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Islampur");
+  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Ishwarpur");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Thoughtful care for/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /Know what to expect/i })).toBeAttached();
@@ -32,7 +32,7 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
-  await expect(page.locator(".visit-details-card address")).toContainText("Uran Islampur");
+  await expect(page.locator(".visit-details-card address")).toContainText("Uran Ishwarpur");
   await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
   await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
