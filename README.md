@@ -34,6 +34,12 @@ The medicine picker contains 12 generic-name/formulation quick-picks from select
 
 Reference sources: [MoHFW National Oral Health Programme](https://aam.mohfw.gov.in/download/document/Oral_Health_%28Inner%29-_Brown_%28FINAL%29.pdf), [ICMR AMRTG 2025 – Dental Infections](https://amrtg.icmr.org.in/section-info/16/1), [Indian Dental Association – Dental Emergencies](https://ida.org.in/Membership/Details/Dental-Emergencies), and [NHSRC Oral Care Training Manual](https://www.nhsrcindia.org/sites/default/files/2021-12/Oral%20Care%20Training%20Manual%20for%20CHO.pdf). Marathi labels use Maharashtra Government glossary entries where available, including [dental caries / dental pulp](https://shabdakosh-marathi.maharashtra.gov.in/ananya-glossary/24/D) and [gingivitis](https://shabdakosh-marathi.maharashtra.gov.in/node/187004). Other clinical descriptions are concise explanatory translations and still require review by a Marathi-speaking dental clinician.
 
+## Patient medical record
+
+The patient workspace records allergy status/details, diabetes history, hypertension history, blood pressure (systolic/diastolic in mmHg), blood glucose (Fasting, Random, or 2-hour post-meal in mg/dL), and the most recent HbA1c (%). Measurements are captured with the visit/prescription snapshot and summarized in the patient directory. The measurement timestamp is generated when the visit is saved. Cloud history stores the structured values inside the existing `prescriptions.patient` JSON; the latest known values are reconstructed into the patient profile on sign-in. The existing Supabase patient-table columns are unchanged, so no database migration is required.
+
+Incomplete BP pairs and glucose readings without a reading type are rejected before saving/sharing. The app records values only: it does not diagnose diabetes or hypertension, classify results, decide treatment eligibility, or recommend treatment from thresholds. Clinicians must confirm measurements and interpret them using their practice protocol and the patient's full medical history.
+
 ## Clinical data safety
 
 The public homepage does not read or display patient data. The staff workspace is a separate static entry protected by Supabase Auth and database row-level security; its URL is not an access-control boundary. The existing clinical runtime, patient records, browser storage, PDF generation, WhatsApp flow, screen lock, offline behavior, database schema, and row-level security remain the foundation.
