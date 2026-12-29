@@ -57,10 +57,50 @@ async function loadAll() {
   const r2 = await sb.from('clinic_settings').select('settings').eq('clinic_id', cid).maybeSingle(); if (r2.error) throw r2.error;
   const pts = await fetchAll(() => sb.from('patients').select('*').eq('clinic_id', cid).is('deleted_at', null).order('created_at').order('id'));
   const rxs = await fetchAll(() => sb.from('prescriptions').select('*').eq('clinic_id', cid).is('deleted_at', null).order('rx_time', { ascending: false }).order('id'));
+  const loadedPatients = pts.map(p => ({
+    uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender,
+    allergies: p.allergies || '',
+    allergyStatus: p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown',
+    diabetesStatus: 'unknown', hypertensionStatus: 'unknown',
+    bpSystolic: '', bpDiastolic: '', glucoseType: '', glucoseValue: '', hba1c: '', vitalsRecordedAt: ''
+  }));
+  const loadedRx = rxs.map(x => {
+    const patient = { ...(x.patient || {}) };
+    const language = patient._prescriptionLanguage === 'mr' ? 'mr' : 'en';
+    delete patient._prescriptionLanguage;
+    return {
+      uid: x.id, id: Date.parse(x.rx_time),
+      date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      patientUid: x.patient_id, patient, language, dx: x.diagnosis || '',
+      meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent
+    };
+  });
+  // Patient table columns are intentionally unchanged. Rebuild the latest known
+  // medical-history snapshot from prescription.patient JSON, newest encounter first.
+  const patientById = new Map(loadedPatients.map(patient => [patient.uid, patient]));
+  for (const record of loadedRx) {
+    const profile = patientById.get(record.patientUid);
+    if (!profile) continue;
+    const snapshot = record.patient || {};
+    if (profile.allergyStatus === 'unknown' && snapshot.allergyStatus && snapshot.allergyStatus !== 'unknown') profile.allergyStatus = snapshot.allergyStatus;
+    if (!profile.allergies && snapshot.allergies) profile.allergies = snapshot.allergies;
+    if (profile.diabetesStatus === 'unknown' && snapshot.diabetesStatus && snapshot.diabetesStatus !== 'unknown') profile.diabetesStatus = snapshot.diabetesStatus;
+    if (profile.hypertensionStatus === 'unknown' && snapshot.hypertensionStatus && snapshot.hypertensionStatus !== 'unknown') profile.hypertensionStatus = snapshot.hypertensionStatus;
+    if (!profile.bpSystolic && snapshot.bpSystolic && snapshot.bpDiastolic) {
+      profile.bpSystolic = snapshot.bpSystolic;
+      profile.bpDiastolic = snapshot.bpDiastolic;
+    }
+    if (!profile.glucoseValue && snapshot.glucoseValue && snapshot.glucoseType) {
+      profile.glucoseType = snapshot.glucoseType;
+      profile.glucoseValue = snapshot.glucoseValue;
+    }
+    if (!profile.hba1c && snapshot.hba1c) profile.hba1c = snapshot.hba1c;
+    if (!profile.vitalsRecordedAt && snapshot.vitalsRecordedAt) profile.vitalsRecordedAt = snapshot.vitalsRecordedAt;
+  }
   const nd = {
     settings: { ...DEFAULTS, ...Object.fromEntries(Object.entries((r2.data && r2.data.settings) || {}).filter(([, v]) => v)) },
-    patients: pts.map(p => ({ uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
-    rx: rxs.map(x => { const patient = { ...(x.patient || {}) }; const language = patient._prescriptionLanguage === 'mr' ? 'mr' : 'en'; delete patient._prescriptionLanguage; return { uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient, language, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent }; }),
+    patients: loadedPatients,
+    rx: loadedRx,
     _del: []
   };
   // re-apply work that was saved locally but never reached the server (closed tab while offline)
@@ -80,7 +120,14 @@ async function loadAll() {
 // merge a backup file / old local data into the current database
 function importDb(d) {
   const real = (d.rx || []).filter(r => !r.demo);
-  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({ name: p.name, phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '' }));
+  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({
+    name: p.name, phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '',
+    allergyStatus: p.allergyStatus || (p.allergies === 'No known allergies' ? 'none' : p.allergies ? 'known' : 'unknown'),
+    diabetesStatus: p.diabetesStatus || 'unknown', hypertensionStatus: p.hypertensionStatus || 'unknown',
+    bpSystolic: p.bpSystolic || '', bpDiastolic: p.bpDiastolic || '',
+    glucoseType: p.glucoseType || '', glucoseValue: p.glucoseValue || '', hba1c: p.hba1c || '',
+    vitalsRecordedAt: p.vitalsRecordedAt || ''
+  }));
   let added = 0;
   real.forEach(r => {
     if (!r.patient || !r.patient.name || !Array.isArray(r.meds)) return;
@@ -99,8 +146,10 @@ function offerMigration() {
   } catch (e) { }
 }
 function refreshAll() {
-  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel'].forEach(i => $(i).value = '');
+  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pSel', 'pBpSystolic', 'pBpDiastolic', 'pGlucose', 'pHbA1c'].forEach(i => $(i).value = '');
   $('pAllStatus').value = 'unknown';
+  $('pDiabetes').value = 'unknown'; $('pHypertension').value = 'unknown'; $('pGlucoseType').value = '';
+  $('pMedicalStatus').textContent = 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
   syncAllergyInput(false);
   meds = [];
   renderMeds(); renderPatientSelect(); loadSettings(); renderPaper(); refreshFolderLabel(); showTab('new');
