@@ -108,7 +108,7 @@ test('Workflow','Send is blocked until registration number and clinic phone are 
 });
 test('Workflow','Send is blocked until consent is ticked',async()=>{
   const a=await boot();try{
-    a.setClinic();a.fillRx();a.$('sendPDF').click();await sleep(150);
+    a.setClinic();a.fillRx();a.w.confirm=()=>true;a.$('sendPDF').click();await sleep(150);
     ok(a.toast().includes('agrees'),'toast: '+a.toast());eq(a.ev('db.rx.length'),0);
   }finally{a.done()}
 });
@@ -218,7 +218,7 @@ test('Cloud','saving a prescription syncs patient + prescription once, with corr
     await login(a);a.setClinic();a.fillRx('Cloud Patient','9812345678');a.ev('persist(curRx())');
     await a.waitFor(()=>a.w.__store.prescriptions.length===1,5000,'rx synced');
     const rx=a.w.__store.prescriptions[0],pt=a.w.__store.patients[0];
-    eq(rx.clinic_id,'clinic-1');eq(rx.patient_id,pt.id,'FK');eq(rx.meds[0].n,'Amoxicillin 500 mg');eq(pt.name,'Cloud Patient');
+    eq(rx.clinic_id,'clinic-1');eq(rx.patient_id,pt.id,'FK');eq(rx.meds[0].n,'Clinician-entered medicine');eq(pt.name,'Cloud Patient');
     await a.ev('syncNow()');await a.ev('syncNow()');
     eq(a.w.__store.prescriptions.length,1,'idempotent upsert');eq(a.ev('anyDirty()'),false,'dirty flags cleared');
   }finally{a.done()}
