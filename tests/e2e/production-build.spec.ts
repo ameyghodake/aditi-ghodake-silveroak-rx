@@ -36,7 +36,9 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
   await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
-  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(1);
+  await expect(page.locator('a[href="./prescription-runtime.html"]')).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Staff workspace/i })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
 
   await page.keyboard.press("Tab");
@@ -51,7 +53,7 @@ test("production homepage is a customer-facing clinic website with working conta
   expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
 });
 
-test("private clinical workspace opens behind its existing sign-in gate, not from the public homepage", async ({ page }) => {
+test("private clinical workspace opens behind its existing sign-in gate", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "supabase", {
       configurable: true,
