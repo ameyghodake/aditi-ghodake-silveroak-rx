@@ -63,8 +63,9 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.goto("/prescription-runtime.html");
   await expect(page.locator("#localMode")).toBeVisible();
   await expect(page.locator("#meds .med")).toHaveCount(0);
-  await expect(page.locator("#tplChips [data-medicine-id]")).toHaveCount(10);
+  await expect(page.locator("#tplChips [data-medicine-id]")).toHaveCount(13);
   await expect(page.locator("#medicineCatalogNotice")).toContainText("Strength, dosage, route, frequency, duration and quantity stay blank");
+  await expect(page.locator("#medicineCatalogNotice")).toContainText("No interaction or contraindication checker is connected");
   await expect(page.locator("#warns")).not.toContainText("Allergy");
   await expect(page.locator("#pAllStatus")).toHaveValue("unknown");
   await expect(page.locator("#paper")).not.toContainText("Allergies");
@@ -293,5 +294,11 @@ test("dental diagnosis and medicine libraries are searchable, selectable and sta
   await expect(page.locator("#medicineCatalogNotice")).toContainText("antibiotics are not routine treatment");
   await expect(page.locator('#tplChips [data-medicine-id="amoxicillin"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="metronidazole"]')).toBeVisible();
+  await expect(page.locator('#tplChips [data-medicine-id="amox-clav"]')).toBeVisible();
+  await page.locator('#medCategories [data-med-category="analgesics"]').click();
+  await expect(page.locator('#tplChips [data-medicine-id="diclofenac"]')).toBeVisible();
+  await page.locator('#medCategories [data-med-category="local-anaesthesia"]').click();
+  await expect(page.locator('#tplChips [data-medicine-id="lignocaine-topical"]')).toBeVisible();
+  await expect(page.locator('#tplChips [data-medicine-id="lignocaine-injection"]')).toBeVisible();
   await expect(page.locator('#tplChips [data-medicine-id="amox-clav"]')).toBeVisible();
 });
