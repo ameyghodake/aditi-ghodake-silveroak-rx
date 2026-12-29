@@ -20,7 +20,7 @@ async function syncNow() {
     }
     const dr = db.rx.filter(r => r._dirty), vr = dr.map(r => r._dirty);
     if (dr.length) {
-      const { error } = await sb.from('prescriptions').upsert(dr.map(r => ({ id: r.uid, clinic_id: cid, patient_id: r.patientUid || null, rx_time: new Date(r.id).toISOString(), patient: r.patient, diagnosis: r.dx || '', meds: r.meds, advice: r.advice || '', follow_up: r.follow || null, sent: !!r.sent })));
+      const { error } = await sb.from('prescriptions').upsert(dr.map(r => ({ id: r.uid, clinic_id: cid, patient_id: r.patientUid || null, rx_time: new Date(r.id).toISOString(), patient: { ...r.patient, _prescriptionLanguage: r.language === 'mr' ? 'mr' : 'en' }, diagnosis: r.dx || '', meds: r.meds, advice: r.advice || '', follow_up: r.follow || null, sent: !!r.sent })));
       if (error) throw error; dr.forEach((r, i) => { if (r._dirty === vr[i]) delete r._dirty });
     }
     if (db.settings._dirty) {
@@ -60,7 +60,7 @@ async function loadAll() {
   const nd = {
     settings: { ...DEFAULTS, ...Object.fromEntries(Object.entries((r2.data && r2.data.settings) || {}).filter(([, v]) => v)) },
     patients: pts.map(p => ({ uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
-    rx: rxs.map(x => ({ uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient: x.patient, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent })),
+    rx: rxs.map(x => { const patient = { ...(x.patient || {}) }; const language = patient._prescriptionLanguage === 'mr' ? 'mr' : 'en'; delete patient._prescriptionLanguage; return { uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient, language, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent }; }),
     _del: []
   };
   // re-apply work that was saved locally but never reached the server (closed tab while offline)
