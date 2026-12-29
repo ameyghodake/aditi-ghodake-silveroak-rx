@@ -16,8 +16,10 @@ function addMed(m = emptyMedicine()) {
   renderPaper();
 }
 function medicineValue(m, key) {
+  if (!m || typeof m !== 'object') return '';
   const legacy = { frequency: 'f', duration: 'd', instructions: 'i' };
-  return m[key] || (legacy[key] ? m[legacy[key]] || '' : '');
+  const value = m[key] || (legacy[key] ? m[legacy[key]] : '');
+  return value == null ? '' : String(value);
 }
 function renderMeds(newIdx = -1) {
   const routes = ['', 'Oral', 'Topical', 'Buccal', 'Sublingual', 'Inhalation', 'Other'];
@@ -103,9 +105,11 @@ function medicineIssues(list) {
   });
   const seen = new Set();
   list.forEach((medicine, index) => {
-    const key = `${String(medicine.n || '').trim().toLowerCase()}|${String(medicine.strength || '').trim().toLowerCase()}`;
-    if (medicine.n.trim() && seen.has(key)) issues.push(`Possible duplicate medicine at entry ${index + 1}: ${medicine.n}`);
-    if (medicine.n.trim()) seen.add(key);
+    const name = medicineValue(medicine, 'n').trim();
+    const strength = medicineValue(medicine, 'strength').trim();
+    const key = `${name.toLowerCase()}|${strength.toLowerCase()}`;
+    if (name && seen.has(key)) issues.push(`Possible duplicate medicine at entry ${index + 1}: ${name}`);
+    if (name) seen.add(key);
   });
   return issues;
 }
@@ -170,7 +174,15 @@ function upsertPatient(p) {
   const key = normPhone(p.phone);
   const i = db.patients.findIndex(x => normPhone(x.phone) === key && x.name.toLowerCase() === p.name.toLowerCase());
   let obj;
-  if (i >= 0) obj = db.patients[i] = { ...db.patients[i], ...p };
-  else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
+  if (i >= 0) {
+    const existing = db.patients[i];
+    obj = {
+      ...existing,
+      ...p,
+      // "Not recorded" on this encounter must not erase previously documented allergy data.
+      allergies: String(p.allergies || '').trim() ? p.allergies : existing.allergies || ''
+    };
+    db.patients[i] = obj;
+  } else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
   return mark(obj);
 }
