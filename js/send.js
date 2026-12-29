@@ -3,12 +3,8 @@ function buildMessage(r) {
   const s = db.settings, p = r.patient;
   let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
   t += `\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}\n`;
-  const allergyStatus = p.allergies === 'No known allergies'
-    ? 'No known allergies recorded — clinician confirmation required'
-    : p.allergies
-      ? `Known allergies: ${p.allergies} — clinician review required`
-      : 'Not recorded — verify before prescribing';
-  t += `*Allergy status:* ${allergyStatus}\n`;
+  const allergyStatus = p.allergies === 'No known allergies' ? 'No known allergies' : p.allergies || 'Not recorded';
+  t += `*Allergies:* ${allergyStatus}\n`;
   if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
   t += `\n*Medicines*\n`;
   r.meds.forEach((m, i) => {
@@ -30,26 +26,13 @@ function clinicReady() {
   toast('Add the registration number and clinic phone in Settings first'); showTab('settings'); $((s.reg || '').trim() ? 'sPhone' : 'sReg').focus();
   return false;
 }
-function confirmAllergyReview(patient) {
-  const value = String(patient.allergies || '').trim();
-  const message = value === 'No known allergies'
-    ? 'No known allergies has been recorded. Confirm this status with the patient before proceeding.'
-    : value
-      ? 'Known allergy information is recorded. Confirm it has been reviewed by the prescribing clinician.'
-      : 'Allergy status is not recorded. Confirm this limitation has been reviewed before proceeding.';
-  return confirm(message);
-}
 function validate(needPhone) {
   if (!clinicReady()) return null;
-  let r = curRx();
+  const r = curRx();
   if (!r.patient.name) { toast('Enter the patient name'); return null }
-  if (reconcilePatientAllergies(r.patient)) return null;
-  r = curRx();
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
   const issues = medicineIssues(r.meds);
   if (issues.length) { toast('Complete all required medicine fields and resolve duplicates before continuing'); $('warns').focus(); return null }
-  if ($('pAllStatus').value === 'known' && !$('pAll').value.trim()) { toast('Enter the recorded allergy details'); $('pAll').focus(); return null }
-  if (!confirmAllergyReview(r.patient)) return null;
   if (needPhone && normPhone(r.patient.phone).length < 10) { toast('Enter a valid WhatsApp number'); return null }
   return r;
 }
@@ -85,7 +68,6 @@ $('atShare').onclick = async () => {
 };
 $('atAgain').onclick = () => { if (!lastPDF) return; const a = document.createElement('a'); a.href = URL.createObjectURL(lastPDF.blob); a.download = lastPDF.name; a.click() };
 async function sendPDF(r) {
-  // validate() or the history guard has already required an explicit allergy review.
   if (await deliverPDF(r)) markSent(r);
 }
 let busy = false;
