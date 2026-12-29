@@ -23,12 +23,12 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
     if (this.state.hasError) {
       return (
         <main className="startup-error" role="alert">
-          <p className="eyebrow dark">SILVER OAK DENTAL CLINIC</p>
+          <p className="eyebrow dark">SILVER OAK DENTISTRY</p>
           <h1>We could not open the homepage.</h1>
           <p>Please reload the page or try again in a moment.</p>
           <div className="startup-error-actions">
             <button type="button" onClick={() => window.location.reload()}>Reload homepage</button>
-            </div>
+          </div>
         </main>
       );
     }
