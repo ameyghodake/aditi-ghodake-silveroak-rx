@@ -1,53 +1,56 @@
 # Deployment, release and rollback
 
 ## Environments
+
 | | Development | Production |
 |---|---|---|
-| `config.js` | empty (local mode) or a **separate** Supabase test project | production project URL + publishable key |
-| Hosting | `tools/serve.ps1` on localhost | GitHub Pages (`main` branch, root) |
-Never point development at the production database. Never put a `service_role` / secret key or database password in any file in this repository.
+| `config.js` | empty (local mode) or a separate Supabase test project | production project URL + publishable key |
+| Hosting | local static server / Vite | GitHub Pages via Actions |
+
+Never point development at the production database. Never put a `service_role` / secret key or database password in this repository.
 
 ## First-time production setup
-1. Create the Supabase project (SETUP.md steps 1-3), then run `db/migrations/001_initial_schema.sql` and `db/migrations/002_hardening.sql` in the SQL Editor, in that order.
-2. Authentication → Sign In / Providers → Email: **untick "Allow new users to sign up"**. Authentication → URL Configuration: set **Site URL** to the hosted address.
-3. Put the project URL and publishable key in `config.js` with `allowSignup: false`.
-4. Push the repository to GitHub; Settings → Pages → Deploy from branch → `main` / root.
-5. Open the site, sign in, go to **Settings**: fill in registration number and clinic phone, set a screen-lock PIN, check **System status**.
 
-## Release checklist (every change)
-1. Run the test suite (README). It must say `PASS`.
-2. If `db/migrations` changed: run the new migration in Supabase **before** publishing the page that needs it.
-3. `git push origin main`; wait ~1 minute for Pages; hard-refresh (Ctrl+F5). The offline shell is network-first, so users get the new version on their next online load.
-4. Open Settings → System status: version number is the new one, sync "Healthy".
-5. Bump `APP_VERSION` in `js/core.js` and `CACHE` in `sw.js` together when you release.
+1. Create the Supabase project (SETUP.md steps 1–3), then run `db/migrations/001_initial_schema.sql` and `db/migrations/002_hardening.sql` in order.
+2. Disable public sign-ups in Supabase Auth and set the hosted address as the Site URL.
+3. Put the project URL and publishable key in `config.js` with `allowSignup: false`.
+4. Configure GitHub Pages to use **GitHub Actions**.
+5. Open the hosted site, sign in, and verify Settings → System status.
+
+## Release checklist
+
+1. Run `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build`; require green CI.
+2. If `db/migrations` changed, review and apply the migration before publishing code that depends on it.
+3. Confirm the Pages workflow deployed the expected commit.
+4. Hard-refresh the hosted app and verify the clinical workflows and system status.
+5. Bump `APP_VERSION` in `js/core.js` and `CACHE` in `sw.js` together when releasing a legacy-runtime change.
 
 ## Rollback
-- **Code:** `git revert <bad-commit>` then `git push origin main` (about 1 minute). Pages serves the previous behaviour; no user data is touched because data lives in Supabase / the browser, not in the site files.
-- **Database:** migrations are additive and re-runnable. Rollback statements are at the bottom of `002_hardening.sql`. Records are never hard-deleted (`deleted_at`), and every change is in `audit_log`.
-- **Bad data restore:** import a JSON backup (Settings → Export / Import backup). Import adds missing prescriptions and skips duplicates.
+
+- Code: `git revert <bad-commit>` and push; confirm Pages redeploys the reverted commit.
+- Database: use only the reviewed migration rollback procedure. Never assume a UI rollback reverses data changes.
+- Restore a JSON backup through Settings → Export / Import backup after validating it in a test project.
 
 ## Backups and recovery
-- Weekly: Settings → **Export backup** (JSON) and keep it somewhere other than the clinic PC.
-- Supabase Free has no point-in-time recovery; Pro includes daily backups. For a real clinic, plan to upgrade.
-- Recovery drill (do once): export a backup, import it into a *test* project, confirm counts match.
+
+- Export a JSON backup regularly and store it away from the clinic workstation.
+- Test restore into a non-production Supabase project.
+- Verify patient and prescription counts and representative records after restore.
 
 ## Monitoring
-- In the app: Settings → System status (version, network, sync health, unsynced count, last error log, "Copy diagnostics").
-- Supabase dashboard: Logs → API / Auth for failed requests and logins.
-- Email alerts: Supabase → Project Settings → Notifications (usage / outages).
 
-## Known operational limits
-- Static hosting cannot send HTTP security headers; the CSP is set in a `<meta>` tag (no `frame-ancestors`).
-- Two devices editing the same record offline: last write wins.
-- "Opened in WhatsApp" means the chat was opened; WhatsApp does not report delivery to the page.
+- In-app Settings → System status: version, network, sync health, unsynced count, and diagnostics.
+- Supabase dashboard: API and Auth logs.
+- Review sync errors and offline queues before closing a release.
 
-## React + Vite deployment
+## React + motion migration status
 
-The application entry is now built with Vite. GitHub Pages must publish the generated `dist/` artifact; do not use the old “Deploy from branch / root” setting for this version.
+The React/Vite toolchain, Motion for React tokens/provider, linting, Playwright, and axe baseline tooling are being prepared incrementally. The live `index.html` intentionally redirects to `legacy.html`; do not switch it to the React root until all clinical workflows have parity coverage and offline, security, data-integrity, and accessibility checks pass.
 
-1. Merge the React/Vite migration branch into `main` after CI succeeds.
-2. In **Settings → Pages → Build and deployment**, select **GitHub Actions**.
-3. The `Deploy GitHub Pages` workflow installs dependencies, type-checks, builds Vite and publishes `dist/`.
-4. Open the Pages URL after the workflow completes, then hard-refresh.
+The CI workflow runs lint, TypeScript checks, Playwright regression/responsive/accessibility-baseline tests, and a production build. The axe scan is currently report-only so existing issues can be triaged without masking the baseline; WCAG 2.2 AA compliance is not yet certified.
 
-The original app remains available at `legacy.html` during the migration. The React entry currently hosts that compatibility runtime so existing patient records and workflows remain available while the features are migrated into React modules.
+## Operational limits
+
+- Static hosting cannot send HTTP security headers; the application uses a CSP meta policy.
+- Two devices editing the same record offline may still follow the legacy last-write-wins behavior.
+- Opening WhatsApp is not proof of message delivery.
