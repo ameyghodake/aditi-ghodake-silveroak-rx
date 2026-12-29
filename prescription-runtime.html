@@ -124,7 +124,7 @@
           <h3 id="patientH"><svg class="ic" aria-hidden="true">
               <use href="icons.svg#user" />
             </svg>Patient</h3>
-          <label for="pSel">Search saved patient</label>
+          <label for="pSel">Find patient</label>
           <input id="pSel" list="pDl" placeholder="Type a name or phone number…" autocomplete="off" enterkeyhint="next">
           <datalist id="pDl"></datalist>
           <div class="row">
@@ -167,18 +167,18 @@
             <div>
               <h3 id="dxH"><svg class="ic" aria-hidden="true">
                   <use href="icons.svg#search" />
-                </svg>Diagnosis library</h3>
+                </svg>Diagnosis</h3>
               
             </div>
             
           </div>
-          <label for="dxSearch">Find a dental diagnosis</label>
+          <label for="dxSearch">Search diagnosis</label>
           <input id="dxSearch" type="search" list="dxSearchOptions" placeholder="Search caries, pulpitis, periodontal, trauma…" autocomplete="off">
           <datalist id="dxSearchOptions"></datalist>
           <div class="catalog-category-select" id="dxCategories"></div>
           <div class="chips dental-diagnosis-pills" id="dxChips" role="group" aria-label="Selectable dental diagnoses"></div>
-          <p class="catalog-selection" id="dxSelectionSummary" role="status" aria-live="polite">Select one or more diagnoses above.</p>
-          <label for="dx">Additional diagnosis details / tooth number</label>
+          <p class="catalog-selection" id="dxSelectionSummary" role="status" aria-live="polite">Select diagnoses</p>
+          <label for="dx">Tooth / diagnosis notes</label>
           <input id="dx" maxlength="500" placeholder="e.g. Tooth 36 – symptoms, findings or other diagnosis" autocapitalize="sentences" enterkeyhint="next">
           
 
