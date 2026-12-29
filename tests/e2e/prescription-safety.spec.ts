@@ -1,5 +1,40 @@
 import { expect, test } from "@playwright/test";
 
+type DemoPatient = {
+  uid?: string;
+  name: string;
+  phone: string;
+  age: string;
+  gender: string;
+  allergies: string;
+};
+
+type PrescriptionMedicine = {
+  n: string;
+  strength: string;
+  dose: string;
+  route: string;
+  frequency: string;
+  duration: string;
+  quantity: string;
+};
+
+type ClinicalWindow = Window & {
+  medicineIssues: (medicines: unknown[]) => string[];
+  importDb: (backup: { patients: DemoPatient[]; rx: unknown[] }) => void;
+  upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
+  reconcilePatientAllergies: (patient: Pick<DemoPatient, "name" | "phone" | "allergies">) => boolean;
+  syncAllergyInput: (render?: boolean) => void;
+  buildMessage: (prescription: {
+    date: string;
+    patient: { name: string; age?: string; allergies: string };
+    dx: string;
+    meds: PrescriptionMedicine[];
+    advice: string;
+    follow: string;
+  }) => string;
+};
+
 test("prescription composer requires clinician-entered structured medicine details", async ({ page }) => {
   await page.route("**/config.js", route => route.fulfill({
     status: 200,
@@ -25,7 +60,7 @@ test("prescription composer requires clinician-entered structured medicine detai
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   await expect(page.locator("#warns")).toContainText("missing name");
-  const malformedMedicationIssues = await page.evaluate(() => (window as any).medicineIssues([null, {}]));
+  const malformedMedicationIssues = await page.evaluate(() => (window as unknown as ClinicalWindow).medicineIssues([null, {}]));
   expect(malformedMedicationIssues).toHaveLength(2);
   for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
     await expect(page.locator(`#med-0-${field}`)).toHaveAttribute("required", "");
