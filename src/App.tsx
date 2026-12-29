@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 type View = "home" | "prescription";
 const legacyUrl = new URL("./legacy.html", document.baseURI).toString();
-const fadeUp = { hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0, transition: { duration: 0.56, ease: [0.2, 0.8, 0.2, 1] } } };
+const fadeUp = { hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0, transition: { duration: 0.56, ease: "easeOut" } } };
 const stagger = { hidden: {}, visible: { transition: { staggerChildren: 0.12 } } };
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -28,7 +28,7 @@ function Home({ onOpenPrescription }: { onOpenPrescription: () => void }) {
           </motion.div>
           <motion.div className="hero-note" variants={fadeUp}><span className="note-icon" aria-hidden="true">✳</span><span><strong>Carefully considered.</strong><small>Clear communication. Thoughtful follow-up.</small></span></motion.div>
         </motion.div>
-        <motion.div className="hero-art" initial={{ opacity: 0, scale: 0.94, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.16, ease: [0.2, 0.8, 0.2, 1] }}>
+        <motion.div className="hero-art" initial={{ opacity: 0, scale: 0.94, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.16, ease: "easeOut" }}>
           <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
           <div className="art-panel">
             <div className="art-panel-top"><span>THE SILVER OAK DIFFERENCE</span><span>✳</span></div>
@@ -75,7 +75,7 @@ function Home({ onOpenPrescription }: { onOpenPrescription: () => void }) {
 export default function App() {
   const [view, setView] = useState<View>("home");
   const [failed, setFailed] = useState(false);
-  const openPrescription = () => { setFailed(false); setView("prescription"); window.scrollTo({ top: 0, behavior: "instant" }); };
+  const openPrescription = () => { setFailed(false); setView("prescription"); window.scrollTo({ top: 0, behavior: "auto" }); };
   return <div className={`site-shell view-${view}`}>
     <header className="site-header">
       <Brand />
