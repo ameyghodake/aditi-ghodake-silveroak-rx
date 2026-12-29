@@ -100,11 +100,6 @@
       </div>
       <div class="topbar-right">
         <span class="secure-indicator"><span aria-hidden="true"></span> Private clinical workspace</span>
-        <div class="rx-language" role="group" aria-label="Prescription language">
-          <span class="rx-language-label">Prescription language</span>
-          <button type="button" id="rxLangEn" class="rx-language-option is-active" aria-pressed="true">English</button>
-          <button type="button" id="rxLangMr" class="rx-language-option" aria-pressed="false">मराठी</button>
-        </div>
         <span class="today-label" id="todayLabel"></span>
       </div>
     </header>
@@ -194,7 +189,14 @@
       </div>
 
       <div class="paperwrap">
-        <p class="cap noprint">Live preview</p>
+        <div class="preview-toolbar noprint">
+          <p class="cap">Live preview</p>
+          <div class="rx-language" role="group" aria-label="Prescription language">
+            <span class="rx-language-label">Prescription language</span>
+            <button type="button" id="rxLangEn" class="rx-language-option is-active" aria-pressed="true">English</button>
+            <button type="button" id="rxLangMr" class="rx-language-option" aria-pressed="false">मराठी</button>
+          </div>
+        </div>
         <div class="paper" id="paper" role="region" aria-label="Live prescription preview"></div>
       </div>
     </section>
