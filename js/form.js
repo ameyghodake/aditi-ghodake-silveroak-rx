@@ -170,7 +170,7 @@ function paperHTML(r) {
      const instructions = medicineValue(m, 'instructions');
      return `<li><b>${esc(m.n)}</b><br><span>${esc(details)}</span>${instructions ? `<br><small>${L.instructions}: ${esc(instructions)}</small>` : ''}</li>`;
    }).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">Add medicines…</li>'}</ol>
-   ${r.advice ? `<div class="adv"><b>${L.advice}</b><br>${esc(r.advice).replace(/\\n/g, '<br>')}</div>` : ''}
+   ${r.advice ? `<div class="adv"><b>${L.advice}</b><br>${esc(r.advice).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${L.nextVisit}:</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
    <div class="ft">${L.footer} · ${esc(s.clinic)}</div>`;
