@@ -75,3 +75,8 @@ The prescription maker remains a compatibility-hosted workflow. The first clinic
 The current PDF generator is still a single tall canvas page, not an A4 paginated document. Prescription signing, immutable versions/amendments, draft autosave, patient 360, and server-enforced role permissions are not implemented. Do not treat this workspace as production-ready clinical software until those workflows and the associated backend controls are implemented and independently validated.
 
 Migrate each clinical feature into React only after its behavior, keyboard flow, data integrity, offline behavior, and release checks have parity coverage.
+
+
+### Prescription language
+
+The prescription output can be switched between English and Marathi from the language buttons above the live preview. The selected language is stored with the prescription and retained in cloud history without a database migration. Section labels and standard phrases are translated; medicine names, strengths, dosages, diagnosis, route/frequency values, and clinician-entered advice/instructions are preserved verbatim. Review the Marathi wording and the final prescription with the prescribing clinician before issuing it.
