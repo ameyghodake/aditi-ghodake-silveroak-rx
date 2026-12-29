@@ -429,3 +429,47 @@ table tr:hover td {
     box-shadow: none;
   }
 }
+
+/* Prescription language selector */
+.rx-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .82);
+}
+.rx-language-label {
+  padding: 0 8px 0 10px;
+  color: var(--mut);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rx-language-option {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--g2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.rx-language-option.is-active {
+  background: var(--g2);
+  color: #fff;
+  box-shadow: 0 2px 7px rgba(18, 61, 53, .2);
+}
+.rx-language-option:focus-visible {
+  outline: 3px solid #d4a84e;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .rx-language { order: -1; }
+  .rx-language-label { display: none; }
+}
