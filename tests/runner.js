@@ -199,7 +199,7 @@ test('Workflow','navigation marks the current tab for assistive tech',async()=>{
   }finally{a.done()}
 });
 test('Workflow','system status panel lists version, mode and sync state',async()=>{
-  const a=await boot();try{a.w.showTab('settings');const t=a.$('statBox').textContent;ok(t.includes('2.0.0')&&t.includes('Local')&&t.includes('Online'),t)}finally{a.done()}
+  const a=await boot();try{a.w.showTab('settings');const t=a.$('statBox').textContent;ok(t.includes('2.1.0')&&t.includes('Local')&&t.includes('Online'),t)}finally{a.done()}
 });
 
 // ================= cloud mode (mock Supabase) =================
