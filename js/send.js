@@ -41,13 +41,21 @@ function validate(needPhone) {
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
   const issues = medicineIssues(r.meds);
   if (issues.length) { toast('Complete all required medicine fields and resolve duplicates before continuing'); $('warns').focus(); return null }
+  const recordIssues = patientRecordIssues(r.patient);
+  if (recordIssues.length) {
+    toast(recordIssues[0]);
+    $('pMedicalStatus').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return null;
+  }
   if (needPhone && normPhone(r.patient.phone).length < 10) { toast('Enter a valid WhatsApp number'); return null }
   return r;
 }
 function persist(r) {
+  r.id = Date.now();
+  if (hasClinicalMeasurements(r.patient)) r.patient.vitalsRecordedAt = new Date(r.id).toISOString();
   const pt = upsertPatient(r.patient);
-  r.patientUid = pt.uid; r.uid = uuid(); r.id = Date.now(); r.sent = false; mark(r);
-  db.rx.unshift(r); save(); renderPatientSelect(); return r;
+  r.patientUid = pt.uid; r.uid = uuid(); r.sent = false; mark(r);
+  db.rx.unshift(r); save(); renderPatientSelect(); renderPatients(); return r;
 }
 const markSent = r => { r.sent = true; mark(r); save() };
 
@@ -97,8 +105,12 @@ $('saveOnly').onclick = guard(async () => {
 });
 $('print').onclick = () => { if (validate(false)) window.print() };
 $('clear').onclick = () => {
-  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow'].forEach(i => $(i).value = '');
+  ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow', 'pBpSystolic', 'pBpDiastolic', 'pGlucose', 'pHbA1c'].forEach(i => $(i).value = '');
   $('pAllStatus').value = 'unknown';
+  $('pDiabetes').value = 'unknown';
+  $('pHypertension').value = 'unknown';
+  $('pGlucoseType').value = '';
+  $('pMedicalStatus').textContent = 'Blood pressure and glucose readings are saved with this visit. The app does not interpret or classify results.';
   syncAllergyInput(false);
   selectedDiagnosisIds.clear();
   activeDiagnosisCategory = 'all'; activeMedicineCategory = 'all';
