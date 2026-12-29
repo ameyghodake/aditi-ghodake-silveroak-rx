@@ -24,6 +24,15 @@ function clinicReady() {
   toast('Add the registration number and clinic phone in Settings first'); showTab('settings'); $((s.reg || '').trim() ? 'sPhone' : 'sReg').focus();
   return false;
 }
+function confirmAllergyReview(patient) {
+  const value = String(patient.allergies || '').trim();
+  const message = value === 'No known allergies'
+    ? 'No known allergies has been recorded. Confirm this status with the patient before proceeding.'
+    : value
+      ? 'Known allergy information is recorded. Confirm it has been reviewed by the prescribing clinician.'
+      : 'Allergy status is not recorded. Confirm this limitation has been reviewed before proceeding.';
+  return confirm(message);
+}
 function validate(needPhone) {
   if (!clinicReady()) return null;
   const r = curRx();
@@ -31,14 +40,8 @@ function validate(needPhone) {
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
   const issues = medicineIssues(r.meds);
   if (issues.length) { toast('Complete all required medicine fields and resolve duplicates before continuing'); $('warns').focus(); return null }
-  const allergyStatus = $('pAllStatus').value;
-  const allergyConfirmation = allergyStatus === 'none'
-    ? 'No known allergies has been recorded. Confirm this status with the patient before proceeding.'
-    : allergyStatus === 'known'
-      ? 'Known allergy information is recorded. Confirm it has been reviewed by the prescribing clinician.'
-      : 'Allergy status is not recorded. Confirm this limitation has been reviewed before proceeding.';
-  if (allergyStatus === 'known' && !$('pAll').value.trim()) { toast('Enter the recorded allergy details'); $('pAll').focus(); return null }
-  if (!confirm(allergyConfirmation)) return null;
+  if ($('pAllStatus').value === 'known' && !$('pAll').value.trim()) { toast('Enter the recorded allergy details'); $('pAll').focus(); return null }
+  if (!confirmAllergyReview(r.patient)) return null;
   if (needPhone && normPhone(r.patient.phone).length < 10) { toast('Enter a valid WhatsApp number'); return null }
   return r;
 }
