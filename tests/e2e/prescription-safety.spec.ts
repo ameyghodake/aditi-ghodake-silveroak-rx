@@ -25,6 +25,8 @@ test("prescription composer requires clinician-entered structured medicine detai
 
   await page.getByRole("button", { name: "+ Add custom medicine" }).click();
   await expect(page.locator("#warns")).toContainText("missing name");
+  const malformedMedicationIssues = await page.evaluate(() => window.eval('medicineIssues([null, {}])'));
+  expect(malformedMedicationIssues).toHaveLength(2);
   for (const field of ["n", "strength", "dose", "route", "frequency", "duration", "quantity"]) {
     await expect(page.locator(`#med-0-${field}`)).toHaveAttribute("required", "");
   }
@@ -37,6 +39,28 @@ test("prescription composer requires clinician-entered structured medicine detai
   await page.locator("#med-0-duration").fill("Clinician-entered duration");
   await page.locator("#med-0-quantity").fill("Clinician-entered quantity");
   await expect(page.locator("#paper")).toContainText("Clinician-entered medicine");
+
+  const allergyPreservation = await page.evaluate(() => {
+    return window.eval(`
+      db.patients = [{ uid: 'existing', name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: 'Penicillin' }];
+      const current = upsertPatient({ name: 'Existing Patient', phone: '9876543210', age: '35', gender: 'Other', allergies: '' });
+      current.allergies;
+    `);
+  });
+  expect(allergyPreservation).toBe("Penicillin");
+
+  const textMessage = await page.evaluate(() => window.eval(`
+    buildMessage({
+      date: '29 Dec 2026',
+      patient: { name: 'Sample Patient', allergies: 'No known allergies' },
+      dx: 'Test diagnosis',
+      meds: [{ n: 'Sample medicine', strength: '10 mg', dose: '1 tablet', route: 'Oral', frequency: 'Once daily', duration: '3 days', quantity: '3' }],
+      advice: '',
+      follow: ''
+    });
+  `));
+  expect(textMessage).toContain("Allergy status:");
+  expect(textMessage).toContain("No known allergies recorded");
   await expect(page.locator("#paper")).toContainText("Strength: Verified strength");
   await expect(page.locator("#paper")).toContainText("Dosage: Clinician-entered dosage");
   await expect(page.locator("#paper")).toContainText("Route: Oral");
