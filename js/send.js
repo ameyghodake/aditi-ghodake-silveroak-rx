@@ -44,7 +44,7 @@ function validate(needPhone) {
   const recordIssues = patientRecordIssues(r.patient);
   if (recordIssues.length) {
     toast(recordIssues[0]);
-    $('pMedicalStatus').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('pAll').focus();
     return null;
   }
   if (needPhone && normPhone(r.patient.phone).length < 10) { toast('Enter a valid WhatsApp number'); return null }
@@ -52,7 +52,6 @@ function validate(needPhone) {
 }
 function persist(r) {
   r.id = Date.now();
-  if (hasClinicalMeasurements(r.patient)) r.patient.vitalsRecordedAt = new Date(r.id).toISOString();
   const pt = upsertPatient(r.patient);
   r.patientUid = pt.uid; r.uid = uuid(); r.sent = false; mark(r);
   db.rx.unshift(r); save(); renderPatientSelect(); renderPatients(); return r;
@@ -111,7 +110,7 @@ $('clear').onclick = () => {
   $('pHypertension').value = 'unknown';
   syncAllergyInput(false);
   selectedDiagnosisIds.clear();
-  activeDiagnosisCategory = 'all'; activeMedicineCategory = 'all';
+  activeDiagnosisCategory = 'all';
   $('dxSearch').value = '';
   $('pSel').value = ''; meds = []; renderMeds(); renderDiagnosisCatalog(); renderPaper();
 };
