@@ -223,6 +223,9 @@ test('Cloud','saving a prescription syncs patient + prescription once, with corr
     eq(a.ev('db.rx[0].language'),'mr','prescription language retained locally');
     await a.ev('syncNow()');await a.ev('syncNow()');
     eq(a.w.__store.prescriptions.length,1,'idempotent upsert');eq(a.ev('anyDirty()'),false,'dirty flags cleared');
+    await a.ev('loadAll()');
+    eq(a.ev('db.rx[0].language'),'mr','language restored from cloud history');
+    eq(a.ev('db.rx[0].patient.name'),'Cloud Patient','patient data restored');
   }finally{a.done()}
 });
 test('Cloud','failed sync backs off exponentially (bounded), then recovers with no data loss',async()=>{
