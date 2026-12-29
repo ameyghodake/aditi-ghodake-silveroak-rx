@@ -65,6 +65,9 @@ function rxCanvas(r) {
   return c;
 }
 async function makePDF(r) {
+  if (r.language === 'mr' && document.fonts && document.fonts.load) {
+    try { await document.fonts.load('28px "Noto Sans Devanagari"'); } catch (e) { /* system fallback remains available */ }
+  }
   const c = rxCanvas(r);
   const jpg = new Uint8Array(await new Promise(res => c.toBlob(b => b.arrayBuffer().then(res), 'image/jpeg', .93)));
   const k = 0.4798, w = (c.width * k).toFixed(2), h = (c.height * k).toFixed(2), enc = new TextEncoder(), parts = [], offs = []; let off = 0;
