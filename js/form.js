@@ -27,8 +27,8 @@ const RX_TEXT = {
 };
 const RX_ADVICE_MR = {
   'Avoid hot food/drink for 2 hours': '२ तास गरम अन्न किंवा पेय घेणे टाळा.',
-  'Warm saline rinses 3–4 times a day': 'दिवसातून ३–४ वेळा कोमट मिठाच्या पाण्याने गुळण्या करा.',
-  'No spitting or rinsing for 24 hrs after extraction': 'दात काढल्यानंतर २४ तास थुंकणे किंवा गुळण्या करणे टाळा.',
+  'Warm saline rinses 3–4 times a day': 'दिवसातून ३–४ वेळा कोमट मिठाच्या पाण्याने चूळ भरा.',
+  'No spitting or rinsing for 24 hrs after extraction': 'दात काढल्यानंतर २४ तास थुंकणे किंवा चूळ भरणे टाळा.',
   'Soft diet for 2 days': '२ दिवस मऊ आहार घ्या.',
   'Brush gently with soft brush': 'मऊ टूथब्रशने हलक्या हाताने दात घासा.',
   'Return immediately if swelling or fever': 'सूज किंवा ताप आल्यास त्वरित दवाखान्यात या.'
@@ -53,6 +53,10 @@ const RX_ROUTE_MR = {
 };
 function medicineRouteLabel(route, language) {
   return language === 'mr' ? (RX_ROUTE_MR[route] || route) : route;
+}
+function patientGenderLabel(gender, language) {
+  if (language !== 'mr') return gender || '';
+  return ({ Male: 'पुरुष', Female: 'स्त्री', Other: 'इतर' })[gender] || gender || '';
 }
 function allergyLabel(patient, language) {
   const value = String(patient && patient.allergies || '').trim();
@@ -186,7 +190,7 @@ function paperHTML(r) {
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
-   <div class="meta"><span><b>${L.patient}:</b> ${esc(p.name) || '—'}${p.age ? `, ${esc(p.age)} ${L.years}` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span><b>${L.date}:</b> ${esc(r.date)}</span></div>
+   <div class="meta"><span><b>${L.patient}:</b> ${esc(p.name) || '—'}${p.age ? `, ${esc(p.age)} ${L.years}` : ''}${p.gender ? `, ${esc(patientGenderLabel(p.gender, r.language))}` : ''}</span><span><b>${L.date}:</b> ${esc(r.date)}</span></div>
    ${allergies ? `<div class="meta"><span><b>${L.allergies}:</b> ${esc(allergies)}</span></div>` : ''}
    ${r.dx ? `<div class="meta"><span><b>${L.diagnosis}:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
