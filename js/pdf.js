@@ -14,7 +14,7 @@ function drawRx(ctx, W, H, r, paint) {
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
   if (paint) {
     ctx.font = `bold 32px ${SANS}`; ctx.fillStyle = '#10222c'; ctx.textAlign = 'left'; ctx.fillText(`${L.patient}: ${p.name}${p.age ? ', ' + p.age + ' ' + L.years : ''}${p.gender ? ', ' + p.gender : ''}`, M, y);
-    ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
+    ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(`${L.date}: ${r.date}`, W - M, y)
   }
   y += 46;
   wrap(L.allergies + ': ' + (p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#4d6370', 'left', 38));
