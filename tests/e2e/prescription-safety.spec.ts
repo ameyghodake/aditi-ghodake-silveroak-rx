@@ -387,4 +387,19 @@ test("patient medical record captures allergies, diabetes, blood pressure and bl
   await expect(page.locator("#pList")).toContainText("BP 136/84 mmHg");
   await expect(page.locator("#pList")).toContainText("Fasting glucose 118 mg/dL");
   await expect(page.locator("#pList")).toContainText("HbA1c 6.8%");
+
+  // Reopening a patient must show prior values as history, not prefill them as today's readings.
+  await page.locator('#pList [data-use="0"]').click();
+  await expect(page.locator("#pMedicalStatus")).toContainText("Previous record:");
+  await expect(page.locator("#pMedicalStatus")).toContainText("BP 136/84 mmHg");
+  await expect(page.locator("#pBpSystolic")).toHaveValue("");
+  await expect(page.locator("#pBpDiastolic")).toHaveValue("");
+  await expect(page.locator("#pGlucose")).toHaveValue("");
+  await expect(page.locator("#pHbA1c")).toHaveValue("");
+  const preservedProfile = await page.evaluate(() => JSON.parse(
+    (window as unknown as { eval: (source: string) => string }).eval("JSON.stringify(upsertPatient(curPatient()))")
+  ));
+  expect(preservedProfile.bpSystolic).toBe("136");
+  expect(preservedProfile.glucoseValue).toBe("118");
+  expect(preservedProfile.vitalsRecordedAt).toBeTruthy();
 });
