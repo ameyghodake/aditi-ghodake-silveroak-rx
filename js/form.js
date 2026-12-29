@@ -151,7 +151,8 @@ let selectedDiagnosisIds = new Set();
 let activeDiagnosisCategory = 'all';
 let activeMedicineCategory = 'all';
 function catalogLanguage() {
-  return $('rxLanguage').value === 'mr' ? 'mr' : 'en';
+  const languageInput = $('rxLanguage');
+  return languageInput && languageInput.value === 'mr' ? 'mr' : 'en';
 }
 function renderLanguageControl() {
   const language = catalogLanguage();
