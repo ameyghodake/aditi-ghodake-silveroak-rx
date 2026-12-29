@@ -1,12 +1,288 @@
 // ---------- prescription composer ----------
-function renderChips() {
-  $('tplChips').innerHTML = '<p class="note">No verified medicine catalogue is connected. Enter medicine details from a clinician-verified source; no drug or dose suggestions are provided.</p>';
-  $('dxChips').innerHTML = DX.map(d => `<button type="button">${esc(d)}</button>`).join('');
-  $('dxChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('dx').value = $('dx').value ? $('dx').value + ', ' + b.textContent : b.textContent; renderPaper() });
-  const adviceOptions = $('rxLanguage').value === 'mr' ? ADV.map(translateStandardAdvice) : ADV;
-  $('advChips').innerHTML = adviceOptions.map(d => `<button type="button">${esc(d)}</button>`).join('');
-  $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('advice').value += ($('advice').value ? '\n' : '') + b.textContent; renderPaper() });
+const DENTAL_DIAGNOSIS_GROUPS = [
+  { id: 'all', en: 'All diagnoses', mr: 'सर्व निदान' },
+  { id: 'restorative', en: 'Caries & restorative', mr: 'दंतक्षय व रिस्टोरेटिव्ह' },
+  { id: 'pulpal', en: 'Pulp & root', mr: 'पल्प व दाताचे मूळ' },
+  { id: 'periodontal', en: 'Gums & periodontal', mr: 'हिरड्या व पेरिओडॉन्टल' },
+  { id: 'oral-medicine', en: 'Oral medicine', mr: 'मुखरोग' },
+  { id: 'surgery', en: 'Oral surgery', mr: 'मुखशस्त्रक्रिया' },
+  { id: 'trauma', en: 'Dental trauma', mr: 'दंत दुखापत' },
+  { id: 'pediatric', en: 'Paediatric dentistry', mr: 'बालदंतचिकित्सा' },
+  { id: 'tmj', en: 'TMJ & occlusion', mr: 'जबड्याचा सांधा व दातांची जुळणी' },
+  { id: 'prosthetic', en: 'Prosthetic & implants', mr: 'कृत्रिम दात व इम्प्लांट' }
+];
+const DENTAL_DIAGNOSES = [
+  { id: 'dental-caries', group: 'restorative', en: 'Dental caries', mr: 'दात किडणे' },
+  { id: 'recurrent-caries', group: 'restorative', en: 'Recurrent caries', mr: 'पुन्हा झालेला दंतक्षय' },
+  { id: 'deep-caries', group: 'restorative', en: 'Deep caries', mr: 'खोल दंतक्षय' },
+  { id: 'early-childhood-caries', group: 'restorative', en: 'Early childhood caries', mr: 'लहान मुलांमधील दंतक्षय' },
+  { id: 'arrested-caries', group: 'restorative', en: 'Arrested caries', mr: 'स्थिरावलेला दंतक्षय' },
+  { id: 'fractured-restoration', group: 'restorative', en: 'Fractured restoration', mr: 'तुटलेली दातांची फिलिंग' },
+  { id: 'failed-restoration', group: 'restorative', en: 'Failed restoration', mr: 'निकामी झालेली फिलिंग' },
+  { id: 'cracked-tooth', group: 'restorative', en: 'Cracked tooth syndrome', mr: 'दाताला तडा जाण्याची समस्या' },
+  { id: 'enamel-fracture', group: 'restorative', en: 'Enamel fracture', mr: 'एनॅमलचा फ्रॅक्चर' },
+  { id: 'dentin-hypersensitivity', group: 'restorative', en: 'Dentin hypersensitivity', mr: 'दातांची अतिसंवेदनशीलता' },
+  { id: 'attrition', group: 'restorative', en: 'Attrition', mr: 'दात घासल्यामुळे होणारी झीज' },
+  { id: 'abrasion', group: 'restorative', en: 'Abrasion', mr: 'बाह्य घर्षणामुळे दातांची झीज' },
+  { id: 'erosion', group: 'restorative', en: 'Erosion', mr: 'आम्लामुळे दातांची झीज' },
+  { id: 'fluorosis', group: 'restorative', en: 'Dental fluorosis', mr: 'दंत फ्लोरोसिस' },
+  { id: 'enamel-hypoplasia', group: 'restorative', en: 'Enamel hypoplasia', mr: 'एनॅमलची अपुरी वाढ' },
+  { id: 'tooth-discoloration', group: 'restorative', en: 'Tooth discoloration', mr: 'दातांचा रंग बदलणे' },
+
+  { id: 'reversible-pulpitis', group: 'pulpal', en: 'Reversible pulpitis', mr: 'प्रतिवर्ती पल्पायटिस' },
+  { id: 'symptomatic-irreversible-pulpitis', group: 'pulpal', en: 'Symptomatic irreversible pulpitis', mr: 'लक्षणांसह अपरिवर्तनीय पल्पायटिस' },
+  { id: 'asymptomatic-irreversible-pulpitis', group: 'pulpal', en: 'Asymptomatic irreversible pulpitis', mr: 'लक्षणे नसलेला अपरिवर्तनीय पल्पायटिस' },
+  { id: 'pulp-necrosis', group: 'pulpal', en: 'Pulp necrosis', mr: 'पल्प नेक्रोसिस' },
+  { id: 'previously-initiated-therapy', group: 'pulpal', en: 'Previously initiated endodontic therapy', mr: 'पूर्वी सुरू केलेले रूट कॅनल उपचार' },
+  { id: 'previously-treated-tooth', group: 'pulpal', en: 'Previously treated tooth', mr: 'पूर्वी रूट कॅनल उपचार केलेला दात' },
+  { id: 'symptomatic-apical-periodontitis', group: 'pulpal', en: 'Symptomatic apical periodontitis', mr: 'मुळाच्या टोकाभोवती लक्षणीय दाह' },
+  { id: 'asymptomatic-apical-periodontitis', group: 'pulpal', en: 'Asymptomatic apical periodontitis', mr: 'मुळाच्या टोकाभोवती लक्षणे नसलेला दाह' },
+  { id: 'acute-apical-abscess', group: 'pulpal', en: 'Acute apical abscess', mr: 'तीव्र अपिकल फोड' },
+  { id: 'chronic-apical-abscess', group: 'pulpal', en: 'Chronic apical abscess', mr: 'दीर्घकालीन अपिकल फोड' },
+  { id: 'phoenix-abscess', group: 'pulpal', en: 'Phoenix abscess', mr: 'फिनिक्स फोड' },
+  { id: 'external-root-resorption', group: 'pulpal', en: 'External root resorption', mr: 'बाह्य मूळ शोष' },
+  { id: 'internal-root-resorption', group: 'pulpal', en: 'Internal root resorption', mr: 'अंतर्गत मूळ शोष' },
+  { id: 'pulp-polyp', group: 'pulpal', en: 'Pulp polyp', mr: 'पल्प पॉलिप' },
+
+  { id: 'dental-plaque', group: 'periodontal', en: 'Dental plaque', mr: 'दंत प्लाक' },
+  { id: 'calculus', group: 'periodontal', en: 'Dental calculus', mr: 'दातांवरील टार्टर' },
+  { id: 'plaque-gingivitis', group: 'periodontal', en: 'Plaque-induced gingivitis', mr: 'प्लाकमुळे झालेली हिरड्यांची सूज' },
+  { id: 'periodontitis', group: 'periodontal', en: 'Periodontitis', mr: 'पेरिओडॉन्टायटिस' },
+  { id: 'periodontal-abscess', group: 'periodontal', en: 'Periodontal abscess', mr: 'हिरड्यांभोवतीचा फोड' },
+  { id: 'necrotizing-gingivitis', group: 'periodontal', en: 'Necrotizing gingivitis', mr: 'नेक्रोटायझिंग जिंजिव्हायटिस' },
+  { id: 'necrotizing-periodontitis', group: 'periodontal', en: 'Necrotizing periodontitis', mr: 'नेक्रोटायझिंग पेरिओडॉन्टायटिस' },
+  { id: 'gingival-recession', group: 'periodontal', en: 'Gingival recession', mr: 'हिरड्या मागे सरकणे' },
+  { id: 'gingival-enlargement', group: 'periodontal', en: 'Gingival enlargement', mr: 'हिरड्यांची वाढ' },
+  { id: 'mucogingival-condition', group: 'periodontal', en: 'Mucogingival condition', mr: 'हिरड्या व श्लेष्मल त्वचेतील विकार' },
+  { id: 'tooth-mobility', group: 'periodontal', en: 'Tooth mobility', mr: 'दात हलणे' },
+  { id: 'peri-implant-mucositis', group: 'periodontal', en: 'Peri-implant mucositis', mr: 'इम्प्लांटभोवतीच्या हिरड्यांची सूज' },
+  { id: 'peri-implantitis', group: 'periodontal', en: 'Peri-implantitis', mr: 'इम्प्लांटभोवतीचा दाह' },
+
+  { id: 'aphthous-stomatitis', group: 'oral-medicine', en: 'Recurrent aphthous stomatitis', mr: 'वारंवार होणारे तोंडातील अल्सर' },
+  { id: 'traumatic-ulcer', group: 'oral-medicine', en: 'Traumatic oral ulcer', mr: 'तोंडातील जखमी व्रण' },
+  { id: 'oral-candidiasis', group: 'oral-medicine', en: 'Oral candidiasis', mr: 'तोंडातील कँडिडा संसर्ग' },
+  { id: 'denture-stomatitis', group: 'oral-medicine', en: 'Denture stomatitis', mr: 'कवळीमुळे झालेली तोंडातील सूज' },
+  { id: 'angular-cheilitis', group: 'oral-medicine', en: 'Angular cheilitis', mr: 'ओठांच्या कोपऱ्यातील सूज व भेगा' },
+  { id: 'herpes-labialis', group: 'oral-medicine', en: 'Herpes labialis', mr: 'ओठांवरील हर्पिस' },
+  { id: 'oral-lichen-planus', group: 'oral-medicine', en: 'Oral lichen planus', mr: 'ओरल लायकेन प्लॅनस' },
+  { id: 'oral-submucous-fibrosis', group: 'oral-medicine', en: 'Oral submucous fibrosis', mr: 'तोंडातील उपश्लेष्मल तंतुमयता' },
+  { id: 'leukoplakia', group: 'oral-medicine', en: 'Leukoplakia', mr: 'ल्युकोप्लाकिया' },
+  { id: 'erythroplakia', group: 'oral-medicine', en: 'Erythroplakia', mr: 'एरिथ्रोप्लाकिया' },
+  { id: 'potentially-malignant-disorder', group: 'oral-medicine', en: 'Oral potentially malignant disorder', mr: 'तोंडातील संभाव्य कर्कपूर्व विकार' },
+  { id: 'non-healing-ulcer', group: 'oral-medicine', en: 'Non-healing oral ulcer (needs assessment)', mr: 'न भरून येणारा तोंडातील व्रण (तपासणी आवश्यक)' },
+  { id: 'suspected-oral-malignancy', group: 'oral-medicine', en: 'Suspected oral malignancy (refer)', mr: 'तोंडाच्या कर्करोगाचा संशय (रेफर करा)' },
+  { id: 'geographic-tongue', group: 'oral-medicine', en: 'Geographic tongue', mr: 'जिओग्राफिक जीभ' },
+  { id: 'burning-mouth', group: 'oral-medicine', en: 'Burning mouth syndrome', mr: 'तोंडात जळजळ होण्याचा विकार' },
+  { id: 'xerostomia', group: 'oral-medicine', en: 'Xerostomia', mr: 'तोंड कोरडे पडणे' },
+  { id: 'mucocele', group: 'oral-medicine', en: 'Mucocele', mr: 'म्युकोसील' },
+  { id: 'ranula', group: 'oral-medicine', en: 'Ranula', mr: 'रॅन्युला' },
+  { id: 'sialolithiasis', group: 'oral-medicine', en: 'Sialolithiasis', mr: 'लाळग्रंथीतील खडा' },
+  { id: 'salivary-gland-swelling', group: 'oral-medicine', en: 'Salivary gland swelling', mr: 'लाळग्रंथीची सूज' },
+
+  { id: 'pericoronitis', group: 'surgery', en: 'Pericoronitis', mr: 'अर्धवट उगवलेल्या दाताभोवती हिरड्यांची सूज' },
+  { id: 'impacted-third-molar', group: 'surgery', en: 'Impacted third molar', mr: 'अडकलेली अक्कलदाढ' },
+  { id: 'retained-root', group: 'surgery', en: 'Retained root', mr: 'शिल्लक राहिलेले दाताचे मूळ' },
+  { id: 'radicular-cyst', group: 'surgery', en: 'Radicular cyst', mr: 'रॅडिक्युलर सिस्ट' },
+  { id: 'dentigerous-cyst', group: 'surgery', en: 'Dentigerous cyst', mr: 'डेंटिजरस सिस्ट' },
+  { id: 'odontogenic-infection', group: 'surgery', en: 'Odontogenic infection', mr: 'दातापासून उद्भवलेला संसर्ग' },
+  { id: 'odontogenic-abscess', group: 'surgery', en: 'Odontogenic abscess', mr: 'दातापासून उद्भवलेला फोड' },
+  { id: 'facial-cellulitis', group: 'surgery', en: 'Facial cellulitis', mr: 'चेहऱ्याच्या मऊ ऊतींचा पसरता संसर्ग' },
+  { id: 'trismus', group: 'surgery', en: 'Trismus', mr: 'तोंड उघडण्यास अडचण' },
+  { id: 'dry-socket', group: 'surgery', en: 'Alveolar osteitis (dry socket)', mr: 'दात काढल्यानंतरची कोरडी जखम' },
+  { id: 'oroantral-communication', group: 'surgery', en: 'Oroantral communication', mr: 'तोंड व मॅक्सिलरी सायनस यांतील जोड' },
+  { id: 'delayed-socket-healing', group: 'surgery', en: 'Delayed post-extraction healing', mr: 'दात काढल्यानंतर जखम भरण्यास विलंब' },
+
+  { id: 'crown-fracture-uncomplicated', group: 'trauma', en: 'Uncomplicated crown fracture', mr: 'पल्प न उघडलेला मुकुटाचा फ्रॅक्चर' },
+  { id: 'crown-fracture-complicated', group: 'trauma', en: 'Complicated crown fracture', mr: 'पल्प उघड झालेला मुकुटाचा फ्रॅक्चर' },
+  { id: 'root-fracture', group: 'trauma', en: 'Root fracture', mr: 'दाताच्या मुळाचा फ्रॅक्चर' },
+  { id: 'tooth-concussion', group: 'trauma', en: 'Tooth concussion', mr: 'दाताला झालेला धक्का' },
+  { id: 'tooth-subluxation', group: 'trauma', en: 'Tooth subluxation', mr: 'दाताचे सबलक्सेशन' },
+  { id: 'lateral-luxation', group: 'trauma', en: 'Lateral luxation', mr: 'दात बाजूला सरकणे' },
+  { id: 'extrusive-luxation', group: 'trauma', en: 'Extrusive luxation', mr: 'दात बाहेरच्या दिशेने सरकणे' },
+  { id: 'intrusive-luxation', group: 'trauma', en: 'Intrusive luxation', mr: 'दात हाडात आत ढकलला जाणे' },
+  { id: 'tooth-avulsion', group: 'trauma', en: 'Tooth avulsion', mr: 'दात पूर्णपणे बाहेर पडणे' },
+  { id: 'alveolar-fracture', group: 'trauma', en: 'Alveolar process fracture', mr: 'दातांना आधार देणाऱ्या हाडाचा फ्रॅक्चर' },
+  { id: 'soft-tissue-injury', group: 'trauma', en: 'Oral soft-tissue injury', mr: 'तोंडातील मऊ ऊतींची दुखापत' },
+
+  { id: 'retained-primary-tooth', group: 'pediatric', en: 'Retained primary tooth', mr: 'पडायचा राहिलेला दुधाचा दात' },
+  { id: 'delayed-eruption', group: 'pediatric', en: 'Delayed tooth eruption', mr: 'दात उगवण्यास विलंब' },
+  { id: 'eruption-cyst', group: 'pediatric', en: 'Eruption cyst', mr: 'दात उगवताना तयार होणारी सिस्ट' },
+  { id: 'premature-space-loss', group: 'pediatric', en: 'Space loss after premature tooth loss', mr: 'अकाली दात पडल्यामुळे जागा कमी होणे' },
+
+  { id: 'tmd', group: 'tmj', en: 'Temporomandibular disorder', mr: 'जबड्याच्या सांध्याचा विकार' },
+  { id: 'myofascial-pain', group: 'tmj', en: 'Myofascial pain dysfunction', mr: 'स्नायूंशी संबंधित चेहऱ्याची वेदना' },
+  { id: 'disc-displacement-reduction', group: 'tmj', en: 'Disc displacement with reduction', mr: 'डिस्कचे पुनःस्थितीकरणासह विस्थापन' },
+  { id: 'disc-displacement-no-reduction', group: 'tmj', en: 'Disc displacement without reduction', mr: 'डिस्कचे पुनःस्थितीकरणाशिवाय विस्थापन' },
+  { id: 'bruxism', group: 'tmj', en: 'Bruxism', mr: 'दात घासणे किंवा घट्ट आवळणे' },
+  { id: 'malocclusion', group: 'tmj', en: 'Malocclusion', mr: 'दातांची अयोग्य जुळणी' },
+  { id: 'crowding', group: 'tmj', en: 'Dental crowding', mr: 'दातांची गर्दी' },
+  { id: 'spacing', group: 'tmj', en: 'Dental spacing', mr: 'दातांमधील फट' },
+  { id: 'anterior-open-bite', group: 'tmj', en: 'Anterior open bite', mr: 'पुढील दातांमधील उघडी चावण्याची जागा' },
+  { id: 'deep-bite', group: 'tmj', en: 'Deep bite', mr: 'खोल चावा' },
+  { id: 'crossbite', group: 'tmj', en: 'Crossbite', mr: 'क्रॉसबाइट' },
+
+  { id: 'partial-edentulism', group: 'prosthetic', en: 'Partial edentulism', mr: 'काही दात नसणे' },
+  { id: 'complete-edentulism', group: 'prosthetic', en: 'Complete edentulism', mr: 'सर्व दात नसणे' },
+  { id: 'ill-fitting-denture', group: 'prosthetic', en: 'Ill-fitting denture', mr: 'नीट न बसणारी कवळी' },
+  { id: 'fractured-denture', group: 'prosthetic', en: 'Fractured denture', mr: 'तुटलेली कवळी' },
+  { id: 'denture-trauma', group: 'prosthetic', en: 'Traumatic denture ulcer', mr: 'कवळीमुळे झालेला व्रण' },
+  { id: 'crown-decementation', group: 'prosthetic', en: 'Prosthetic crown decementation', mr: 'क्राउनचे सिमेंट सुटणे' }
+];
+const DENTAL_MEDICINE_GROUPS = [
+  { id: 'all', en: 'All medicines', mr: 'सर्व औषधे' },
+  { id: 'analgesics', en: 'Pain relief', mr: 'वेदनाशामक' },
+  { id: 'oral-care', en: 'Mouth care', mr: 'तोंडाची निगा' },
+  { id: 'local-anaesthesia', en: 'Local anaesthesia', mr: 'स्थानिक भूल' },
+  { id: 'antimicrobials', en: 'Antibiotics · restricted', mr: 'प्रतिजैविके · मर्यादित वापर' }
+];
+const DENTAL_MEDICINES = [
+  { id: 'paracetamol', name: 'Paracetamol', group: 'analgesics', en: 'Analgesic', mr: 'वेदनाशामक' },
+  { id: 'ibuprofen', name: 'Ibuprofen', group: 'analgesics', en: 'NSAID analgesic', mr: 'दाह व वेदना कमी करणारे औषध' },
+  { id: 'clove-oil', name: 'Clove oil', group: 'oral-care', en: 'Traditional dental topical agent', mr: 'दातांसाठी बाह्योपचार' },
+  { id: 'chlorhexidine', name: 'Chlorhexidine gluconate mouthwash', group: 'oral-care', en: 'Antiseptic mouthwash', mr: 'जंतुनाशक माउथवॉश' },
+  { id: 'povidone-iodine', name: 'Povidone-iodine mouthwash', group: 'oral-care', en: 'Antiseptic mouthwash', mr: 'जंतुनाशक माउथवॉश' },
+  { id: 'tannic-acid-gum-paint', name: 'Tannic acid astringent gum paint', group: 'oral-care', en: 'Astringent gum paint', mr: 'हिरड्यांसाठी अॅस्ट्रिंजंट पेंट' },
+  { id: 'lignocaine', name: 'Lignocaine (lidocaine)', group: 'local-anaesthesia', en: 'Local anaesthetic', mr: 'स्थानिक भूल देणारे औषध' },
+  { id: 'amoxicillin', name: 'Amoxicillin', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' },
+  { id: 'metronidazole', name: 'Metronidazole', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' },
+  { id: 'amox-clav', name: 'Amoxicillin + clavulanic acid', group: 'antimicrobials', en: 'Antibiotic · restricted indication', mr: 'प्रतिजैविक · विशिष्ट कारण असल्यासच' }
+];
+let selectedDiagnosisIds = new Set();
+let activeDiagnosisCategory = 'all';
+let activeMedicineCategory = 'all';
+function catalogLanguage() {
+  return $('rxLanguage').value === 'mr' ? 'mr' : 'en';
 }
+function renderLanguageControl() {
+  const language = catalogLanguage();
+  const enSelected = language === 'en';
+  $('rxLanguageControl').innerHTML =
+    '<span id="rxLanguageLabel">Prescription output · औषधपत्र</span>' +
+    '<div class="rx-language-buttons" role="group" aria-labelledby="rxLanguageLabel">' +
+      '<button type="button" id="langEn" class="rx-language-button" data-rx-language="en" aria-pressed="' + enSelected + '">English</button>' +
+      '<button type="button" id="langMr" class="rx-language-button" data-rx-language="mr" aria-pressed="' + !enSelected + '">मराठी</button>' +
+    '</div><span class="rx-language-status" role="status" aria-live="polite">' +
+      (enSelected ? 'English output selected' : 'मराठी आवृत्ती निवडली') + '</span>' +
+    '<input type="hidden" id="rxLanguage" value="' + language + '">';
+}
+function diagnosisLabel(item, language) {
+  return item[language] || item.en;
+}
+function diagnosisText() {
+  const language = catalogLanguage();
+  const selected = DENTAL_DIAGNOSES.filter(item => selectedDiagnosisIds.has(item.id)).map(item => diagnosisLabel(item, language));
+  const custom = $('dx').value.trim();
+  return selected.concat(custom ? [custom] : []).join('; ');
+}
+function renderDiagnosisCatalog() {
+  const language = catalogLanguage();
+  const query = $('dxSearch').value.trim().toLocaleLowerCase();
+  $('dxCategories').innerHTML = DENTAL_DIAGNOSIS_GROUPS.map(group =>
+    '<button type="button" class="catalog-filter' + (activeDiagnosisCategory === group.id ? ' is-active' : '') +
+    '" data-dx-category="' + group.id + '" aria-pressed="' + (activeDiagnosisCategory === group.id) + '">' +
+    esc(group[language] || group.en) + '</button>'
+  ).join('');
+  const rows = DENTAL_DIAGNOSES.filter(item =>
+    (activeDiagnosisCategory === 'all' || item.group === activeDiagnosisCategory) &&
+    (!query || (item.en + ' ' + item.mr).toLocaleLowerCase().includes(query))
+  );
+  $('dxChips').innerHTML = rows.map(item => {
+    const selected = selectedDiagnosisIds.has(item.id);
+    const primary = diagnosisLabel(item, language);
+    const secondary = diagnosisLabel(item, language === 'en' ? 'mr' : 'en');
+    return '<button type="button" class="catalog-pill' + (selected ? ' is-selected' : '') +
+      '" data-dx-id="' + item.id + '" aria-pressed="' + selected + '">' +
+      '<span>' + esc(primary) + '</span><small>' + esc(secondary) + '</small>' +
+      '<span class="catalog-pill-state" aria-hidden="true">' + (selected ? '✓' : '+') + '</span></button>';
+  }).join('') || '<p class="catalog-empty">No diagnoses match this search.</p>';
+  const count = selectedDiagnosisIds.size;
+  $('dxSelectionSummary').textContent = count ?
+    (language === 'mr' ? count + ' निदाने निवडली' : count + ' diagnosis' + (count === 1 ? '' : 'es') + ' selected') :
+    (language === 'mr' ? 'निदान निवडण्यासाठी वरील पर्याय निवडा.' : 'Select one or more diagnoses above.');
+}
+function renderMedicineCatalog() {
+  const language = catalogLanguage();
+  const query = $('medCatalogSearch').value.trim().toLocaleLowerCase();
+  $('medCategories').innerHTML = DENTAL_MEDICINE_GROUPS.map(group =>
+    '<button type="button" class="catalog-filter' + (activeMedicineCategory === group.id ? ' is-active' : '') +
+    '" data-med-category="' + group.id + '" aria-pressed="' + (activeMedicineCategory === group.id) + '">' +
+    esc(group[language] || group.en) + '</button>'
+  ).join('');
+  const rows = DENTAL_MEDICINES.filter(item =>
+    (activeMedicineCategory === 'all' || item.group === activeMedicineCategory) &&
+    (!query || (item.name + ' ' + item.en + ' ' + item.mr).toLocaleLowerCase().includes(query))
+  );
+  $('tplChips').innerHTML = rows.map(item => {
+    const alreadyAdded = meds.some(m => String(m.n || '').trim().toLocaleLowerCase() === item.name.toLocaleLowerCase());
+    return '<button type="button" class="medicine-catalog-pill' + (alreadyAdded ? ' is-added' : '') +
+      '" data-medicine-id="' + item.id + '"' + (alreadyAdded ? ' disabled aria-disabled="true"' : '') + '>' +
+      '<span><b>' + esc(item.name) + '</b><small>' + esc(item[language] || item.en) + '</small></span>' +
+      '<span class="catalog-pill-state" aria-hidden="true">' + (alreadyAdded ? 'Added' : '+ Add') + '</span></button>';
+  }).join('') || '<p class="catalog-empty">No medicines match this search.</p>';
+  $('medicineCatalogNotice').textContent = activeMedicineCategory === 'antimicrobials'
+    ? 'Restricted category: antibiotics are not routine treatment for toothache, pulpitis or uncomplicated gingivitis. Confirm a bacterial indication and current ICMR guidance before selecting.'
+    : 'Selecting a medicine adds its name only. Strength, dosage, route, frequency, duration and quantity stay blank for the prescribing clinician to enter. No interaction or contraindication checker is connected.';
+}
+function renderAdviceChips() {
+  const language = catalogLanguage();
+  $('advChips').innerHTML = ADV.map((item, index) =>
+    '<button type="button" data-advice-index="' + index + '">' +
+    esc(language === 'mr' ? translateStandardAdvice(item) : item) + '</button>'
+  ).join('');
+}
+function renderChips() {
+  renderLanguageControl();
+  renderDiagnosisCatalog();
+  renderMedicineCatalog();
+  renderAdviceChips();
+}
+$('rxLanguageControl').addEventListener('click', event => {
+  const button = event.target.closest('[data-rx-language]');
+  if (button) setPrescriptionLanguage(button.dataset.rxLanguage);
+});
+$('dxCategories').addEventListener('click', event => {
+  const button = event.target.closest('[data-dx-category]');
+  if (!button) return;
+  activeDiagnosisCategory = button.dataset.dxCategory;
+  renderDiagnosisCatalog();
+});
+$('dxChips').addEventListener('click', event => {
+  const button = event.target.closest('[data-dx-id]');
+  if (!button) return;
+  const id = button.dataset.dxId;
+  if (selectedDiagnosisIds.has(id)) selectedDiagnosisIds.delete(id);
+  else selectedDiagnosisIds.add(id);
+  renderDiagnosisCatalog();
+  renderPaper();
+});
+$('dxSearch').addEventListener('input', renderDiagnosisCatalog);
+$('medCategories').addEventListener('click', event => {
+  const button = event.target.closest('[data-med-category]');
+  if (!button) return;
+  activeMedicineCategory = button.dataset.medCategory;
+  renderMedicineCatalog();
+});
+$('medCatalogSearch').addEventListener('input', renderMedicineCatalog);
+$('tplChips').addEventListener('click', event => {
+  const button = event.target.closest('[data-medicine-id]');
+  if (!button || button.disabled) return;
+  const item = DENTAL_MEDICINES.find(medicine => medicine.id === button.dataset.medicineId);
+  if (!item) return;
+  addMed({ n: item.name });
+  if (item.group === 'antimicrobials') {
+    toast('Antibiotic name added only. Confirm indication and enter the regimen from current clinical guidance.');
+  } else {
+    toast(item.name + ' added. Complete all medicine details before saving.');
+  }
+});
+$('advChips').addEventListener('click', event => {
+  const button = event.target.closest('[data-advice-index]');
+  if (!button) return;
+  const item = ADV[Number(button.dataset.adviceIndex)];
+  const value = catalogLanguage() === 'mr' ? translateStandardAdvice(item) : item;
+  $('advice').value += ($('advice').value ? '\n' : '') + value;
+  renderPaper();
+});
 const RX_TEXT = {
   en: {
     prescription: 'Prescription', patient: 'Patient', date: 'Date', years: 'yrs',
@@ -65,14 +341,11 @@ function allergyLabel(patient, language) {
 }
 function setPrescriptionLanguage(language) {
   const selected = language === 'mr' ? 'mr' : 'en';
+  if (selected === catalogLanguage()) return;
   $('rxLanguage').value = selected;
-  $('langEn').setAttribute('aria-pressed', String(selected === 'en'));
-  $('langMr').setAttribute('aria-pressed', String(selected === 'mr'));
   renderChips();
   renderPaper();
 }
-$('langEn').addEventListener('click', () => setPrescriptionLanguage('en'));
-$('langMr').addEventListener('click', () => setPrescriptionLanguage('mr'));
 
 function emptyMedicine() {
   return { n: '', generic: '', strength: '', dose: '', route: '', frequency: '', duration: '', quantity: '', instructions: '' };
@@ -82,6 +355,7 @@ function addMed(m = emptyMedicine()) {
   lastAdded = meds.length - 1;
   renderMeds(lastAdded);
   renderPaper();
+  renderMedicineCatalog();
 }
 function medicineValue(m, key) {
   if (!m || typeof m !== 'object') return '';
@@ -131,6 +405,7 @@ function renderMeds(newIdx = -1) {
     lastAdded = -1;
     renderMeds();
     renderPaper();
+    renderMedicineCatalog();
   }));
 }
 $('addMed').onclick = () => addMed();
@@ -155,7 +430,7 @@ const curRx = () => ({
   date: today(),
   language: $('rxLanguage').value === 'mr' ? 'mr' : 'en',
   patient: curPatient(),
-  dx: $('dx').value.trim(),
+  dx: diagnosisText(),
   meds: meds.map(m => ({
     ...m,
     frequency: medicineValue(m, 'frequency'),
