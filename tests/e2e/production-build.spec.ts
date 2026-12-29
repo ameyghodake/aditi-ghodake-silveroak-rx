@@ -53,7 +53,7 @@ test("production homepage is a customer-facing clinic website with working conta
   expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
 });
 
-test("private clinical workspace opens behind its existing sign-in gate", async ({ page }) => {
+test("staff workspace footer link opens the private clinical workspace behind its sign-in gate", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, "supabase", {
       configurable: true,
@@ -73,7 +73,9 @@ test("private clinical workspace opens behind its existing sign-in gate", async 
     body: "window.SUPABASE_CONFIG = { url: 'https://clinic-test.supabase.co', anon: 'test-publishable-key', allowSignup: false };",
   }));
 
-  await page.goto("/prescription-runtime.html", { waitUntil: "domcontentloaded" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: /Staff workspace/i }).click();
+  await expect(page).toHaveURL(/prescription-runtime\\.html$/);
   await expect(page).toHaveTitle(/Silver Oak Dental Clinic – Prescriptions/);
   await expect(page.locator("#auth")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Silver Oak Dental Clinic" })).toBeVisible();
