@@ -8,3 +8,35 @@ test("existing clinical regression suite passes against the preserved legacy run
   const result = await summary.innerText();
   expect(result, "legacy browser regression suite reported failures").toMatch(/^PASS: \d+ passed, 0 failed, \d+ total$/);
 });
+
+
+test("prescription output can switch between English and Marathi and remembers the choice", async ({ page }) => {
+  await page.goto("/prescription-runtime.html");
+  const english = page.locator("#rxLangEn");
+  const marathi = page.locator("#rxLangMr");
+
+  await expect(english).toHaveAttribute("aria-pressed", "true");
+  await marathi.click();
+  await expect(marathi).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("lang", "mr");
+
+  await page.locator("#pName").fill("Asha Patil");
+  await page.locator("#dx").fill("Acute pulpitis");
+  await page.locator("#addMed").click();
+  await page.locator('#meds [data-k="n"]').fill("Amoxicillin 500 mg");
+
+  await expect(page.locator("#paper")).toContainText("निदान:");
+  await expect(page.locator("#paper")).toContainText("जेवणानंतर");
+  const message = await page.evaluate(() => buildMessage(curRx()));
+  expect(message).toContain("औषधे");
+
+  await english.click();
+  await expect(english).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#paper")).toContainText("Diagnosis:");
+  await expect(page.locator("#paper")).toContainText("After food");
+
+  await marathi.click();
+  await page.reload();
+  await expect(marathi).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("lang", "mr");
+});
