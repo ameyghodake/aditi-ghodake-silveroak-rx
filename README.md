@@ -14,8 +14,7 @@ The production root is a React + Vite clinic homepage. The Prescription Maker op
 - `src/motion/Motion.css` — motion primitives and reduced-motion rules, colocated with motion infrastructure.
 - React stylesheets use component/page-oriented PascalCase filenames (`App.css`, `HomePage.css`) and are imported by their owning entry modules.
 - `css/` — legacy prescription workspace stylesheets, named by responsibility (`base`, `clinical-components`, `workspace-visuals`, `prescription-workspace`, `theme`, `layout`, `accessibility`, `interactions`, and `brand-theme`).
-- `public/css/` — generated-build mirror of the legacy workspace stylesheets; keep it synchronized through `tools/sync-legacy-assets.mjs`.
-- `src/styles/motion.css` and `src/motion/` — motion tokens and reduced-motion behavior.
+- `public/css/` — generated-build mirror of the legacy workspace stylesheets; keep it synchronized through `tools/sync-legacy-assets.mjs`. These files belong to the existing non-React clinical runtime, not the React component tree.
 - `prescription-runtime.html` — preserved clinical prescription runtime.
 - `legacy.html` — compatibility redirect to the homepage.
 
