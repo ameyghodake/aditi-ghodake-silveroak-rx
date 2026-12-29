@@ -22,7 +22,6 @@ type PrescriptionMedicine = {
 type ClinicalWindow = Window & {
   medicineIssues: (medicines: unknown[]) => string[];
   importDb: (backup: { patients: DemoPatient[]; rx: unknown[] }) => void;
-  db: { settings: { reg: string; phone: string } };
   validate: (needPhone: boolean) => unknown;
   upsertPatient: (patient: Omit<DemoPatient, "uid">) => DemoPatient;
   buildMessage: (prescription: {
@@ -101,10 +100,13 @@ test("prescription composer requires clinician-entered structured medicine detai
   await expect(page.locator("#paper")).toContainText("Route: Oral");
 
   await page.locator("#pName").fill("Sample Patient");
+  await page.locator('nav button[data-t="settings"]').click();
+  await page.locator("#sReg").fill("DENT-12345");
+  await page.locator("#sPhone").fill("9000000000");
+  await page.locator("#sSave").click();
+  await page.locator('nav button[data-t="new"]').click();
   const allergyGateCheck = await page.evaluate(() => {
     const app = window as unknown as ClinicalWindow;
-    app.db.settings.reg = "DENT-12345";
-    app.db.settings.phone = "9000000000";
     const originalConfirm = window.confirm;
     let confirmCalls = 0;
     window.confirm = () => { confirmCalls += 1; return false; };
