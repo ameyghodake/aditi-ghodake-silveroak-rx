@@ -36,7 +36,7 @@ function historyRows() {
   let rows = db.rx.map((r, i) => ({ r, i })).filter(({ r }) => {
     if (HF.status === 'opened' && !r.sent) return false;
     if (HF.status === 'saved' && r.sent) return false;
-    return !q || (r.patient.name + ' ' + r.patient.phone + ' ' + (r.dx || '') + ' ' + r.meds.map(m => m.n).join(' ')).toLowerCase().includes(q);
+    return !q || (r.patient.name + ' ' + r.patient.phone + ' ' + (r.dx || '') + ' ' + r.meds.map(m => m.n).join(' ') + ' ' + patientMedicalSummary(r.patient || {})).toLowerCase().includes(q);
   });
   rows.sort((a, b) => HF.sort === 'new' ? b.r.id - a.r.id : a.r.id - b.r.id);
   return rows;
@@ -44,8 +44,8 @@ function historyRows() {
 function renderHistory() {
   const host = $('hList'); if (loading()) { host.innerHTML = skeleton(); return }
   const all = historyRows(), list = all.slice(0, LIST.hPage * PAGE);
-  host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th></th></tr>` + list.map(({ r, i }, n) =>
-    `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td>${esc(r.date)}${r.demo ? ' <span class="pill">sample</span>' : ''}<br>${r.sent ? '<span class="pill ok">opened in WhatsApp</span>' : '<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx) || '—'}</td><td>${r.meds.map(m => esc(m.n)).join(', ')}</td>
+  host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th>Medical record</th><th></th></tr>` + list.map(({ r, i }, n) =>
+    `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td>${esc(r.date)}${r.demo ? ' <span class="pill">sample</span>' : ''}<br>${r.sent ? '<span class="pill ok">opened in WhatsApp</span>' : '<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx) || '—'}</td><td>${r.meds.map(m => esc(m.n)).join(', ')}</td><td class="patient-medical-summary">${esc(patientMedicalSummary(r.patient || {}))}</td>
     <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button> <button class="btn x" data-delrx="${i}" title="Delete" aria-label="Delete prescription for ${esc(r.patient.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'hPage') :
     `<p class="note">${db.rx.length ? 'No prescriptions match your filters.' : 'No prescriptions yet. Write one on the New Prescription tab.'}</p>`;
   const guardSend = r => {
