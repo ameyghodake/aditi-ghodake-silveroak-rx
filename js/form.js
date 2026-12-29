@@ -71,7 +71,7 @@ function syncAllergyInput(render = true) {
   const status = $('pAllStatus').value;
   const known = status === 'known';
   $('pAll').disabled = !known;
-  $('pAll').required = known;
+  $('pAll').required = false;
   $('pAll').placeholder = known ? 'Enter documented allergy details' : 'Select Known allergies to enter details';
   if (render) renderPaper();
 }
@@ -120,7 +120,7 @@ function paperHTML(r) {
     <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · Reg. No. ${esc(s.reg)}` : ''}</div>
     <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || 'Patient name'}</b>${p.age ? `, ${esc(p.age)} yrs` : ''}${p.gender ? `, ${esc(p.gender)}` : ''}</span><span>${esc(r.date)}</span></div>
-   <div class="meta allergy-status"><span><b>Allergy status:</b> ${p.allergies === 'No known allergies' ? 'No known allergies recorded — clinician confirmation required' : p.allergies ? esc(p.allergies) + ' · clinician review required' : 'Not recorded — verify before signing or sharing'}</span></div>
+   <div class="meta allergy-status"><span><b>Allergies:</b> ${p.allergies === 'No known allergies' ? 'No known allergies' : esc(p.allergies) || 'Not recorded'}</span></div>
    ${r.dx ? `<div class="meta"><span><b>Diagnosis:</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <ol>${r.meds.map(m => {
@@ -143,8 +143,8 @@ function paperHTML(r) {
 }
 function renderPaper() {
   const r = curRx();
-  const issues = [...allergyWarnings(), ...medicineIssues(r.meds)];
-  const html = issues.length ? `<div class="warn" role="alert"><b>Clinical review required</b><ul>${issues.map(issue => `<li>${esc(issue)}</li>`).join('')}</ul><span>No drug-interaction checking is enabled.</span></div>` : '';
+  const issues = medicineIssues(r.meds);
+  const html = issues.length ? `<div class="warn" role="alert"><b>Medicine details need attention</b><ul>${issues.map(issue => `<li>${esc(issue)}</li>`).join('')}</ul><span>No drug-interaction checking is enabled.</span></div>` : '';
   if ($('warns').innerHTML !== html) $('warns').innerHTML = html;
   $('paper').innerHTML = paperHTML(r);
   if (lastAdded >= 0) { const li = $('paper').querySelectorAll('ol li')[lastAdded]; if (li) li.classList.add('new'); lastAdded = -1 }
@@ -170,28 +170,6 @@ function fillPatient(p) {
   syncAllergyInput(false);
   renderPaper();
 }
-function reconcilePatientAllergies(patient) {
-  const existing = db.patients.find(candidate =>
-    normPhone(candidate.phone) === normPhone(patient.phone) &&
-    String(candidate.name || '').trim().toLowerCase() === String(patient.name || '').trim().toLowerCase()
-  );
-  const recorded = String(existing?.allergies || '').trim();
-  const current = String(patient.allergies || '').trim();
-  if (!recorded) return false;
-
-  if (!current) {
-    fillPatient(existing);
-    toast('Previously recorded allergy information has been loaded. Review it before continuing.');
-    return true;
-  }
-
-  if (current === 'No known allergies' && recorded !== 'No known allergies') {
-    return !confirm(`The existing patient record lists: ${recorded}. Confirm with the patient and prescribing clinician before replacing this with “No known allergies”. Continue with this explicit override?`);
-  }
-
-  return false;
-}
-
 function upsertPatient(p) {
   const key = normPhone(p.phone);
   const i = db.patients.findIndex(x => normPhone(x.phone) === key && String(x.name || '').trim().toLowerCase() === String(p.name || '').trim().toLowerCase());
