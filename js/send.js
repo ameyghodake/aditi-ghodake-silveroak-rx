@@ -3,8 +3,8 @@ function buildMessage(r) {
   const s = db.settings, p = r.patient, L = rxText(r.language), advice = prescriptionAdvice(r.advice, r.language);
   let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
   t += `\n*${L.prescription}* — *${L.date}:* ${r.date}\n*${L.patient}:* ${p.name}${p.age ? ', ' + p.age + ' ' + L.years : ''}\n`;
-  const allergyStatus = p.allergies === 'No known allergies' ? L.noKnownAllergies : p.allergies || L.notRecorded;
-  t += `*${L.allergies}:* ${allergyStatus}\n`;
+  const allergyStatus = allergyLabel(p, r.language);
+  if (allergyStatus) t += `*${L.allergies}:* ${allergyStatus}\n`;
   if (r.dx) t += `*${L.diagnosis}:* ${r.dx}\n`;
   t += `\n*${L.medicines}*\n`;
   r.meds.forEach((m, i) => {
@@ -12,7 +12,7 @@ function buildMessage(r) {
       m.generic ? L.generic + ': ' + m.generic : '',
       m.strength ? L.strength + ': ' + m.strength : '',
       m.dose ? L.dosage + ': ' + m.dose : '',
-      m.route ? L.route + ': ' + m.route : '',
+      m.route ? L.route + ': ' + medicineRouteLabel(m.route, r.language) : '',
       (m.frequency || m.f) ? L.frequency + ': ' + (m.frequency || m.f) : '',
       (m.duration || m.d) ? L.duration + ': ' + (m.duration || m.d) : '',
       m.quantity ? L.quantity + ': ' + m.quantity : ''
