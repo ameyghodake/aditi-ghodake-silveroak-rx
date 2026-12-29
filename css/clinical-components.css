@@ -441,3 +441,57 @@ table tr:hover td {
 .paper ol li { margin-bottom: 14px; line-height: 1.55; break-inside: avoid; }
 .paper ol li span { font-size: 12px; color: #4d6370; }
 @media (max-width: 480px) { .med-fields { grid-template-columns: minmax(0, 1fr); } .med-field-wide { grid-column: auto; } }
+
+
+/* Prescription language selector and Marathi script fallback. */
+.rx-language-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 12px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 700;
+}
+.rx-language-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.rx-language-button {
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  cursor: pointer;
+}
+.rx-language-button[aria-pressed="true"] {
+  background: var(--g2);
+  color: #fff;
+}
+.rx-language-button:focus-visible {
+  outline: 2px solid var(--g1);
+  outline-offset: 2px;
+}
+.paper[lang="mr"] {
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Mangal", system-ui, sans-serif;
+}
+.rx-section-title {
+  margin: 0 0 8px;
+  color: #0c232f;
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .rx-language-control { justify-content: space-between; }
+  .rx-language-button { padding-inline: 12px; }
+}
