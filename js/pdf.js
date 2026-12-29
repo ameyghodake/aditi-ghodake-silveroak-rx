@@ -17,7 +17,7 @@ function drawRx(ctx, W, H, r, paint) {
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
-  if (p.allergies) wrap('Allergies: ' + p.allergies, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
+  wrap('Allergy status: ' + (p.allergies ? p.allergies + ' — clinician review required' : 'Not recorded — verify before signing or sharing'), `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
   if (r.dx) wrap('Diagnosis: ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
   ln('Rx', M, `italic bold 104px ${SERIF}`, '#0c232f', 'left', 50);
@@ -25,8 +25,18 @@ function drawRx(ctx, W, H, r, paint) {
     const nf = `bold 33px ${SANS}`, nl = wrap(m.n, nf, CW - 70);
     if (paint) { ctx.font = nf; ctx.fillStyle = '#0c232f'; ctx.textAlign = 'left'; ctx.fillText((i + 1) + '.', M, y) }
     nl.forEach(l => ln(l, M + 60, nf, '#10222c', 'left', 42));
-    ln(`${m.f}   ×   ${m.d}`, M + 60, `28px ${SANS}`, '#4d6370', 'left', 38);
-    if (m.i) wrap(m.i, `italic 26px ${SANS}`, CW - 70).forEach(l => ln(l, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
+    const details = [
+      m.generic ? `Generic: ${m.generic}` : '',
+      m.strength ? `Strength: ${m.strength}` : '',
+      m.dose || '',
+      m.route || '',
+      m.frequency || m.f || '',
+      m.duration || m.d || '',
+      m.quantity ? `Qty: ${m.quantity}` : ''
+    ].filter(Boolean).join(' · ');
+    wrap(details, `26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `26px ${SANS}`, '#4d6370', 'left', 36));
+    const instructions = m.instructions || m.i || '';
+    if (instructions) wrap(instructions, `italic 26px ${SANS}`, CW - 70).forEach(line => ln(line, M + 60, `italic 26px ${SANS}`, '#6b7f8a', 'left', 34));
     y += 24;
   });
   if (r.advice) {
