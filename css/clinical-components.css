@@ -912,3 +912,11 @@ table tr:hover td {
 @media print {
   #rxLanguageControl { display: none !important; }
 }
+
+.workspace-intro { display:flex; align-items:center; justify-content:flex-end; margin:0 0 10px; }
+.rx-language-control { display:flex!important; visibility:visible!important; opacity:1!important; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+.rx-language-label { color:var(--mut); font-size:12px; font-weight:700; }
+.rx-language-buttons { display:inline-flex; gap:3px; padding:3px; border-radius:9px; background:#edf3ee; }
+.rx-language-button { min-height:36px; padding:7px 15px; border:0; border-radius:7px; background:transparent; color:var(--g2); font-weight:700; cursor:pointer; }
+.rx-language-button[aria-pressed="true"] { background:var(--g2); color:#fff; }
+@media(max-width:600px){.workspace-intro{justify-content:stretch}.rx-language-control{width:100%;justify-content:space-between}.rx-language-buttons{flex:1}.rx-language-button{flex:1}}
