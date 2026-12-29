@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("built production site renders the expanded homepage and opens the clinical workspace without browser errors", async ({ page }) => {
+test("production homepage is a customer-facing clinic website with working contact details", async ({ page }) => {
   const pageErrors: string[] = [];
   const failedLocalRequests: string[] = [];
   const badLocalResponses: string[] = [];
@@ -17,21 +17,28 @@ test("built production site renders the expanded homepage and opens the clinical
     }
   });
 
-  await page.route("**/config.js", route => route.fulfill({
-    status: 200,
-    contentType: "application/javascript",
-    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
-  }));
-
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page).toHaveTitle("Silver Oak Dental Clinic");
+  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Islampur");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Thoughtful care for/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /Know what to expect/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /Make the most of/i })).toBeAttached();
-  await expect(page.getByRole("list").filter({ has: page.getByText(/Bring a list of current medicines/i) })).toBeAttached();
-  await expect(page.getByRole("link", { name: "Patient guide" })).toHaveAttribute("href", "#patient-guide");
+  await expect(page.getByRole("heading", { name: /Your healthier smile/i })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
+  const phoneLinks = page.locator('a[href="tel:+917798363387"]');
+  await expect(phoneLinks).toHaveCount(2);
+  await expect(phoneLinks.first()).toBeVisible();
+  await expect(phoneLinks.last()).toBeVisible();
+  await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
+  await expect(page.locator(".visit-details-card address")).toContainText("Uran Islampur");
+  await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
+  await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
+  await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
+  await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
+
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await expect.poll(() => page.evaluate(async () => {
@@ -39,23 +46,48 @@ test("built production site renders the expanded homepage and opens the clinical
     return Boolean(registration?.active);
   })).toBe(true);
 
-  await page.getByRole("button", { name: /Open prescription maker/i }).click();
-  const clinical = page.frameLocator('iframe[title="Silver Oak Dental Clinic prescription maker"]');
-  await expect(clinical.locator("#main")).toBeVisible();
-  await expect(clinical.locator('nav button[data-t="new"]')).toBeVisible();
-
   expect(pageErrors, "uncaught browser exceptions").toEqual([]);
   expect(failedLocalRequests, "failed same-origin requests").toEqual([]);
   expect(badLocalResponses, "same-origin HTTP errors").toEqual([]);
 });
 
+test("private clinical workspace opens behind its existing sign-in gate, not from the public homepage", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "supabase", {
+      configurable: true,
+      value: {
+        createClient: () => ({
+          auth: {
+            onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+            getSession: async () => ({ data: { session: null } }),
+          },
+        }),
+      },
+    });
+  });
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: 'https://clinic-test.supabase.co', anon: 'test-publishable-key', allowSignup: false };",
+  }));
+
+  await page.goto("/prescription-runtime.html", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle(/Silver Oak Dental Clinic – Prescriptions/);
+  await expect(page.locator("#auth")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Silver Oak Dental Clinic" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+});
+
 test("expanded homepage stays usable without horizontal overflow across key viewport widths", async ({ page }) => {
-  for (const width of [320, 375, 390, 768, 1280]) {
+  for (const width of [320, 375, 390, 430, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
     await expect(page.locator("#your-visit")).toBeAttached();
     await expect(page.locator("#patient-guide")).toBeAttached();
+    await expect(page.locator("#services")).toBeAttached();
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
@@ -65,7 +97,7 @@ test("expanded homepage stays usable without horizontal overflow across key view
   }
 });
 
-test("legacy entry redirects to the homepage in the production build", async ({ page }) => {
+test("legacy entry redirects to the public clinic homepage", async ({ page }) => {
   await page.goto("/legacy.html", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();

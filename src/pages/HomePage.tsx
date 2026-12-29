@@ -2,17 +2,19 @@ import HeroSection from "./home/sections/HeroSection";
 import ApproachSection from "./home/sections/ApproachSection";
 import CareJourneySection from "./home/sections/CareJourneySection";
 import PatientGuideSection from "./home/sections/PatientGuideSection";
-import WorkspaceSection from "./home/sections/WorkspaceSection";
+import ClinicServicesSection from "./home/sections/ClinicServicesSection";
+import VisitUsSection from "./home/sections/VisitUsSection";
 import SiteFooter from "./home/sections/SiteFooter";
 
-export default function HomePage({ onOpenPrescription }: { onOpenPrescription: () => void }) {
+export default function HomePage() {
   return (
     <div className="home-page" id="home">
-      <HeroSection onOpenPrescription={onOpenPrescription} />
+      <HeroSection />
       <ApproachSection />
+      <ClinicServicesSection />
       <CareJourneySection />
       <PatientGuideSection />
-      <WorkspaceSection onOpenPrescription={onOpenPrescription} />
+      <VisitUsSection />
       <SiteFooter />
     </div>
   );

@@ -10,7 +10,7 @@ export default function SiteFooter() {
         <a href="#patient-guide">Patient guide</a>
       </nav>
       <p>Thoughtful care. Clear guidance. Healthier smiles.</p>
-      <span>© {new Date().getFullYear()} Silver Oak Dental Clinic</span>
+      <span>© {new Date().getFullYear()} Silver Oak Dentistry</span>
     </footer>
   );
 }

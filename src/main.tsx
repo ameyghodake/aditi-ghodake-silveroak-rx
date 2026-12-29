@@ -2,9 +2,9 @@ import React, { Component, type ErrorInfo, type ReactNode } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { MotionProvider } from "./motion/MotionProvider";
-import "./styles.css";
-import "./styles/homepage-sections.css";
-import "./styles/motion.css";
+import "./App.css";
+import "./pages/HomePage.css";
+import "./motion/Motion.css";
 
 type BoundaryState = { hasError: boolean };
 
@@ -23,12 +23,11 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, BoundaryState>
     if (this.state.hasError) {
       return (
         <main className="startup-error" role="alert">
-          <p className="eyebrow dark">SILVER OAK DENTAL CLINIC</p>
+          <p className="eyebrow dark">SILVER OAK DENTISTRY</p>
           <h1>We could not open the homepage.</h1>
-          <p>Your saved prescription data has not been changed. Reload the page or open the clinical workspace directly.</p>
+          <p>Please reload the page or try again in a moment.</p>
           <div className="startup-error-actions">
             <button type="button" onClick={() => window.location.reload()}>Reload homepage</button>
-            <a href="./prescription-runtime.html">Open prescription workspace</a>
           </div>
         </main>
       );

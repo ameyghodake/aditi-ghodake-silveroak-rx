@@ -1,4 +1,4 @@
-/* Additional homepage sections. Existing visual tokens live in styles.css. */
+/* Additional homepage sections. Shared visual tokens live in App.css. */
 .journey-section {
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
