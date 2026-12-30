@@ -75,7 +75,11 @@ export default function EquipmentWorkspace() {
     setBusy(true);
     setError("");
     try {
-      const membershipResult = await db.from("clinic_members").select("clinic_id,role").limit(1);
+      const sessionResult = await db.auth.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      const signedInUserId = sessionResult.data.session?.user.id ?? "";
+      if (!signedInUserId) throw new Error("Your session has expired. Please sign in again.");
+      const membershipResult = await db.from("clinic_members").select("clinic_id,role").eq("user_id", signedInUserId).limit(10);
       if (membershipResult.error) throw membershipResult.error;
       const memberships = Array.isArray(membershipResult.data) ? membershipResult.data as { clinic_id?: string; role?: string }[] : [];
       const selectedMembership = memberships[0];
