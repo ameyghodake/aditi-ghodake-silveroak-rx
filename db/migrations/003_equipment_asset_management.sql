@@ -245,4 +245,17 @@ drop policy if exists equipment_activity_log_append on public.equipment_activity
 create policy equipment_activity_log_append on public.equipment_activity_log
   for insert to authenticated with check (clinic_id in (select public.my_clinic_ids()));
 
+-- Explicit table permissions are required in addition to RLS policies.
+-- These grants are clinic-scoped by the policies above; no DELETE permission is given.
+grant select on public.equipment_categories,public.equipment_locations,public.equipment_assets,
+  public.equipment_warranties,public.equipment_maintenance_plans,public.equipment_work_orders,
+  public.equipment_breakdown_incidents,public.equipment_calibration_records,public.equipment_activity_log
+  to authenticated;
+grant insert, update on public.equipment_categories,public.equipment_locations,public.equipment_assets,
+  public.equipment_warranties,public.equipment_maintenance_plans,public.equipment_work_orders,
+  public.equipment_breakdown_incidents,public.equipment_calibration_records
+  to authenticated;
+grant insert on public.equipment_activity_log to authenticated;
+grant usage, select on sequence public.equipment_activity_log_id_seq to authenticated;
+
 insert into public.schema_migrations(version) values ('003_equipment_asset_management') on conflict do nothing;
