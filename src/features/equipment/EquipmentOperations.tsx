@@ -52,6 +52,7 @@ const initialCalibration = { equipment_id: "", calibration_type: "", performed_a
 const initialWarranty = { equipment_id: "", provider: "", warranty_type: "MANUFACTURER", starts_on: "", ends_on: "", covered_components: "", exclusions: "" };
 const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE", amount: "", incurred_on: todayIso(), invoice_reference: "", notes: "", provider_id: "", work_order_id: "" };
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
+const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
 export default function EquipmentOperations({ client, assets, onRefreshAssets }: Props) {
   const [section, setSection] = useState<Section>("overview");
@@ -76,6 +77,9 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
   const [providers, setProviders] = useState<Row[]>([]);
   const [checklistItems, setChecklistItems] = useState<Row[]>([]);
   const [notifications, setNotifications] = useState<Row[]>([]);
+  const [claims, setClaims] = useState<Row[]>([]);
+  const [contracts, setContracts] = useState<Row[]>([]);
+  const [activity, setActivity] = useState<Row[]>([]);
   const [activeOrder, setActiveOrder] = useState<string | null>(null);
   const [planForm, setPlanForm] = useState(initialPlan);
   const [orderForm, setOrderForm] = useState(initialOrder);
@@ -84,6 +88,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
   const [warrantyForm, setWarrantyForm] = useState(initialWarranty);
   const [expenseForm, setExpenseForm] = useState(initialExpense);
   const [providerForm, setProviderForm] = useState(initialProvider);
+  const [contractForm, setContractForm] = useState(initialContract);
   const [usageForm, setUsageForm] = useState(initialUsage);
   const [returnAsset, setReturnAsset] = useState("");
   const [returnNotes, setReturnNotes] = useState("");
@@ -148,7 +153,8 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       setMembers(memberRows.filter((item) => text(item, "clinic_id") === selectedClinic));
 
       const [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
-        expenseResult, providerResult, checklistResult, notificationResult] = await Promise.all([
+        expenseResult, providerResult, checklistResult, notificationResult, claimResult,
+        contractResult, activityResult] = await Promise.all([
         client.from("equipment_maintenance_plans").select("*").eq("clinic_id", selectedClinic).limit(500),
         client.from("equipment_work_orders").select("*").eq("clinic_id", selectedClinic).limit(500),
         client.from("equipment_breakdown_incidents").select("*").eq("clinic_id", selectedClinic).limit(500),
@@ -158,9 +164,13 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
         client.from("equipment_service_providers").select("*").eq("clinic_id", selectedClinic).limit(500),
         client.from("equipment_work_order_checklist_items").select("*").eq("clinic_id", selectedClinic).limit(500),
         client.from("equipment_notifications").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_warranty_claims").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_service_contracts").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_activity_log").select("*").eq("clinic_id", selectedClinic).order("occurred_at", { ascending: false }).limit(100),
       ]);
       const failed = [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
-        expenseResult, providerResult, checklistResult, notificationResult].find((result) => result.error);
+        expenseResult, providerResult, checklistResult, notificationResult, claimResult,
+        contractResult, activityResult].find((result) => result.error);
       if (failed?.error) throw failed.error;
       setPlans(list(planResult.data));
       setOrders(list(orderResult.data));
@@ -171,6 +181,9 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       setProviders(list(providerResult.data));
       setChecklistItems(list(checklistResult.data));
       setNotifications(list(notificationResult.data));
+      setClaims(list(claimResult.data));
+      setContracts(list(contractResult.data));
+      setActivity(list(activityResult.data));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Equipment operations could not be loaded. Confirm migration 004 is applied.");
     } finally {
