@@ -44,7 +44,8 @@ interface Props {
   onRefreshAssets: () => Promise<void>;
 }
 
-const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
+const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", usage_metric: "", usage_threshold: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
+const initialUsage = { equipment_id: "", metric: "", reading: "", unit: "", notes: "" };
 const initialOrder = { equipment_id: "", title: "", scheduled_at: "", priority: "MEDIUM", assigned_to: "", service_provider_id: "", estimated_minutes: "60", instructions: "", checklist_items: "" };
 const initialIncident = { equipment_id: "", category: "MECHANICAL", description: "", severity: "MEDIUM", usability: "USABLE", immediate_action: "" };
 const initialCalibration = { equipment_id: "", calibration_type: "", performed_at: "", due_at: "", provider: "", certificate_number: "", result: "PENDING", notes: "" };
@@ -79,6 +80,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
   const [warrantyForm, setWarrantyForm] = useState(initialWarranty);
   const [expenseForm, setExpenseForm] = useState(initialExpense);
   const [providerForm, setProviderForm] = useState(initialProvider);
+  const [usageForm, setUsageForm] = useState(initialUsage);
   const [returnAsset, setReturnAsset] = useState("");
   const [returnNotes, setReturnNotes] = useState("");
   const [returnWorkOrder, setReturnWorkOrder] = useState("");
@@ -186,8 +188,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
 
   async function savePlan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!clinicId || !planForm.equipment_id || !planForm.next_due_at) {
-      setError("Select equipment and the first due date before saving the plan.");
+    const usageBased = planForm.recurrence_unit === "USAGE";
+    if (!clinicId || !planForm.equipment_id || (!usageBased && !planForm.next_due_at) ||
+        (usageBased && (!planForm.usage_metric.trim() || Number(planForm.usage_threshold) <= 0))) {
+      setError("Select equipment and complete the date-based or usage-based recurrence fields.");
       return;
     }
     await runSave(async () => {
@@ -201,12 +205,32 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
         clinic_id: clinicId, equipment_id: planForm.equipment_id,
         title: planForm.title.trim(), maintenance_type: planForm.maintenance_type,
         recurrence_unit: planForm.recurrence_unit, recurrence_interval: Number(planForm.recurrence_interval),
-        next_due_at: new Date(planForm.next_due_at).toISOString(), timezone: "Asia/Kolkata",
-        instructions: planForm.instructions.trim(), checklist_template_id: templateId,
+        next_due_at: usageBased ? null : new Date(planForm.next_due_at).toISOString(),
+        usage_metric: usageBased ? planForm.usage_metric.trim() : "",
+        usage_threshold: usageBased ? Number(planForm.usage_threshold) : null,
+        timezone: "Asia/Kolkata", instructions: planForm.instructions.trim(),
+        checklist_template_id: templateId,
       });
       if (result.error) throw result.error;
       setPlanForm(initialPlan);
       setOk("Preventive maintenance plan saved.");
+    });
+  }
+
+  async function recordUsage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!usageForm.equipment_id || !usageForm.metric.trim() || !Number.isFinite(Number(usageForm.reading)) || Number(usageForm.reading) < 0) {
+      setError("Select equipment, metric and enter a valid non-negative reading.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.rpc("record_equipment_usage_reading", {
+        p_equipment_id: usageForm.equipment_id, p_metric: usageForm.metric.trim(),
+        p_reading: Number(usageForm.reading), p_unit: usageForm.unit.trim(), p_notes: usageForm.notes.trim(),
+      });
+      if (result.error) throw result.error;
+      setUsageForm(initialUsage);
+      setOk(String(result.data ?? 0) + " usage-triggered work order(s) generated.");
     });
   }
 
@@ -497,8 +521,8 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             <label>Equipment<select required value={planForm.equipment_id} onChange={(e) => setPlanForm({...planForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
             <label>Task / service title<input required maxLength={160} value={planForm.title} onChange={(e) => setPlanForm({...planForm,title:e.target.value})} placeholder="e.g. Manufacturer-recommended service" /></label>
             <div className="equipment-form-grid"><label>Maintenance type<select value={planForm.maintenance_type} onChange={(e) => setPlanForm({...planForm,maintenance_type:e.target.value})}><option value="PREVENTIVE">Preventive</option><option value="INSPECTION">Inspection</option><option value="CALIBRATION">Calibration</option><option value="CONDITION_BASED">Condition-based</option></select></label><label>First due date<input required type="datetime-local" value={planForm.next_due_at} onChange={(e) => setPlanForm({...planForm,next_due_at:e.target.value})} /></label></div>
-            <div className="equipment-form-grid"><label>Repeat every<select value={planForm.recurrence_unit} onChange={(e) => setPlanForm({...planForm,recurrence_unit:e.target.value})}><option value="DAY">Days</option><option value="WEEK">Weeks</option><option value="MONTH">Months</option><option value="YEAR">Years</option><option value="USAGE">Usage threshold</option></select></label><label>Interval<input required type="number" min="1" max="3650" value={planForm.recurrence_interval} onChange={(e) => setPlanForm({...planForm,recurrence_interval:e.target.value})} /></label></div>
-            {planForm.recurrence_unit === "USAGE" && <p className="equipment-form-note">Usage-based schedules require a recorded usage metric and threshold. Configure those readings before enabling automatic generation.</p>}
+            <div className="equipment-form-grid"><label>Repeat every<select value={planForm.recurrence_unit} onChange={(e) => setPlanForm({...planForm,recurrence_unit:e.target.value})}><option value="DAY">Days</option><option value="WEEK">Weeks</option><option value="MONTH">Months</option><option value="YEAR">Years</option><option value="USAGE">Usage threshold</option></select></label><label>{planForm.recurrence_unit === "USAGE" ? "Baseline interval" : "Interval"}<input required type="number" min="1" max="3650" value={planForm.recurrence_interval} onChange={(e) => setPlanForm({...planForm,recurrence_interval:e.target.value})} /></label></div>
+            {planForm.recurrence_unit === "USAGE" && <><div className="equipment-form-grid"><label>Usage metric<input required value={planForm.usage_metric} onChange={(e) => setPlanForm({...planForm,usage_metric:e.target.value})} placeholder="e.g. Autoclave cycles" /></label><label>Threshold (units)<input required type="number" min="0.01" step="0.01" value={planForm.usage_threshold} onChange={(e) => setPlanForm({...planForm,usage_threshold:e.target.value})} placeholder="e.g. 500" /></label></div><p className="equipment-form-note">A work order is generated when a recorded reading crosses the configured threshold from the last generated reading. Enter thresholds from manufacturer guidance or clinic-approved procedures.</p></>}
             <label>Instructions / manufacturer reference<input maxLength={1000} value={planForm.instructions} onChange={(e) => setPlanForm({...planForm,instructions:e.target.value})} placeholder="Record source document and manufacturer guidance" /></label>
             <label>Checklist name<input value={planForm.checklist_name} onChange={(e) => setPlanForm({...planForm,checklist_name:e.target.value})} placeholder="Optional checklist title" /></label>
             <label>Checklist items<textarea rows={3} value={planForm.checklist_items} onChange={(e) => setPlanForm({...planForm,checklist_items:e.target.value})} placeholder={"One clinic-approved step per line"} /></label>
@@ -539,6 +563,16 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             </article>;
           })}
           {orders.length === 0 && <p className="equipment-muted">No work orders yet. Create a one-time order or generate due orders from a maintenance plan.</p>}
+        </div>
+        <div className="equipment-ops-card equipment-ops-form">
+          <h3>Record equipment usage</h3>
+          <p>Usage readings trigger only plans configured for the same metric and an explicit threshold.</p>
+          <form className="equipment-form-inner" onSubmit={recordUsage}>
+            <label>Equipment<select required value={usageForm.equipment_id} onChange={(e) => setUsageForm({...usageForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <div className="equipment-form-grid"><label>Usage metric<input required value={usageForm.metric} onChange={(e) => setUsageForm({...usageForm,metric:e.target.value})} placeholder="Must match the plan metric" /></label><label>Current reading<input required type="number" min="0" step="0.01" value={usageForm.reading} onChange={(e) => setUsageForm({...usageForm,reading:e.target.value})} /></label></div>
+            <div className="equipment-form-grid"><label>Unit<input value={usageForm.unit} onChange={(e) => setUsageForm({...usageForm,unit:e.target.value})} placeholder="cycles / hours" /></label><label>Notes<input value={usageForm.notes} onChange={(e) => setUsageForm({...usageForm,notes:e.target.value})} /></label></div>
+            <button className="equipment-primary" disabled={saving || !clinicId}>Save usage reading</button>
+          </form>
         </div>
         <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Maintenance plans</h3><p>Configured recurrence rules</p></div></div>{plans.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · every {number(row,"recurrence_interval")} {labelCase(text(row,"recurrence_unit"))} · Next: {dateLabel(text(row,"next_due_at"))}</small></div><StatusPill value={row.enabled === false ? "CANCELLED" : "ACTIVE"} /></div>)}{plans.length === 0 && <p className="equipment-muted">No preventive maintenance plans recorded.</p>}</div>
       </div>}
