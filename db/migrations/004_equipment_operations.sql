@@ -365,6 +365,55 @@ create trigger equipment_work_order_checklist_guard
 
 -- Idempotent, timezone-aware generation. This function is initiated by an owner;
 -- a scheduler may call it later through a separately secured service-role job.
+-- Calendar recurrence helper. Month-end and leap-day dates are clamped
+-- rather than overflowing into the following month.
+create or replace function public.equipment_add_recurrence(
+  p_due timestamptz, p_unit text, p_interval integer, p_timezone text default 'Asia/Kolkata'
+) returns timestamptz language plpgsql stable set search_path = public as $
+declare
+  v_local timestamp without time zone;
+  v_target_month timestamp without time zone;
+  v_day integer;
+  v_last_day integer;
+  v_time_interval interval;
+begin
+  if p_due is null then return null; end if;
+  if p_interval is null or p_interval < 1 or p_interval > 3650 then
+    raise exception 'Recurrence interval must be between 1 and 3650';
+  end if;
+  if p_unit not in ('DAY','WEEK','MONTH','YEAR') then
+    raise exception 'Unsupported calendar recurrence unit: %', p_unit;
+  end if;
+  if coalesce(p_timezone,'') = '' then
+    raise exception 'A valid IANA timezone is required';
+  end if;
+
+  v_local := p_due at time zone p_timezone;
+  v_time_interval := make_interval(
+    hours => extract(hour from v_local)::integer,
+    mins => extract(minute from v_local)::integer,
+    secs => extract(second from v_local)
+  );
+
+  if p_unit = 'DAY' then
+    v_local := v_local + make_interval(days => p_interval);
+  elsif p_unit = 'WEEK' then
+    v_local := v_local + make_interval(days => 7 * p_interval);
+  elsif p_unit = 'MONTH' then
+    v_day := extract(day from v_local)::integer;
+    v_target_month := date_trunc('month', v_local) + make_interval(months => p_interval);
+    v_last_day := extract(day from (v_target_month + interval '1 month - 1 day'))::integer;
+    v_local := v_target_month + make_interval(days => least(v_day, v_last_day) - 1) + v_time_interval;
+  elsif p_unit = 'YEAR' then
+    v_day := extract(day from v_local)::integer;
+    v_target_month := date_trunc('month', v_local) + make_interval(years => p_interval);
+    v_last_day := extract(day from (v_target_month + interval '1 month - 1 day'))::integer;
+    v_local := v_target_month + make_interval(days => least(v_day, v_last_day) - 1) + v_time_interval;
+  end if;
+
+  return v_local at time zone p_timezone;
+end $;
+
 create or replace function public.generate_equipment_due_work_orders(p_clinic_id uuid, p_horizon_days integer default 14)
 returns integer language plpgsql security invoker set search_path = public as $$
 declare
@@ -415,12 +464,10 @@ begin
           from public.equipment_maintenance_checklist_template_items i
           where i.clinic_id=v_plan.clinic_id and i.template_id=v_plan.checklist_template_id;
       end if;
-      v_next := case v_plan.recurrence_unit
-        when 'DAY' then ((v_due at time zone v_plan.timezone) + make_interval(days => v_plan.recurrence_interval)) at time zone v_plan.timezone
-        when 'WEEK' then ((v_due at time zone v_plan.timezone) + make_interval(days => 7 * v_plan.recurrence_interval)) at time zone v_plan.timezone
-        when 'MONTH' then ((v_due at time zone v_plan.timezone) + make_interval(months => v_plan.recurrence_interval)) at time zone v_plan.timezone
-        when 'YEAR' then ((v_due at time zone v_plan.timezone) + make_interval(years => v_plan.recurrence_interval)) at time zone v_plan.timezone
-        else null end;
+      v_next := public.equipment_add_recurrence(
+        v_due, v_plan.recurrence_unit, v_plan.recurrence_interval,
+        coalesce(nullif(v_plan.timezone,''),'Asia/Kolkata')
+      );
       exit when v_next is null or v_next <= v_due;
       v_due := v_next;
     end loop;
@@ -715,6 +762,7 @@ grant select, insert, update on public.equipment_service_providers,public.equipm
   public.equipment_expenses,public.equipment_work_order_checklist_items,public.equipment_notifications
   to authenticated;
 grant select on public.equipment_status_history,public.equipment_return_to_service_approvals to authenticated;
+grant execute on function public.equipment_add_recurrence(timestamptz,text,integer,text) to authenticated;
 grant execute on function public.generate_equipment_due_work_orders(uuid,integer) to authenticated;
 grant execute on function public.record_equipment_usage_reading(uuid,text,numeric,text,text) to authenticated;
 grant execute on function public.report_equipment_breakdown(uuid,text,text,text,text,text) to authenticated;
