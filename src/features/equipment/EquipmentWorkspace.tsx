@@ -441,7 +441,10 @@ export default function EquipmentWorkspace() {
       const rows = parseCsv(await file.text());
       if (rows.length > 500) throw new Error("Import is limited to 500 rows per batch.");
       const existingCodes = new Set(assets.map((asset) => asset.asset_code.toLowerCase()));
+      const existingTags = new Set(assets.map((asset) => (asset.asset_tag ?? "").toLowerCase()).filter(Boolean));
       const batchCodes = new Set<string>();
+      const batchTags = new Set<string>();
+      const batchSerials = new Set<string>();
       const payload = rows.map((row, index) => {
         const rowNumber = index + 2;
         const assetCode = (row.asset_code ?? "").trim();
@@ -455,12 +458,24 @@ export default function EquipmentWorkspace() {
         const manufacturer = (row.manufacturer ?? "").trim();
         const model = (row.model ?? "").trim();
         const serialNumber = (row.serial_number ?? "").trim();
-        if (serialNumber && manufacturer && model && assets.some((asset) =>
-          asset.manufacturer.toLowerCase() === manufacturer.toLowerCase() &&
-          asset.model.toLowerCase() === model.toLowerCase() &&
-          asset.serial_number.toLowerCase() === serialNumber.toLowerCase()
-        )) {
-          throw new Error("Row " + rowNumber + ": serial number is already registered for this manufacturer and model.");
+        if (serialNumber && manufacturer && model) {
+          const serialKey = [manufacturer, model, serialNumber].map((value) => value.toLowerCase()).join("|");
+          if (batchSerials.has(serialKey) || assets.some((asset) =>
+            asset.manufacturer.toLowerCase() === manufacturer.toLowerCase() &&
+            asset.model.toLowerCase() === model.toLowerCase() &&
+            asset.serial_number.toLowerCase() === serialNumber.toLowerCase()
+          )) {
+            throw new Error("Row " + rowNumber + ": serial number is already registered for this manufacturer and model.");
+          }
+          batchSerials.add(serialKey);
+        }
+        const assetTag = (row.asset_tag ?? "").trim();
+        if (assetTag) {
+          const normalizedTag = assetTag.toLowerCase();
+          if (existingTags.has(normalizedTag) || batchTags.has(normalizedTag)) {
+            throw new Error("Row " + rowNumber + ": asset tag " + assetTag + " is already registered.");
+          }
+          batchTags.add(normalizedTag);
         }
         const categoryName = (row.category ?? "").trim().toLowerCase();
         const locationName = (row.location ?? "").trim().toLowerCase();
@@ -472,6 +487,22 @@ export default function EquipmentWorkspace() {
         if (!["ACTIVE", "OUT_OF_SERVICE", "UNDER_MAINTENANCE", "RETIRED"].includes(status)) {
           throw new Error("Row " + rowNumber + ": invalid equipment status.");
         }
+        const condition = (row.condition ?? "UNKNOWN").toUpperCase();
+        if (!["EXCELLENT", "GOOD", "FAIR", "POOR", "UNKNOWN"].includes(condition)) {
+          throw new Error("Row " + rowNumber + ": invalid equipment condition.");
+        }
+        const parseDateField = (field: string) => {
+          const value = (row[field] ?? "").trim();
+          if (!value) return null;
+          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+            throw new Error("Row " + rowNumber + ": " + field + " must use YYYY-MM-DD format.");
+          }
+          const date = new Date(value + "T00:00:00.000Z");
+          if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+            throw new Error("Row " + rowNumber + ": " + field + " is not a valid calendar date.");
+          }
+          return value;
+        };
         const cost = row.purchase_cost ? Number(row.purchase_cost) : null;
         if (cost !== null && (!Number.isFinite(cost) || cost < 0)) {
           throw new Error("Row " + rowNumber + ": purchase_cost must be a non-negative number.");
@@ -479,17 +510,17 @@ export default function EquipmentWorkspace() {
         return {
           clinic_id: clinicId, asset_code: assetCode, name,
           manufacturer, model, serial_number: serialNumber,
-          asset_tag: (row.asset_tag ?? "").trim() || null,
+          asset_tag: assetTag || null,
           description: (row.description ?? "").trim(),
           category_id: category?.id ?? null, location_id: location?.id ?? null,
           floor: (row.floor ?? "").trim(), room: (row.room ?? "").trim(),
           workstation: (row.workstation ?? "").trim(), department: (row.department ?? "").trim(),
           supplier_name: (row.supplier_name ?? "").trim(), invoice_number: (row.invoice_number ?? "").trim(),
-          purchase_date: (row.purchase_date ?? "").trim() || null,
-          purchase_cost: cost, installed_on: (row.installed_on ?? "").trim() || null,
-          commissioned_on: (row.commissioned_on ?? "").trim() || null,
-          expected_replacement_date: (row.expected_replacement_date ?? "").trim() || null,
-          status, condition: (row.condition ?? "UNKNOWN").toUpperCase(), notes: (row.notes ?? "").trim(),
+          purchase_date: parseDateField("purchase_date"),
+          purchase_cost: cost, installed_on: parseDateField("installed_on"),
+          commissioned_on: parseDateField("commissioned_on"),
+          expected_replacement_date: parseDateField("expected_replacement_date"),
+          status, condition, notes: (row.notes ?? "").trim(),
         };
       });
       const result = await client.from("equipment_assets").insert(payload);
