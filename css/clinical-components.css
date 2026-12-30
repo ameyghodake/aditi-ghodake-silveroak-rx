@@ -429,3 +429,139 @@ table tr:hover td {
     box-shadow: none;
   }
 }
+
+/* Prescription language — refined segmented control matching the clinic workspace. */
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.preview-toolbar .cap {
+  margin: 0;
+  flex: 1;
+}
+
+.rx-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #dce7df;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #f5f9f5, #edf4ef);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 7px rgba(24, 55, 44, .045);
+}
+
+.rx-language-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px 0 9px;
+  color: #61766b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .65px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rx-language-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #79a895;
+  box-shadow: 0 0 0 3px rgba(121, 168, 149, .16);
+}
+
+.rx-language-option,
+.rx-language-option.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 82px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #526c5d;
+  box-shadow: none;
+  font-family: "Open Sans", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.rx-language-option:hover {
+  background: rgba(255, 255, 255, .75);
+  color: #174b40;
+  transform: translateY(-1px);
+}
+
+.rx-language-option.is-active {
+  border-color: rgba(23, 75, 64, .08);
+  font-weight: 700;
+  background: linear-gradient(145deg, #1b5a4a, #123d35);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(18, 61, 53, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+
+.rx-language-option.is-active:hover {
+  background: linear-gradient(145deg, #205f4e, #174b40);
+  color: #fff;
+}
+
+.rx-language-option:focus-visible {
+  outline: 3px solid #8bb99a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .preview-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .rx-language {
+    align-self: flex-end;
+  }
+}
+
+@media (max-width: 380px) {
+  .preview-toolbar,
+  .paperwrap,
+  .paper {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .rx-language {
+    width: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* The label is redundant at the narrowest widths; keep both choices visible. */
+  .rx-language-label {
+    display: none;
+  }
+
+  .rx-language-option {
+    min-width: 74px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-language-option {
+    transition: none;
+  }
+}

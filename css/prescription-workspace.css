@@ -237,7 +237,10 @@ body {
 }
 
 .app-main {
-  width: calc(100% - 248px);
+  box-sizing: border-box;
+  /* Auto width accounts for the navigation rail and padding without creating
+     a wider-than-viewport content box. */
+  width: auto;
   max-width: none;
   margin: 0 0 0 248px;
   padding: 0 clamp(24px, 4vw, 64px) 72px;
@@ -474,15 +477,24 @@ body {
   }
 
   .app-main {
-    width: calc(100% - 214px);
+    width: auto;
     margin-left: 214px;
     padding-left: 24px;
     padding-right: 24px;
   }
 
+  /* Stack the editor and preview before the two-column layout becomes cramped. */
   #t-new.grid {
-    grid-template-columns: minmax(0, 1fr) minmax(330px, .9fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 17px;
+  }
+
+  #t-new>.paperwrap {
+    position: relative;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+    min-width: 0;
   }
 
   .paper {

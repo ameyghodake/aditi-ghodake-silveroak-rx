@@ -2,15 +2,15 @@
 function buildMessage(r) {
   const s = db.settings, p = r.patient;
   let t = `🦷 *${s.clinic}*\n${s.doc}${s.qual ? ', ' + s.qual : ''}\n${s.phone ? '📞 ' + s.phone + '\n' : ''}`;
-  t += `\n*Prescription* — ${r.date}\n*Patient:* ${p.name}${p.age ? ', ' + p.age + ' yrs' : ''}\n`;
-  if (r.dx) t += `*Diagnosis:* ${r.dx}\n`;
-  t += `\n*Medicines*\n`;
-  r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + m.i + '_' : ''}\n` });
-  if (r.advice) t += `\n*Advice*\n${r.advice}\n`;
-  if (r.follow) t += `\n📅 *Next visit:* ${fmtDate(r.follow)}\n`;
+  t += `\n*${rxText('Prescription')}* — ${r.date}\n*${rxText('Patient:')}* ${p.name}${p.age ? ', ' + p.age + ' ' + rxText('yrs') : ''}\n`;
+  if (r.dx) t += `*${rxText('Diagnosis:')}* ${r.dx}\n`;
+  t += `\n*${rxText('Medicines')}*\n`;
+  r.meds.forEach((m, i) => { t += `${i + 1}. *${m.n}* — ${m.f} × ${m.d}${m.i ? '\n    _' + rxText(m.i) + '_' : ''}\n` });
+  if (r.advice) t += `\n*${rxText('Advice')}*\n${rxAdviceText(r.advice)}\n`;
+  if (r.follow) t += `\n📅 *${rxText('Next visit:')}* ${fmtDate(r.follow)}\n`;
   return t + `\nGet well soon! 😊`;
 }
-const shortMsg = r => `Hello ${r.patient.name}, please find your prescription from ${db.settings.clinic} attached.\n— ${db.settings.doc}`;
+const shortMsg = r => `Hello ${r.patient.name}, ${rxText('Please find your prescription from our clinic attached.')} ${db.settings.clinic}.\n— ${db.settings.doc}`;
 const openWA = (r, text) => window.open('https://wa.me/' + normPhone(r.patient.phone) + '?text=' + encodeURIComponent(text), '_blank');
 
 // A prescription must carry the doctor's registration number and the clinic phone.
