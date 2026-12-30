@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import "./equipment.css";
 
-type QueryResult = { data: unknown; error: Error | null };\ntype EquipmentQuery = {\n  select: (columns?: string) => EquipmentQuery;\n  is: (column: string, value: null) => EquipmentQuery;\n  order: (column: string) => Promise<QueryResult>;\n  insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;\n  update: (values: Record<string, unknown>) => EquipmentQuery;\n  eq: (column: string, value: string) => EquipmentQuery;\n  single: () => Promise<QueryResult>;\n  then: (resolve: (result: QueryResult) => unknown) => Promise<unknown>;\n};\ntype SupabaseClient = {
+type QueryResult = { data: unknown; error: Error | null };\ntype EquipmentQuery = PromiseLike<QueryResult> & {\n  select: (columns?: string) => EquipmentQuery;\n  is: (column: string, value: null) => EquipmentQuery;\n  order: (column: string) => Promise<QueryResult>;\n  insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;\n  update: (values: Record<string, unknown>) => EquipmentQuery;\n  eq: (column: string, value: string) => EquipmentQuery;\n  single: () => Promise<QueryResult>;\n};\ntype SupabaseClient = {
   auth: {
     getSession: () => Promise<{ data: { session: { user: { id: string; email?: string } } | null }; error: Error | null }>;
     signInWithPassword: (credentials: { email: string; password: string }) => Promise<{ error: Error | null }>;
