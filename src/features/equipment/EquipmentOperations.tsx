@@ -110,6 +110,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       const memberRows = list(membershipResult.data);
       const membership = memberRows.find((item) => text(item, "user_id") === currentUser);
       const selectedClinic = assets[0]?.clinic_id ?? (membership ? text(membership, "clinic_id") : "");
+      if (!selectedClinic) throw new Error("No clinic membership was found for this signed-in account.");
       setUserId(currentUser);
       setClinicId(selectedClinic);
       setRole(membership ? text(membership, "role") : "staff");
@@ -117,15 +118,15 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
 
       const [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
         expenseResult, providerResult, checklistResult, notificationResult] = await Promise.all([
-        client.from("equipment_maintenance_plans").select("*").limit(500),
-        client.from("equipment_work_orders").select("*").limit(500),
-        client.from("equipment_breakdown_incidents").select("*").limit(500),
-        client.from("equipment_calibration_records").select("*").limit(500),
-        client.from("equipment_warranties").select("*").limit(500),
-        client.from("equipment_expenses").select("*").limit(500),
-        client.from("equipment_service_providers").select("*").limit(500),
-        client.from("equipment_work_order_checklist_items").select("*").limit(500),
-        client.from("equipment_notifications").select("*").limit(500),
+        client.from("equipment_maintenance_plans").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_work_orders").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_breakdown_incidents").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_calibration_records").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_warranties").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_expenses").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_service_providers").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_work_order_checklist_items").select("*").eq("clinic_id", selectedClinic).limit(500),
+        client.from("equipment_notifications").select("*").eq("clinic_id", selectedClinic).limit(500),
       ]);
       const failed = [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
         expenseResult, providerResult, checklistResult, notificationResult].find((result) => result.error);
