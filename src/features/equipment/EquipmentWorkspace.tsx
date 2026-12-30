@@ -75,21 +75,22 @@ export default function EquipmentWorkspace() {
     setBusy(true);
     setError("");
     try {
-      const [assetResult, categoryResult, locationResult, membershipResult] = await Promise.all([
-        db.from("equipment_assets").select("*").is("deleted_at", null).order("name"),
-        db.from("equipment_categories").select("id,name").order("name"),
-        db.from("equipment_locations").select("id,name").order("name"),
-        db.from("clinic_members").select("clinic_id,role").limit(1),
+      const membershipResult = await db.from("clinic_members").select("clinic_id,role").limit(1);
+      if (membershipResult.error) throw membershipResult.error;
+      const memberships = Array.isArray(membershipResult.data) ? membershipResult.data as { clinic_id?: string; role?: string }[] : [];
+      const selectedMembership = memberships[0];
+      const resolvedClinicId = selectedMembership?.clinic_id ?? "";
+      if (!resolvedClinicId) throw new Error("No clinic membership was found for this signed-in account.");
+      setClinicId(resolvedClinicId);
+      setUserRole(selectedMembership.role ?? "staff");
+      const [assetResult, categoryResult, locationResult] = await Promise.all([
+        db.from("equipment_assets").select("*").eq("clinic_id", resolvedClinicId).is("deleted_at", null).order("name"),
+        db.from("equipment_categories").select("id,name").eq("clinic_id", resolvedClinicId).order("name"),
+        db.from("equipment_locations").select("id,name").eq("clinic_id", resolvedClinicId).order("name"),
       ]);
       if (assetResult.error) throw assetResult.error;
       if (categoryResult.error) throw categoryResult.error;
       if (locationResult.error) throw locationResult.error;
-      if (membershipResult.error) throw membershipResult.error;
-      const memberships = Array.isArray(membershipResult.data) ? membershipResult.data as { clinic_id?: string }[] : [];
-      const resolvedClinicId = (assetResult.data as EquipmentAsset[] | null)?.[0]?.clinic_id ?? memberships[0]?.clinic_id ?? "";
-      if (!resolvedClinicId) throw new Error("No clinic membership was found for this signed-in account.");
-      setClinicId(resolvedClinicId);
-      setUserRole(memberships.find((membership) => membership.clinic_id === resolvedClinicId)?.role ?? "staff");
       setAssets((assetResult.data ?? []) as EquipmentAsset[]);
       setCategories((categoryResult.data ?? []) as { id: string; name: string }[]);
       setLocations((locationResult.data ?? []) as { id: string; name: string }[]);
