@@ -33,7 +33,7 @@ create unique index if not exists equipment_asset_tag_unique
   where asset_tag is not null and asset_tag <> '' and deleted_at is null;
 create unique index if not exists equipment_serial_scope_unique
   on public.equipment_assets(clinic_id, lower(manufacturer), lower(model), lower(serial_number))
-  where serial_number <> '' and deleted_at is null;
+  where serial_number <> '' and manufacturer <> '' and model <> '' and deleted_at is null;
 create index if not exists equipment_assets_room_idx
   on public.equipment_assets(clinic_id, location_id, room) where deleted_at is null;
 
@@ -146,10 +146,14 @@ create table if not exists public.equipment_maintenance_checklist_template_items
   foreign key (clinic_id, template_id) references public.equipment_maintenance_checklist_templates(clinic_id, id)
 );
 
-alter table public.equipment_maintenance_plans
-  add constraint equipment_maintenance_plans_checklist_fk
-  foreign key (clinic_id, checklist_template_id)
-  references public.equipment_maintenance_checklist_templates(clinic_id, id);
+do $ begin
+  if not exists (select 1 from pg_constraint where conname='equipment_maintenance_plans_checklist_fk') then
+    alter table public.equipment_maintenance_plans
+      add constraint equipment_maintenance_plans_checklist_fk
+      foreign key (clinic_id, checklist_template_id)
+      references public.equipment_maintenance_checklist_templates(clinic_id, id);
+  end if;
+end $;
 
 create table if not exists public.equipment_work_order_checklist_items (
   id uuid primary key default gen_random_uuid(),
@@ -185,8 +189,12 @@ create table if not exists public.equipment_usage_readings (
   foreign key (clinic_id, equipment_id) references public.equipment_assets(clinic_id, id)
 );
 
-alter table public.equipment_warranties
-  add constraint equipment_warranties_clinic_id_id_key unique (clinic_id, id);
+do $ begin
+  if not exists (select 1 from pg_constraint where conname='equipment_warranties_clinic_id_id_key') then
+    alter table public.equipment_warranties
+      add constraint equipment_warranties_clinic_id_id_key unique (clinic_id, id);
+  end if;
+end $;
 
 create table if not exists public.equipment_warranty_claims (
   id uuid primary key default gen_random_uuid(),
@@ -280,10 +288,14 @@ create table if not exists public.equipment_notifications (
   unique (clinic_id, recipient_id, deduplication_key)
 );
 
--- Add FKs after both referenced tables exist.
-alter table public.equipment_breakdown_incidents
-  add constraint equipment_breakdowns_work_order_fk
-  foreign key (clinic_id, work_order_id) references public.equipment_work_orders(clinic_id, id);
+-- Add the optional work-order FK after both referenced tables exist.
+do $ begin
+  if not exists (select 1 from pg_constraint where conname='equipment_breakdowns_work_order_fk') then
+    alter table public.equipment_breakdown_incidents
+      add constraint equipment_breakdowns_work_order_fk
+      foreign key (clinic_id, work_order_id) references public.equipment_work_orders(clinic_id, id);
+  end if;
+end $;
 
 create unique index if not exists equipment_work_orders_occurrence_unique
   on public.equipment_work_orders(clinic_id, idempotency_key)
@@ -519,7 +531,14 @@ create policy equipment_work_orders_assigned_update on public.equipment_work_ord
       )
     )
   )
-  with check (clinic_id in (select public.my_clinic_ids()));
+  with check (
+    clinic_id in (select public.my_clinic_ids()) and (
+      assigned_to = auth.uid() or exists (
+        select 1 from public.clinic_members m
+        where m.clinic_id=equipment_work_orders.clinic_id and m.user_id=auth.uid() and m.role in ('owner','admin')
+      )
+    )
+  );
 
 drop policy if exists equipment_checklist_insert on public.equipment_work_order_checklist_items;
 create policy equipment_checklist_insert on public.equipment_work_order_checklist_items
@@ -569,7 +588,12 @@ create policy equipment_breakdown_incidents_update on public.equipment_breakdown
         and m.user_id=auth.uid() and m.role in ('owner','admin')
     )
   ))
-  with check (clinic_id in (select public.my_clinic_ids()));
+  with check (clinic_id in (select public.my_clinic_ids()) and (
+    reported_by=auth.uid() or assigned_to=auth.uid() or exists (
+      select 1 from public.clinic_members m where m.clinic_id=equipment_breakdown_incidents.clinic_id
+        and m.user_id=auth.uid() and m.role in ('owner','admin')
+    )
+  ));
 
 -- Private object storage: files must be stored beneath the owning clinic UUID.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
