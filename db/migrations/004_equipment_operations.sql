@@ -105,7 +105,7 @@ create table if not exists public.equipment_service_contracts (
   unique (clinic_id, contract_reference)
 );
 
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname='equipment_work_orders_provider_fk') then
     alter table public.equipment_work_orders add constraint equipment_work_orders_provider_fk
       foreign key (clinic_id, service_provider_id)
@@ -116,7 +116,7 @@ do $ begin
       foreign key (clinic_id, preferred_provider_id)
       references public.equipment_service_providers(clinic_id, id);
   end if;
-end $;
+end $$;
 
 create table if not exists public.equipment_maintenance_checklist_templates (
   id uuid primary key default gen_random_uuid(),
@@ -146,14 +146,14 @@ create table if not exists public.equipment_maintenance_checklist_template_items
   foreign key (clinic_id, template_id) references public.equipment_maintenance_checklist_templates(clinic_id, id)
 );
 
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname='equipment_maintenance_plans_checklist_fk') then
     alter table public.equipment_maintenance_plans
       add constraint equipment_maintenance_plans_checklist_fk
       foreign key (clinic_id, checklist_template_id)
       references public.equipment_maintenance_checklist_templates(clinic_id, id);
   end if;
-end $;
+end $$;
 
 create table if not exists public.equipment_work_order_checklist_items (
   id uuid primary key default gen_random_uuid(),
@@ -189,12 +189,12 @@ create table if not exists public.equipment_usage_readings (
   foreign key (clinic_id, equipment_id) references public.equipment_assets(clinic_id, id)
 );
 
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname='equipment_warranties_clinic_id_id_key') then
     alter table public.equipment_warranties
       add constraint equipment_warranties_clinic_id_id_key unique (clinic_id, id);
   end if;
-end $;
+end $$;
 
 create table if not exists public.equipment_warranty_claims (
   id uuid primary key default gen_random_uuid(),
@@ -289,13 +289,13 @@ create table if not exists public.equipment_notifications (
 );
 
 -- Add the optional work-order FK after both referenced tables exist.
-do $ begin
+do $$ begin
   if not exists (select 1 from pg_constraint where conname='equipment_breakdowns_work_order_fk') then
     alter table public.equipment_breakdown_incidents
       add constraint equipment_breakdowns_work_order_fk
       foreign key (clinic_id, work_order_id) references public.equipment_work_orders(clinic_id, id);
   end if;
-end $;
+end $$;
 
 create unique index if not exists equipment_work_orders_occurrence_unique
   on public.equipment_work_orders(clinic_id, idempotency_key)
@@ -369,7 +369,7 @@ create trigger equipment_work_order_checklist_guard
 -- rather than overflowing into the following month.
 create or replace function public.equipment_add_recurrence(
   p_due timestamptz, p_unit text, p_interval integer, p_timezone text default 'Asia/Kolkata'
-) returns timestamptz language plpgsql stable set search_path = public as $
+) returns timestamptz language plpgsql stable set search_path = public as $$
 declare
   v_local timestamp without time zone;
   v_target_month timestamp without time zone;
@@ -412,7 +412,7 @@ begin
   end if;
 
   return v_local at time zone p_timezone;
-end $;
+end $$;
 
 create or replace function public.generate_equipment_due_work_orders(p_clinic_id uuid, p_horizon_days integer default 14)
 returns integer language plpgsql security invoker set search_path = public as $$
@@ -428,8 +428,8 @@ declare
 begin
   if auth.uid() is null or not exists (
     select 1 from public.clinic_members
-    where clinic_id = p_clinic_id and user_id = auth.uid() and role = 'owner'
-  ) then raise exception 'Only a clinic owner can generate maintenance work orders'; end if;
+    where clinic_id = p_clinic_id and user_id = auth.uid() and role in ('owner','admin')
+  ) then raise exception 'Only a clinic owner or administrator can generate maintenance work orders'; end if;
   if p_horizon_days < 0 or p_horizon_days > 90 then raise exception 'Horizon must be between 0 and 90 days'; end if;
 
   for v_plan in
@@ -479,7 +479,7 @@ end $$;
 
 create or replace function public.record_equipment_usage_reading(
   p_equipment_id uuid, p_metric text, p_reading numeric, p_unit text default '', p_notes text default ''
-) returns integer language plpgsql security definer set search_path = public as $
+) returns integer language plpgsql security definer set search_path = public as $$
 declare
   v_clinic_id uuid;
   v_plan record;
@@ -540,7 +540,7 @@ begin
   values (v_clinic_id,p_equipment_id,auth.uid(),'USAGE_READING_RECORDED',
     jsonb_build_object('metric',p_metric,'reading',p_reading,'unit',p_unit,'work_orders_generated',v_created));
   return v_created;
-end $;
+end $$;
 
 create or replace function public.report_equipment_breakdown(
   p_equipment_id uuid, p_category text, p_description text,
@@ -585,8 +585,8 @@ begin
   select clinic_id,status into v_clinic_id,v_status from public.equipment_assets
     where id=p_equipment_id and deleted_at is null for update;
   if v_clinic_id is null or not exists (
-    select 1 from public.clinic_members where clinic_id=v_clinic_id and user_id=auth.uid() and role='owner'
-  ) then raise exception 'Only a clinic owner can approve return to service'; end if;
+    select 1 from public.clinic_members where clinic_id=v_clinic_id and user_id=auth.uid() and role in ('owner','admin')
+  ) then raise exception 'Only a clinic owner or administrator can approve return to service'; end if;
   if v_status <> 'OUT_OF_SERVICE' then raise exception 'Equipment is not marked out of service'; end if;
   if length(btrim(coalesce(p_verification_notes,''))) < 20 then
     raise exception 'Document the verification performed (at least 20 characters)';
@@ -610,7 +610,7 @@ end $$;
 -- Align the original registry/planning write policies with owner/admin UI permissions.
 -- PostgreSQL permissive policies are OR-combined; replacing the earlier owner-only
 -- policies prevents role behavior from depending on multiple overlapping rules.
-do $ declare t text; begin
+do $$ declare t text; begin
   foreach t in array array[
     'equipment_categories','equipment_locations','equipment_assets','equipment_warranties',
     'equipment_maintenance_plans','equipment_work_orders','equipment_calibration_records'
@@ -626,10 +626,10 @@ do $ declare t text; begin
       t,t,t,t
     );
   end loop;
-end $;
+end $$;
 
 create or replace function public.refresh_equipment_notifications(p_clinic_id uuid)
-returns integer language plpgsql security definer set search_path = public as $
+returns integer language plpgsql security definer set search_path = public as $$
 declare
   v_created integer := 0;
   v_rows integer := 0;
@@ -725,7 +725,7 @@ begin
   v_created := v_created + v_rows;
 
   return v_created;
-end $;
+end $$;
 
 -- Policies: members may read operational data; writes are owner-only except assigned
 -- technicians completing their assigned work-order/checklist and members reporting incidents.
@@ -882,6 +882,13 @@ grant select, insert, update on public.equipment_service_providers,public.equipm
   public.equipment_expenses,public.equipment_work_order_checklist_items,public.equipment_notifications
   to authenticated;
 grant select on public.equipment_status_history,public.equipment_return_to_service_approvals to authenticated;
+revoke all on function public.equipment_add_recurrence(timestamptz,text,integer,text) from public, anon;
+revoke all on function public.generate_equipment_due_work_orders(uuid,integer) from public, anon;
+revoke all on function public.record_equipment_usage_reading(uuid,text,numeric,text,text) from public, anon;
+revoke all on function public.report_equipment_breakdown(uuid,text,text,text,text,text) from public, anon;
+revoke all on function public.approve_equipment_return_to_service(uuid,text,uuid) from public, anon;
+revoke all on function public.refresh_equipment_notifications(uuid) from public, anon;
+
 grant execute on function public.equipment_add_recurrence(timestamptz,text,integer,text) to authenticated;
 grant execute on function public.generate_equipment_due_work_orders(uuid,integer) to authenticated;
 grant execute on function public.record_equipment_usage_reading(uuid,text,numeric,text,text) to authenticated;
