@@ -22,3 +22,10 @@ test("due windows and work order statuses are deterministic", () => {
   expect(getWorkOrderStatus("2026-06-03T00:00:00.000Z", "SCHEDULED", now)).toBe("DUE_SOON");
   expect(getWorkOrderStatus("2026-05-01T00:00:00.000Z", "COMPLETED", now)).toBe("COMPLETED");
 });
+
+test("yearly recurrence clamps leap day to the last valid day", () => {
+  const next = addRecurrence(new Date("2024-02-29T09:30:00+05:30"), {
+    unit: "YEAR", interval: 1, timeZone: "Asia/Kolkata",
+  });
+  expect(next.toISOString()).toBe("2025-02-28T04:00:00.000Z");
+});
