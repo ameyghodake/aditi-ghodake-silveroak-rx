@@ -159,3 +159,22 @@
  .equipment-qr-label img{width:42mm;height:42mm}
  .equipment-qr-label button{display:none!important}
 }
+
+
+.equipment-calendar-controls{display:flex;align-items:center;gap:9px;color:#5f7668;font-size:10px}
+.equipment-calendar-controls .equipment-quiet{min-width:30px;padding:6px 9px}
+.equipment-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.equipment-calendar-weekday{padding:8px 4px;color:#87948b;text-align:center;font-size:9px;font-weight:700;text-transform:uppercase}
+.equipment-calendar-day{min-width:0;min-height:94px;padding:8px;border:1px solid #e7ebe3;background:#fff}
+.equipment-calendar-day.is-today{border-color:#8ca894;background:#f2f6ee}
+.equipment-calendar-day.is-outside{border-color:transparent;background:#f7f7f2}
+.equipment-calendar-day>b{display:block;margin-bottom:5px;color:#486858;font-size:10px}
+.equipment-calendar-day>button{display:block;width:100%;overflow:hidden;margin:3px 0;padding:4px 5px;border:0;background:#e8efe5;color:#496c54;text-align:left;text-overflow:ellipsis;white-space:nowrap;font-size:8px}
+.equipment-calendar-day>button:hover{background:#d8e5d6}
+.equipment-calendar-day>small{color:#829087;font-size:8px}
+@media(max-width:600px){
+ .equipment-calendar-grid{gap:2px}
+ .equipment-calendar-day{min-height:68px;padding:4px}
+ .equipment-calendar-weekday{font-size:8px}
+ .equipment-calendar-day>button{padding:3px;font-size:7px}
+}
