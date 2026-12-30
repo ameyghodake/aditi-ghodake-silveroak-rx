@@ -173,7 +173,18 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByLabel("Asset location").selectOption("location-1");
   await page.getByLabel("Manufacturer").fill("Dental Systems");
   await page.getByLabel("Model").fill("DS-100");
-  await page.getByRole("button", { name: "Register equipment" }).last().click();
+  const assetDrawer = page.locator(".equipment-form-drawer");
+  const drawerMetrics = await assetDrawer.evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY,
+  }));
+  expect(drawerMetrics.clientHeight).toBeGreaterThan(0);
+  expect(drawerMetrics.scrollHeight).toBeGreaterThan(drawerMetrics.clientHeight);
+  expect(["auto", "scroll"]).toContain(drawerMetrics.overflowY);
+  const registerButton = page.getByRole("button", { name: "Register equipment" }).last();
+  await registerButton.scrollIntoViewIfNeeded();
+  await registerButton.click();
   await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
