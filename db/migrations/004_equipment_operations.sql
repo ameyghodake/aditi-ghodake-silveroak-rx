@@ -105,15 +105,18 @@ create table if not exists public.equipment_service_contracts (
   unique (clinic_id, contract_reference)
 );
 
-alter table public.equipment_work_orders
-  add constraint equipment_work_orders_provider_fk
-  foreign key (clinic_id, service_provider_id)
-  references public.equipment_service_providers(clinic_id, id);
-
-alter table public.equipment_maintenance_plans
-  add constraint equipment_maintenance_plans_provider_fk
-  foreign key (clinic_id, preferred_provider_id)
-  references public.equipment_service_providers(clinic_id, id);
+do $ begin
+  if not exists (select 1 from pg_constraint where conname='equipment_work_orders_provider_fk') then
+    alter table public.equipment_work_orders add constraint equipment_work_orders_provider_fk
+      foreign key (clinic_id, service_provider_id)
+      references public.equipment_service_providers(clinic_id, id);
+  end if;
+  if not exists (select 1 from pg_constraint where conname='equipment_maintenance_plans_provider_fk') then
+    alter table public.equipment_maintenance_plans add constraint equipment_maintenance_plans_provider_fk
+      foreign key (clinic_id, preferred_provider_id)
+      references public.equipment_service_providers(clinic_id, id);
+  end if;
+end $;
 
 create table if not exists public.equipment_maintenance_checklist_templates (
   id uuid primary key default gen_random_uuid(),
@@ -139,6 +142,7 @@ create table if not exists public.equipment_maintenance_checklist_template_items
   is_required boolean not null default true,
   sort_order integer not null default 0,
   created_at timestamptz not null default now(),
+  unique (clinic_id, id),
   foreign key (clinic_id, template_id) references public.equipment_maintenance_checklist_templates(clinic_id, id)
 );
 
@@ -165,7 +169,7 @@ create table if not exists public.equipment_work_order_checklist_items (
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   foreign key (clinic_id, work_order_id) references public.equipment_work_orders(clinic_id, id),
-  foreign key (template_item_id) references public.equipment_maintenance_checklist_template_items(id)
+  foreign key (clinic_id, template_item_id) references public.equipment_maintenance_checklist_template_items(clinic_id, id)
 );
 
 create table if not exists public.equipment_usage_readings (
@@ -181,10 +185,13 @@ create table if not exists public.equipment_usage_readings (
   foreign key (clinic_id, equipment_id) references public.equipment_assets(clinic_id, id)
 );
 
+alter table public.equipment_warranties
+  add constraint equipment_warranties_clinic_id_id_key unique (clinic_id, id);
+
 create table if not exists public.equipment_warranty_claims (
   id uuid primary key default gen_random_uuid(),
   clinic_id uuid not null,
-  warranty_id uuid not null references public.equipment_warranties(id),
+  warranty_id uuid not null,
   claim_reference text not null,
   submitted_on date not null default current_date,
   description text not null,
@@ -193,7 +200,8 @@ create table if not exists public.equipment_warranty_claims (
   settled_amount numeric(12,2) check (settled_amount is null or settled_amount >= 0),
   resolution_notes text not null default '',
   created_at timestamptz not null default now(),
-  unique (clinic_id, claim_reference)
+  unique (clinic_id, claim_reference),
+  foreign key (clinic_id, warranty_id) references public.equipment_warranties(clinic_id, id)
 );
 
 create table if not exists public.equipment_documents (
@@ -580,16 +588,25 @@ drop policy if exists equipment_private_insert on storage.objects;
 create policy equipment_private_insert on storage.objects
   for insert to authenticated with check (
     bucket_id='equipment-private' and
-    (storage.foldername(name))[1] in (select clinic_id::text from public.clinic_members where user_id=auth.uid())
+    (storage.foldername(name))[1] in (
+      select clinic_id::text from public.clinic_members
+      where user_id=auth.uid() and role in ('owner','admin')
+    )
   );
 drop policy if exists equipment_private_update on storage.objects;
 create policy equipment_private_update on storage.objects
   for update to authenticated using (
     bucket_id='equipment-private' and
-    (storage.foldername(name))[1] in (select clinic_id::text from public.clinic_members where user_id=auth.uid())
+    (storage.foldername(name))[1] in (
+      select clinic_id::text from public.clinic_members
+      where user_id=auth.uid() and role in ('owner','admin')
+    )
   ) with check (
     bucket_id='equipment-private' and
-    (storage.foldername(name))[1] in (select clinic_id::text from public.clinic_members where user_id=auth.uid())
+    (storage.foldername(name))[1] in (
+      select clinic_id::text from public.clinic_members
+      where user_id=auth.uid() and role in ('owner','admin')
+    )
   );
 
 grant select, insert, update on public.equipment_service_providers,public.equipment_service_contracts,
