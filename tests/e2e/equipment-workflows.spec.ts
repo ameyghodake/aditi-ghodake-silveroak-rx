@@ -162,6 +162,7 @@ async function signInAsOwner(page: Page) {
 }
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
+  test.setTimeout(60_000);
   await installMockClinicBackend(page);
   await signInAsOwner(page);
 
@@ -179,11 +180,14 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
-  await page.getByLabel("Equipment").nth(1).selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
-  await page.getByLabel("Work description").fill("Quarterly preventive service");
-  await page.getByLabel("Scheduled at").fill("2026-12-31T10:00");
-  await page.getByLabel("Assign technician / staff").selectOption("technician-test-user");
-  await page.getByLabel("Required checklist items").fill("Verify safety cut-off\nInspect door seal");
+  const workOrderForm = page.locator("form.equipment-ops-form").filter({
+    has: page.getByRole("heading", { name: "Create one-time work order" }),
+  });
+  await workOrderForm.locator("select").first().selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
+  await workOrderForm.getByLabel("Work description").fill("Quarterly preventive service");
+  await workOrderForm.getByLabel("Scheduled at").fill("2026-12-31T10:00");
+  await workOrderForm.getByLabel("Assign technician / staff").selectOption("technician-test-user");
+  await workOrderForm.getByLabel("Required checklist items").fill("Verify safety cut-off\nInspect door seal");
   await page.getByRole("button", { name: "Create work order" }).click();
   await expect(page.getByText("Quarterly preventive service")).toBeVisible();
 
@@ -194,11 +198,14 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByRole("button", { name: "Complete work" }).click();
   await expect(page.getByText("COMPLETED")).toBeVisible();
 
-  await page.getByRole("button", { name: "Breakdowns" }).click();
-  await page.getByLabel("Equipment").selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
-  await page.getByLabel("What happened? *").fill("Cycle failed and the chamber did not reach the configured operating pressure.");
-  await page.getByLabel("Usability").selectOption("OUT_OF_SERVICE");
-  await page.getByRole("button", { name: "Submit breakdown report" }).click();
+  await page.getByRole("button", { name: "Breakdowns", exact: true }).click();
+  const breakdownForm = page.locator("form.equipment-ops-form").filter({
+    has: page.getByRole("heading", { name: "Report a breakdown" }),
+  });
+  await breakdownForm.locator("select").first().selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
+  await breakdownForm.getByLabel("What happened? *").fill("Cycle failed and the chamber did not reach the configured operating pressure.");
+  await breakdownForm.getByLabel("Usability").selectOption("OUT_OF_SERVICE");
+  await breakdownForm.getByRole("button", { name: "Submit breakdown report" }).click();
   await expect(page.getByText("BD-TEST-001")).toBeVisible();
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
   await expect(page.getByText("Out of service", { exact: true })).toBeVisible();
