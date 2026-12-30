@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+async function useLocalTestMode(page: import("@playwright/test").Page) {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
+}
+
 test("equipment workspace is a separate private noindex entry", async ({ page }) => {
+  await useLocalTestMode(page);
   await page.goto("/equipment.html");
   await expect(page).toHaveTitle(/Equipment Workspace/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
@@ -9,9 +18,24 @@ test("equipment workspace is a separate private noindex entry", async ({ page })
   await expect(page.getByLabel("Password")).toBeVisible();
 });
 
-test("equipment sign-in view has no horizontal overflow on supported screens", async ({ page }) => {
+test("equipment workspace is linked from the private clinical workspace, not the public clinic homepage", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/prescription-runtime.html");
+  const equipmentLink = page.locator(".equipment-nav-link");
+  await expect(equipmentLink).toBeVisible();
+  await expect(equipmentLink).toHaveAttribute("href", "equipment.html");
   await page.goto("/equipment.html");
-  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+  await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
+  await expect(page.locator(".equipment-nav-link")).toHaveCount(0);
+});
+
+test("equipment sign-in view has no horizontal overflow on supported screens", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/equipment.html");
+  for (const width of [320, 375, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const dimensions = await page.evaluate(() => ({
       viewport: window.innerWidth,
