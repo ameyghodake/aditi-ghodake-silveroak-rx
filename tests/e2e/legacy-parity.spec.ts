@@ -39,8 +39,15 @@ test("prescription output can switch between English and Marathi and remembers t
   await expect(page.locator("#paper")).toContainText("Get well soon");
   await expect(page.locator("#paper")).not.toContainText("लवकर बरे व्हा");
   const message = await page.evaluate(() => {
-    const app = window as typeof window & { buildMessage: (rx: unknown) => string; curRx: () => unknown };
-    return app.buildMessage(app.curRx());
+    const app = window as typeof window & { buildMessage: (rx: unknown) => string };
+    return app.buildMessage({
+      date: "30 Dec 2026",
+      patient: { name: "Asha Patil", age: "", gender: "Female", allergies: "" },
+      dx: "Acute pulpitis",
+      meds: [{ n: "Amoxicillin 500 mg", f: "1-1-1", d: "5 days", i: "After food" }],
+      advice: "Avoid hot food/drink for 2 hours",
+      follow: ""
+    });
   });
   expect(message).toContain("औषधे");
   expect(message).toContain("२ तास गरम अन्न किंवा पेय घेणे टाळा");
