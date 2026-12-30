@@ -145,9 +145,11 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       const ownMembershipResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10);
       if (ownMembershipResult.error) throw ownMembershipResult.error;
       const ownMemberships = list(ownMembershipResult.data);
-      const membership = ownMemberships[0];
-      const selectedClinic = assets[0]?.clinic_id ?? (membership ? text(membership, "clinic_id") : "");
+      const initialMembership = ownMemberships[0];
+      const selectedClinic = assets[0]?.clinic_id ?? (initialMembership ? text(initialMembership, "clinic_id") : "");
       if (!selectedClinic) throw new Error("No clinic membership was found for this signed-in account.");
+      const membership = ownMemberships.find((item) => text(item, "clinic_id") === selectedClinic);
+      if (!membership) throw new Error("The selected clinic is not linked to your signed-in account.");
       const memberResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("clinic_id", selectedClinic).limit(500);
       if (memberResult.error) throw memberResult.error;
       const memberRows = list(memberResult.data);
@@ -253,7 +255,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       const result = await client.from("equipment_maintenance_plans").insert({
         clinic_id: clinicId, equipment_id: planForm.equipment_id,
         title: planForm.title.trim(), maintenance_type: planForm.maintenance_type,
-        recurrence_unit: planForm.recurrence_unit, recurrence_interval: Number(planForm.recurrence_interval),
+        recurrence_unit: planForm.recurrence_unit, recurrence_interval: usageBased ? 1 : Number(planForm.recurrence_interval),
         next_due_at: usageBased ? null : new Date(planForm.next_due_at).toISOString(),
         usage_metric: usageBased ? planForm.usage_metric.trim() : "",
         usage_threshold: usageBased ? Number(planForm.usage_threshold) : null,
@@ -653,7 +655,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             <label>Equipment<select required value={planForm.equipment_id} onChange={(e) => setPlanForm({...planForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
             <label>Task / service title<input required maxLength={160} value={planForm.title} onChange={(e) => setPlanForm({...planForm,title:e.target.value})} placeholder="e.g. Manufacturer-recommended service" /></label>
             <div className="equipment-form-grid"><label>Maintenance type<select value={planForm.maintenance_type} onChange={(e) => setPlanForm({...planForm,maintenance_type:e.target.value})}><option value="PREVENTIVE">Preventive</option><option value="INSPECTION">Inspection</option><option value="CALIBRATION">Calibration</option><option value="CONDITION_BASED">Condition-based</option></select></label><label>First due date<input required type="datetime-local" value={planForm.next_due_at} onChange={(e) => setPlanForm({...planForm,next_due_at:e.target.value})} /></label></div>
-            <div className="equipment-form-grid"><label>Repeat every<select value={planForm.recurrence_unit} onChange={(e) => setPlanForm({...planForm,recurrence_unit:e.target.value})}><option value="DAY">Days</option><option value="WEEK">Weeks</option><option value="MONTH">Months</option><option value="YEAR">Years</option><option value="USAGE">Usage threshold</option></select></label><label>{planForm.recurrence_unit === "USAGE" ? "Baseline interval" : "Interval"}<input required type="number" min="1" max="3650" value={planForm.recurrence_interval} onChange={(e) => setPlanForm({...planForm,recurrence_interval:e.target.value})} /></label></div>
+            <div className="equipment-form-grid"><label>Repeat every<select value={planForm.recurrence_unit} onChange={(e) => setPlanForm({...planForm,recurrence_unit:e.target.value})}><option value="DAY">Days</option><option value="WEEK">Weeks</option><option value="MONTH">Months</option><option value="YEAR">Years</option><option value="USAGE">Usage threshold</option></select></label>{planForm.recurrence_unit !== "USAGE" && <label>Interval<input required type="number" min="1" max="3650" value={planForm.recurrence_interval} onChange={(e) => setPlanForm({...planForm,recurrence_interval:e.target.value})} /></label>}</div>
             {planForm.recurrence_unit === "USAGE" && <><div className="equipment-form-grid"><label>Usage metric<input required value={planForm.usage_metric} onChange={(e) => setPlanForm({...planForm,usage_metric:e.target.value})} placeholder="e.g. Autoclave cycles" /></label><label>Threshold (units)<input required type="number" min="0.01" step="0.01" value={planForm.usage_threshold} onChange={(e) => setPlanForm({...planForm,usage_threshold:e.target.value})} placeholder="e.g. 500" /></label></div><p className="equipment-form-note">A work order is generated when a recorded reading crosses the configured threshold from the last generated reading. Enter thresholds from manufacturer guidance or clinic-approved procedures.</p></>}
             <label>Instructions / manufacturer reference<input maxLength={1000} value={planForm.instructions} onChange={(e) => setPlanForm({...planForm,instructions:e.target.value})} placeholder="Record source document and manufacturer guidance" /></label>
             <label>Checklist name<input value={planForm.checklist_name} onChange={(e) => setPlanForm({...planForm,checklist_name:e.target.value})} placeholder="Optional checklist title" /></label>
