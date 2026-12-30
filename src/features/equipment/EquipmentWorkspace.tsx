@@ -323,7 +323,7 @@ export default function EquipmentWorkspace() {
     return () => { active = false; };
   }, [selected]);
 
-  function openScannedAsset(value: string) {
+  const openScannedAsset = useCallback((value: string) => {
     try {
       const trimmed = value.trim();
       let assetId = trimmed;
@@ -343,10 +343,11 @@ export default function EquipmentWorkspace() {
     } catch (cause) {
       setScanError(cause instanceof Error ? cause.message : "QR code could not be resolved.");
     }
-  }
+  }, [assets]);
 
   useEffect(() => {
     if (!showScanner) return;
+    const videoElement = scannerVideoRef.current;
     let stream: MediaStream | null = null;
     let frame = 0;
     let stopped = false;
@@ -362,17 +363,16 @@ export default function EquipmentWorkspace() {
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-        if (stopped || !scannerVideoRef.current) return;
-        scannerVideoRef.current.srcObject = stream;
-        await scannerVideoRef.current.play();
+        if (stopped || !videoElement) return;
+        videoElement.srcObject = stream;
+        await videoElement.play();
         const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
         const scan = async () => {
           if (stopped) return;
-          const video = scannerVideoRef.current;
-          if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !detecting) {
+          if (videoElement && videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !detecting) {
             detecting = true;
             try {
-              const codes = await detector.detect(video);
+              const codes = await detector.detect(videoElement);
               if (codes[0]?.rawValue) {
                 openScannedAsset(codes[0].rawValue);
                 if (!stopped) return;
@@ -395,9 +395,9 @@ export default function EquipmentWorkspace() {
       stopped = true;
       if (frame) cancelAnimationFrame(frame);
       stream?.getTracks().forEach((track) => track.stop());
-      if (scannerVideoRef.current) scannerVideoRef.current.srcObject = null;
+      if (videoElement) videoElement.srcObject = null;
     };
-  }, [showScanner, assets]);
+  }, [showScanner, openScannedAsset]);
 
   const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
   const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
