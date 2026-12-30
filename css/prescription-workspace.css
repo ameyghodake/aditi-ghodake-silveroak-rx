@@ -238,7 +238,9 @@ body {
 
 .app-main {
   box-sizing: border-box;
-  width: calc(100% - 248px);
+  /* Auto width accounts for the navigation rail and padding without creating
+     a wider-than-viewport content box. */
+  width: auto;
   max-width: none;
   margin: 0 0 0 248px;
   padding: 0 clamp(24px, 4vw, 64px) 72px;
@@ -475,7 +477,7 @@ body {
   }
 
   .app-main {
-    width: calc(100% - 214px);
+    width: auto;
     margin-left: 214px;
     padding-left: 24px;
     padding-right: 24px;
