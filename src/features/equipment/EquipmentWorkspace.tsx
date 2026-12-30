@@ -2,7 +2,17 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import "./equipment.css";
 
-type QueryResult = { data: unknown; error: Error | null };\ntype EquipmentQuery = PromiseLike<QueryResult> & {\n  select: (columns?: string) => EquipmentQuery;\n  is: (column: string, value: null) => EquipmentQuery;\n  order: (column: string) => Promise<QueryResult>;\n  insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;\n  update: (values: Record<string, unknown>) => EquipmentQuery;\n  eq: (column: string, value: string) => EquipmentQuery;\n  single: () => Promise<QueryResult>;\n};\ntype SupabaseClient = {
+type QueryResult = { data: unknown; error: Error | null };
+type EquipmentQuery = PromiseLike<QueryResult> & {
+  select: (columns?: string) => EquipmentQuery;
+  is: (column: string, value: null) => EquipmentQuery;
+  order: (column: string) => Promise<QueryResult>;
+  insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;
+  update: (values: Record<string, unknown>) => EquipmentQuery;
+  eq: (column: string, value: string) => EquipmentQuery;
+  single: () => Promise<QueryResult>;
+};
+type SupabaseClient = {
   auth: {
     getSession: () => Promise<{ data: { session: { user: { id: string; email?: string } } | null }; error: Error | null }>;
     signInWithPassword: (credentials: { email: string; password: string }) => Promise<{ error: Error | null }>;
@@ -63,9 +73,9 @@ export default function EquipmentWorkspace() {
       if (assetResult.error) throw assetResult.error;
       if (categoryResult.error) throw categoryResult.error;
       if (locationResult.error) throw locationResult.error;
-      setAssets(assetResult.data ?? []);
-      setCategories(categoryResult.data ?? []);
-      setLocations(locationResult.data ?? []);
+      setAssets((assetResult.data ?? []) as EquipmentAsset[]);
+      setCategories((categoryResult.data ?? []) as { id: string; name: string }[]);
+      setLocations((locationResult.data ?? []) as { id: string; name: string }[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load equipment records.");
     } finally {
