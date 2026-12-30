@@ -24,6 +24,13 @@ export type EquipmentSupabaseClient = {
   };
   from: (table: string) => EquipmentQuery;
   rpc: (functionName: string, args?: Record<string, unknown>) => Promise<EquipmentQueryResult>;
+  storage: {
+    from: (bucket: string) => {
+      upload: (path: string, file: File, options?: { contentType?: string; upsert?: boolean }) => Promise<{ data: { path: string } | null; error: Error | null }>;
+      createSignedUrl: (path: string, expiresIn: number) => Promise<{ data: { signedUrl: string } | null; error: Error | null }>;
+      remove: (paths: string[]) => Promise<{ data: unknown; error: Error | null }>;
+    };
+  };
 };
 declare global {
   interface Window {
@@ -72,6 +79,9 @@ export default function EquipmentWorkspace() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [importing, setImporting] = useState(false);
+  const [assetDocuments, setAssetDocuments] = useState<Record<string, unknown>[]>([]);
+  const [documentType, setDocumentType] = useState("SERVICE_REPORT");
+  const [documentTitle, setDocumentTitle] = useState("");
 
   const load = useCallback(async (db: EquipmentSupabaseClient) => {
     setBusy(true);
@@ -152,6 +162,79 @@ export default function EquipmentWorkspace() {
     if (sortBy === "purchase_date") return (b.purchase_date ?? "").localeCompare(a.purchase_date ?? "");
     return a.name.localeCompare(b.name);
   }), [assets, query, statusFilter, categoryFilter, locationFilter, sortBy]);
+
+  useEffect(() => {
+    if (!client || !clinicId || !selected) {
+      setAssetDocuments([]);
+      return;
+    }
+    let active = true;
+    const loadDocuments = async () => {
+      const result = await client.from("equipment_documents").select("*")
+        .eq("clinic_id", clinicId).eq("equipment_id", selected).order("created_at", { ascending: false });
+      if (!active) return;
+      if (result.error) setError(result.error.message);
+      else setAssetDocuments(Array.isArray(result.data) ? result.data as Record<string, unknown>[] : []);
+    };
+    void loadDocuments();
+    return () => { active = false; };
+  }, [client, clinicId, selected]);
+
+  async function uploadEquipmentDocument(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !client || !clinicId || !selected) return;
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      setError("Upload a PDF, JPG, PNG or WebP file.");
+      return;
+    }
+    if (file.size < 1 || file.size > 10 * 1024 * 1024) {
+      setError("Equipment documents must be smaller than 10 MB.");
+      return;
+    }
+    setBusy(true); setError(""); setMessage("");
+    const safeName = file.name.normalize("NFKD").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-120) || "equipment-document";
+    const storagePath = clinicId + "/" + selected + "/" + Date.now() + "-" + safeName;
+    try {
+      const uploaded = await client.storage.from("equipment-private").upload(storagePath, file, {
+        contentType: file.type, upsert: false,
+      });
+      if (uploaded.error) throw uploaded.error;
+      const metadata = await client.from("equipment_documents").insert({
+        clinic_id: clinicId, equipment_id: selected, document_type: documentType,
+        title: documentTitle.trim() || file.name, storage_path: uploaded.data?.path ?? storagePath,
+        mime_type: file.type, file_size_bytes: file.size,
+      });
+      if (metadata.error) {
+        await client.storage.from("equipment-private").remove([uploaded.data?.path ?? storagePath]);
+        throw metadata.error;
+      }
+      setDocumentTitle("");
+      setMessage("Private equipment document uploaded.");
+      const refresh = await client.from("equipment_documents").select("*")
+        .eq("clinic_id", clinicId).eq("equipment_id", selected).order("created_at", { ascending: false });
+      if (refresh.error) throw refresh.error;
+      setAssetDocuments(Array.isArray(refresh.data) ? refresh.data as Record<string, unknown>[] : []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Document upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openEquipmentDocument(document: Record<string, unknown>) {
+    if (!client || typeof document.storage_path !== "string") return;
+    setError("");
+    const result = await client.storage.from("equipment-private").createSignedUrl(document.storage_path, 60);
+    if (result.error) { setError(result.error.message); return; }
+    if (!result.data?.signedUrl) { setError("The private document link could not be created."); return; }
+    const anchor = window.document.createElement("a");
+    anchor.href = result.data.signedUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.click();
+  }
 
   const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
   const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
@@ -433,7 +516,7 @@ export default function EquipmentWorkspace() {
         {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Location</th><th>Manufacturer / model</th><th>Status</th><th></th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td>{asset.asset_code}</td><td>{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td>{[asset.manufacturer, asset.model].filter(Boolean).join(" · ") || "Not recorded"}</td><td><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td>{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
       </section>
       {client && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} />}
-      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
+      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}<div className="equipment-documents"><div><b>Equipment documents</b><p>Private files are stored under this clinic's authenticated storage path.</p></div>{(userRole === "owner" || userRole === "admin") && <div className="equipment-document-upload"><select aria-label="Document type" value={documentType} onChange={(event) => setDocumentType(event.target.value)}><option value="PHOTO">Photo</option><option value="INVOICE">Invoice</option><option value="MANUAL">Manual</option><option value="INSTALLATION_CERTIFICATE">Installation certificate</option><option value="WARRANTY">Warranty</option><option value="CALIBRATION">Calibration certificate</option><option value="SERVICE_REPORT">Service report</option><option value="OTHER">Other</option></select><input aria-label="Document title" placeholder="Document title (optional)" value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} /><label className="equipment-quiet equipment-import-label">＋ Upload document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void uploadEquipmentDocument(event)} /></label></div>}{assetDocuments.length ? assetDocuments.map((document) => <div className="equipment-document-row" key={String(document.id)}><div><b>{String(document.title ?? "Equipment document")}</b><small>{String(document.document_type ?? "OTHER")} · {new Date(String(document.created_at)).toLocaleDateString("en-IN")} · {Math.round(Number(document.file_size_bytes ?? 0) / 1024)} KB</small></div><button type="button" className="equipment-quiet" onClick={() => void openEquipmentDocument(document)}>Open securely</button></div>) : <p className="equipment-muted">No documents uploaded for this asset.</p>}</div>{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
       {showForm && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="equipment-drawer equipment-form-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-form-title"><button className="equipment-close" onClick={() => setShowForm(false)} aria-label="Close equipment form">×</button><span className="equipment-kicker">ASSET REGISTER</span><h2 id="equipment-form-title">{editingId ? "Update equipment" : "Register equipment"}</h2><p>Use a stable asset ID that is unique within this clinic.</p><form onSubmit={saveAsset} className="equipment-form">
             <label>Asset ID *<input required maxLength={40} value={draft.asset_code} onChange={(e) => setDraft({ ...draft, asset_code: e.target.value })} placeholder="e.g. SO-AUT-001" /></label>
             <label>Equipment name *<input required maxLength={160} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Class B autoclave" /></label>
