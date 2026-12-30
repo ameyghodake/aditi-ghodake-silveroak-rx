@@ -176,7 +176,9 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
--- Every table is tenant-scoped. Membership is checked server-side on every request.
+-- Read access is clinic-scoped. Administrative writes are owner-only.
+-- Doctors and assistants can report incidents; only the owner or original reporter
+-- can update an incident. There is deliberately no delete policy for audit-sensitive data.
 alter table public.equipment_categories enable row level security;
 alter table public.equipment_locations enable row level security;
 alter table public.equipment_assets enable row level security;
@@ -189,24 +191,53 @@ alter table public.equipment_activity_log enable row level security;
 
 do $$ declare t text; begin
   foreach t in array array[
-    'equipment_categories','equipment_locations','equipment_assets',
-    'equipment_warranties','equipment_maintenance_plans','equipment_work_orders',
-    'equipment_breakdown_incidents','equipment_calibration_records','equipment_activity_log'
+    'equipment_categories','equipment_locations','equipment_assets','equipment_warranties',
+    'equipment_maintenance_plans','equipment_work_orders','equipment_breakdown_incidents',
+    'equipment_calibration_records','equipment_activity_log'
   ] loop
     execute format('drop policy if exists %I_clinic_member on public.%I', t, t);
+    execute format('drop policy if exists %I_select on public.%I', t, t);
     execute format(
-      'create policy %I_clinic_member on public.%I for all to authenticated using (clinic_id in (select public.my_clinic_ids())) with check (clinic_id in (select public.my_clinic_ids()))',
+      'create policy %I_select on public.%I for select to authenticated using (clinic_id in (select public.my_clinic_ids()))',
       t, t
     );
   end loop;
 end $$;
 
--- Activity history is append-only for application users.
-revoke update, delete, truncate on public.equipment_activity_log from authenticated, anon;
-grant select, insert, update on public.equipment_categories, public.equipment_locations, public.equipment_assets,
-  public.equipment_warranties, public.equipment_maintenance_plans, public.equipment_work_orders,
-  public.equipment_breakdown_incidents, public.equipment_calibration_records to authenticated;
-grant select, insert on public.equipment_activity_log to authenticated;
-grant usage, select on sequence public.equipment_activity_log_id_seq to authenticated;
+do $$ declare t text; begin
+  foreach t in array array[
+    'equipment_categories','equipment_locations','equipment_assets','equipment_warranties',
+    'equipment_maintenance_plans','equipment_work_orders','equipment_calibration_records'
+  ] loop
+    execute format('drop policy if exists %I_owner_manage on public.%I', t, t);
+    execute format(
+      'create policy %I_owner_manage on public.%I for all to authenticated using (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner'')) with check (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner''))',
+      t, t, t, t
+    );
+  end loop;
+end $$;
+
+drop policy if exists equipment_breakdown_incidents_report on public.equipment_breakdown_incidents;
+create policy equipment_breakdown_incidents_report on public.equipment_breakdown_incidents
+  for insert to authenticated
+  with check (clinic_id in (select public.my_clinic_ids()) and reported_by = auth.uid());
+
+drop policy if exists equipment_breakdown_incidents_update on public.equipment_breakdown_incidents;
+create policy equipment_breakdown_incidents_update on public.equipment_breakdown_incidents
+  for update to authenticated
+  using (
+    clinic_id in (select public.my_clinic_ids()) and (
+      reported_by = auth.uid() or exists (
+        select 1 from public.clinic_members m
+        where m.clinic_id = equipment_breakdown_incidents.clinic_id
+          and m.user_id = auth.uid() and m.role = 'owner'
+      )
+    )
+  )
+  with check (clinic_id in (select public.my_clinic_ids()));
+
+drop policy if exists equipment_activity_log_append on public.equipment_activity_log;
+create policy equipment_activity_log_append on public.equipment_activity_log
+  for insert to authenticated with check (clinic_id in (select public.my_clinic_ids()));
 
 insert into public.schema_migrations(version) values ('003_equipment_asset_management') on conflict do nothing;
