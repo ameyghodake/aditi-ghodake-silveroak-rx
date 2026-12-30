@@ -628,6 +628,105 @@ do $ declare t text; begin
   end loop;
 end $;
 
+create or replace function public.refresh_equipment_notifications(p_clinic_id uuid)
+returns integer language plpgsql security definer set search_path = public as $
+declare
+  v_created integer := 0;
+  v_rows integer := 0;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.clinic_members
+      where clinic_id=p_clinic_id and user_id=auth.uid() and role in ('owner','admin')
+  ) then raise exception 'Only a clinic owner or administrator can refresh equipment alerts'; end if;
+
+  -- Maintenance due / overdue: owner/admin and the assigned technician receive one alert per work order.
+  insert into public.equipment_notifications(
+    clinic_id,recipient_id,equipment_id,work_order_id,notification_type,priority,title,message,deduplication_key
+  )
+  select p_clinic_id,m.user_id,w.equipment_id,w.id,
+    case when w.scheduled_at < now() then 'MAINTENANCE_OVERDUE' else 'MAINTENANCE_DUE' end,
+    case when w.priority in ('HIGH','CRITICAL') or w.scheduled_at < now() then w.priority else 'MEDIUM' end,
+    case when w.scheduled_at < now() then 'Maintenance overdue' else 'Maintenance due soon' end,
+    w.title || ' · ' || coalesce(a.name,'Equipment') || ' · scheduled ' || to_char(w.scheduled_at,'DD Mon YYYY HH24:MI'),
+    'work-order:' || w.id::text || ':' || to_char(w.scheduled_at,'YYYYMMDDHH24MISS')
+  from public.equipment_work_orders w
+  join public.equipment_assets a on a.id=w.equipment_id and a.clinic_id=w.clinic_id
+  join public.clinic_members m on m.clinic_id=w.clinic_id
+  where w.clinic_id=p_clinic_id
+    and w.status in ('SCHEDULED','DUE_SOON','OVERDUE')
+    and w.scheduled_at <= now() + interval '7 days'
+    and (m.role in ('owner','admin') or m.user_id=w.assigned_to)
+  on conflict (clinic_id,recipient_id,deduplication_key) do nothing;
+  get diagnostics v_rows = row_count;
+  v_created := v_created + v_rows;
+
+  insert into public.equipment_notifications(
+    clinic_id,recipient_id,equipment_id,notification_type,priority,title,message,deduplication_key
+  )
+  select p_clinic_id,m.user_id,w.equipment_id,'WARRANTY_EXPIRING','MEDIUM',
+    'Warranty expiring',
+    a.name || ' · ' || w.provider || ' · expires ' || to_char(w.ends_on,'DD Mon YYYY'),
+    'warranty:' || w.id::text || ':' || w.ends_on::text
+  from public.equipment_warranties w
+  join public.equipment_assets a on a.id=w.equipment_id and a.clinic_id=w.clinic_id
+  join public.clinic_members m on m.clinic_id=w.clinic_id and m.role in ('owner','admin')
+  where w.clinic_id=p_clinic_id and w.ends_on between current_date and current_date + 60
+  on conflict (clinic_id,recipient_id,deduplication_key) do nothing;
+  get diagnostics v_rows = row_count;
+  v_created := v_created + v_rows;
+
+  insert into public.equipment_notifications(
+    clinic_id,recipient_id,equipment_id,notification_type,priority,title,message,deduplication_key
+  )
+  select p_clinic_id,m.user_id,c.equipment_id,'CALIBRATION_DUE',
+    case when c.due_at < current_date or c.result='FAIL' then 'HIGH' else 'MEDIUM' end,
+    case when c.due_at < current_date then 'Calibration overdue' else 'Calibration due' end,
+    a.name || ' · ' || c.calibration_type || ' · due ' || to_char(c.due_at,'DD Mon YYYY'),
+    'calibration:' || c.id::text || ':' || c.due_at::text
+  from public.equipment_calibration_records c
+  join public.equipment_assets a on a.id=c.equipment_id and a.clinic_id=c.clinic_id
+  join public.clinic_members m on m.clinic_id=c.clinic_id and m.role in ('owner','admin')
+  where c.clinic_id=p_clinic_id and c.due_at is not null
+    and c.due_at <= current_date + 30 and c.result <> 'NOT_APPLICABLE'
+  on conflict (clinic_id,recipient_id,deduplication_key) do nothing;
+  get diagnostics v_rows = row_count;
+  v_created := v_created + v_rows;
+
+  insert into public.equipment_notifications(
+    clinic_id,recipient_id,equipment_id,notification_type,priority,title,message,deduplication_key
+  )
+  select p_clinic_id,m.user_id,i.equipment_id,'CRITICAL_BREAKDOWN',i.severity,
+    'Equipment breakdown requires attention',
+    a.name || ' · ' || i.ticket_code || ' · ' || left(i.description,240),
+    'breakdown:' || i.id::text || ':' || i.status
+  from public.equipment_breakdown_incidents i
+  join public.equipment_assets a on a.id=i.equipment_id and a.clinic_id=i.clinic_id
+  join public.clinic_members m on m.clinic_id=i.clinic_id and m.role in ('owner','admin')
+  where i.clinic_id=p_clinic_id and i.severity in ('HIGH','CRITICAL')
+    and i.status not in ('RESOLVED','CLOSED')
+  on conflict (clinic_id,recipient_id,deduplication_key) do nothing;
+  get diagnostics v_rows = row_count;
+  v_created := v_created + v_rows;
+
+  insert into public.equipment_notifications(
+    clinic_id,recipient_id,notification_type,priority,title,message,deduplication_key
+  )
+  select p_clinic_id,m.user_id,'SERVICE_CONTRACT_EXPIRING','MEDIUM',
+    'Service contract expiring',
+    p.name || ' · ' || s.contract_reference || ' · ends ' || to_char(s.ends_on,'DD Mon YYYY'),
+    'service-contract:' || s.id::text || ':' || s.ends_on::text
+  from public.equipment_service_contracts s
+  join public.equipment_service_providers p on p.id=s.provider_id and p.clinic_id=s.clinic_id
+  join public.clinic_members m on m.clinic_id=s.clinic_id and m.role in ('owner','admin')
+  where s.clinic_id=p_clinic_id and s.status in ('ACTIVE','EXPIRING')
+    and s.ends_on between current_date and current_date + 60
+  on conflict (clinic_id,recipient_id,deduplication_key) do nothing;
+  get diagnostics v_rows = row_count;
+  v_created := v_created + v_rows;
+
+  return v_created;
+end $;
+
 -- Policies: members may read operational data; writes are owner-only except assigned
 -- technicians completing their assigned work-order/checklist and members reporting incidents.
 do $$ declare t text; begin
@@ -788,5 +887,6 @@ grant execute on function public.generate_equipment_due_work_orders(uuid,integer
 grant execute on function public.record_equipment_usage_reading(uuid,text,numeric,text,text) to authenticated;
 grant execute on function public.report_equipment_breakdown(uuid,text,text,text,text,text) to authenticated;
 grant execute on function public.approve_equipment_return_to_service(uuid,text,uuid) to authenticated;
+grant execute on function public.refresh_equipment_notifications(uuid) to authenticated;
 
 insert into public.schema_migrations(version) values ('004_equipment_operations') on conflict do nothing;
