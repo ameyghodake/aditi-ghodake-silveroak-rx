@@ -168,8 +168,8 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByRole("button", { name: /Register equipment/ }).first().click();
   await page.getByLabel("Asset ID *").fill("SO-AUT-001");
   await page.getByLabel("Equipment name *").fill("Class B Autoclave");
-  await page.getByLabel("Category").selectOption("category-1");
-  await page.getByLabel("Location").selectOption("location-1");
+  await page.getByLabel("Asset category").selectOption("category-1");
+  await page.getByLabel("Asset location").selectOption("location-1");
   await page.getByLabel("Manufacturer").fill("Dental Systems");
   await page.getByLabel("Model").fill("DS-100");
   await page.getByRole("button", { name: "Register equipment" }).last().click();
@@ -212,7 +212,7 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
     tables.equipment_assets.push({
       id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
       asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: null, location_id: null,
-      manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "",
+      manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "", deleted_at: null,
       purchase_date: null, purchase_cost: null, commissioned_on: null, status: "ACTIVE",
       notes: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     });
