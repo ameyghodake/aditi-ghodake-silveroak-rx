@@ -113,21 +113,30 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       setRole(membership ? text(membership, "role") : "staff");
       setMembers(memberRows.filter((item) => text(item, "clinic_id") === selectedClinic));
 
-      const tables = [
-        ["equipment_maintenance_plans", setPlans],
-        ["equipment_work_orders", setOrders],
-        ["equipment_breakdown_incidents", setIncidents],
-        ["equipment_calibration_records", setCalibrations],
-        ["equipment_warranties", setWarranties],
-        ["equipment_expenses", setExpenses],
-        ["equipment_service_providers", setProviders],
-        ["equipment_work_order_checklist_items", setChecklistItems],
-        ["equipment_notifications", setNotifications],
-      ] as const;
-      const results = await Promise.all(tables.map(([table]) => client.from(table).select("*").limit(500)));
-      const failed = results.find((result) => result.error);
+      const [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
+        expenseResult, providerResult, checklistResult, notificationResult] = await Promise.all([
+        client.from("equipment_maintenance_plans").select("*").limit(500),
+        client.from("equipment_work_orders").select("*").limit(500),
+        client.from("equipment_breakdown_incidents").select("*").limit(500),
+        client.from("equipment_calibration_records").select("*").limit(500),
+        client.from("equipment_warranties").select("*").limit(500),
+        client.from("equipment_expenses").select("*").limit(500),
+        client.from("equipment_service_providers").select("*").limit(500),
+        client.from("equipment_work_order_checklist_items").select("*").limit(500),
+        client.from("equipment_notifications").select("*").limit(500),
+      ]);
+      const failed = [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
+        expenseResult, providerResult, checklistResult, notificationResult].find((result) => result.error);
       if (failed?.error) throw failed.error;
-      results.forEach((result, index) => tables[index][1](list(result.data)));
+      setPlans(list(planResult.data));
+      setOrders(list(orderResult.data));
+      setIncidents(list(incidentResult.data));
+      setCalibrations(list(calibrationResult.data));
+      setWarranties(list(warrantyResult.data));
+      setExpenses(list(expenseResult.data));
+      setProviders(list(providerResult.data));
+      setChecklistItems(list(checklistResult.data));
+      setNotifications(list(notificationResult.data));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Equipment operations could not be loaded. Confirm migration 004 is applied.");
     } finally {
@@ -507,7 +516,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             <label>Estimated duration (minutes)<input type="number" min="1" max="10080" value={orderForm.estimated_minutes} onChange={(e) => setOrderForm({...orderForm,estimated_minutes:e.target.value})} /></label>
             <label>Work instructions<textarea rows={2} value={orderForm.instructions} onChange={(e) => setOrderForm({...orderForm,instructions:e.target.value})} /></label>
             <label>Required checklist items<textarea rows={3} value={orderForm.checklist_items} onChange={(e) => setOrderForm({...orderForm,checklist_items:e.target.value})} placeholder={"One mandatory item per line"} /></label>
-            <button className="equipment-primary" disabled={saving || !clinicId}>Create work order</button>
+            <button className="equipment-primary" disabled={saving || !clinicId || !canManage}>Create work order</button>
           </form>
         </div>}
         <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Work order board</h3><p>{orders.length} recorded work order(s)</p></div></div>
