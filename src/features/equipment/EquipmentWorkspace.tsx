@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import "./equipment.css";
 
-type SupabaseClient = {
+type QueryResult = { data: unknown; error: Error | null };\ntype EquipmentQuery = {\n  select: (columns?: string) => EquipmentQuery;\n  is: (column: string, value: null) => EquipmentQuery;\n  order: (column: string) => Promise<QueryResult>;\n  insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;\n  update: (values: Record<string, unknown>) => EquipmentQuery;\n  eq: (column: string, value: string) => EquipmentQuery;\n  single: () => Promise<QueryResult>;\n  then: (resolve: (result: QueryResult) => unknown) => Promise<unknown>;\n};\ntype SupabaseClient = {
   auth: {
     getSession: () => Promise<{ data: { session: { user: { id: string; email?: string } } | null }; error: Error | null }>;
     signInWithPassword: (credentials: { email: string; password: string }) => Promise<{ error: Error | null }>;
     signOut: () => Promise<{ error: Error | null }>;
     onAuthStateChange: (callback: (event: string, session: { user: { id: string; email?: string } } | null) => void) => { data: { subscription: { unsubscribe: () => void } } };
   };
-  from: (table: string) => any;
+  from: (table: string) => EquipmentQuery;
 };
 declare global {
   interface Window {
@@ -116,7 +116,7 @@ export default function EquipmentWorkspace() {
   const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
   const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
 
-  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+  async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!client) return;
     setBusy(true); setError("");
