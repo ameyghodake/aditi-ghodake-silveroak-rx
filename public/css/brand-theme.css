@@ -182,8 +182,10 @@ button:disabled,
 }
 
 @media (max-width: 1120px) {
+  /* Keep the editor and preview stacked at tablet widths. This layer loads last,
+     so it must not reintroduce the two-column layout removed by earlier layers. */
   #t-new.grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
 
