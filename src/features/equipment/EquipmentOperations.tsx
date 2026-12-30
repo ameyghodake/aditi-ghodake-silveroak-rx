@@ -102,7 +102,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
     try {
       const [sessionResult, membershipResult] = await Promise.all([
         client.auth.getSession(),
-        client.from("clinic_members").select("clinic_id,user_id,role").limit(500),
+        client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10),
       ]);
       if (sessionResult.error) throw sessionResult.error;
       if (membershipResult.error) throw membershipResult.error;
