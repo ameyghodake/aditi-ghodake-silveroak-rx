@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
+import "./equipment.css";
+
+type SupabaseClient = {
+  auth: {
+    getSession: () => Promise<{ data: { session: { user: { id: string; email?: string } } | null }; error: Error | null }>;
+    signInWithPassword: (credentials: { email: string; password: string }) => Promise<{ error: Error | null }>;
+    signOut: () => Promise<{ error: Error | null }>;
+    onAuthStateChange: (callback: (event: string, session: { user: { id: string; email?: string } } | null) => void) => { data: { subscription: { unsubscribe: () => void } } };
+  };
+  from: (table: string) => any;
+};
+declare global {
+  interface Window {
+    SUPABASE_CONFIG?: { url: string; anon: string; allowSignup?: boolean };
+    supabase?: { createClient: (url: string, key: string, options?: object) => SupabaseClient };
+  }
+}
+
+const blankDraft: EquipmentDraft = {
+  asset_code: "", name: "", category_id: "", location_id: "", manufacturer: "", model: "",
+  serial_number: "", purchase_date: "", purchase_cost: "", commissioned_on: "",
+  status: "ACTIVE", notes: "",
+};
+
+const statusLabels: Record<EquipmentStatus, string> = {
+  ACTIVE: "In service", OUT_OF_SERVICE: "Out of service",
+  UNDER_MAINTENANCE: "Under maintenance", RETIRED: "Retired",
+};
+
+function money(value: number | null) {
+  return value == null ? "Not recorded" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+}
+
+export default function EquipmentWorkspace() {
+  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [userEmail, setUserEmail] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [assets, setAssets] = useState<EquipmentAsset[]>([]);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [draft, setDraft] = useState<EquipmentDraft>(blankDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async (db: SupabaseClient) => {
+    setBusy(true);
+    setError("");
+    try {
+      const [assetResult, categoryResult, locationResult] = await Promise.all([
+        db.from("equipment_assets").select("*").is("deleted_at", null).order("name"),
+        db.from("equipment_categories").select("id,name").order("name"),
+        db.from("equipment_locations").select("id,name").order("name"),
+      ]);
+      if (assetResult.error) throw assetResult.error;
+      if (categoryResult.error) throw categoryResult.error;
+      if (locationResult.error) throw locationResult.error;
+      setAssets(assetResult.data ?? []);
+      setCategories(categoryResult.data ?? []);
+      setLocations(locationResult.data ?? []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load equipment records.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const config = window.SUPABASE_CONFIG;
+    if (!config?.url || !config.anon || !window.supabase) {
+      setError("Secure equipment storage is not configured. Ask the clinic administrator to check the private workspace configuration.");
+      return;
+    }
+    const db = window.supabase.createClient(config.url, config.anon, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    });
+    setClient(db);
+    let active = true;
+    const initialize = async () => {
+      const { data, error: authError } = await db.auth.getSession();
+      if (!active) return;
+      if (authError) setError(authError.message);
+      if (data.session) {
+        setUserEmail(data.session.user.email ?? "");
+        await load(db);
+      }
+    };
+    void initialize();
+    const { data: listener } = db.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setAssets([]); setUserEmail(""); setSelected(null);
+      }
+      if (event === "SIGNED_IN" && session) {
+        setUserEmail(session.user.email ?? "");
+        window.setTimeout(() => { if (active) void load(db); }, 0);
+      }
+    });
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, [load]);
+
+  const visibleAssets = useMemo(() => assets.filter((asset) => {
+    const term = query.trim().toLowerCase();
+    const matchesTerm = !term || [asset.name, asset.asset_code, asset.manufacturer, asset.model, asset.serial_number]
+      .some((value) => value?.toLowerCase().includes(term));
+    return matchesTerm && (statusFilter === "ALL" || asset.status === statusFilter);
+  }), [assets, query, statusFilter]);
+
+  const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
+  const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
+
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!client) return;
+    setBusy(true); setError("");
+    const { error: authError } = await client.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (authError) setError(authError.message);
+    setPassword("");
+  }
+
+  function openCreate() {
+    setDraft(blankDraft); setEditingId(null); setShowForm(true); setSelected(null); setError(""); setMessage("");
+  }
+
+  function openEdit(asset: EquipmentAsset) {
+    setDraft({
+      asset_code: asset.asset_code, name: asset.name, category_id: asset.category_id ?? "",
+      location_id: asset.location_id ?? "", manufacturer: asset.manufacturer, model: asset.model,
+      serial_number: asset.serial_number, purchase_date: asset.purchase_date ?? "",
+      purchase_cost: asset.purchase_cost == null ? "" : String(asset.purchase_cost),
+      commissioned_on: asset.commissioned_on ?? "", status: asset.status, notes: asset.notes,
+    });
+    setEditingId(asset.id); setShowForm(true); setSelected(null); setError("");
+  }
+
+  async function saveAsset(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!client) return;
+    if (!draft.asset_code.trim() || !draft.name.trim()) {
+      setError("Asset ID and equipment name are required."); return;
+    }
+    const cost = draft.purchase_cost.trim() ? Number(draft.purchase_cost) : null;
+    if (cost != null && (!Number.isFinite(cost) || cost < 0)) {
+      setError("Enter a valid non-negative purchase cost."); return;
+    }
+    setBusy(true); setError(""); setMessage("");
+    const payload = {
+      asset_code: draft.asset_code.trim(), name: draft.name.trim(),
+      category_id: draft.category_id || null, location_id: draft.location_id || null,
+      manufacturer: draft.manufacturer.trim(), model: draft.model.trim(),
+      serial_number: draft.serial_number.trim(), purchase_date: draft.purchase_date || null,
+      purchase_cost: cost, commissioned_on: draft.commissioned_on || null,
+      status: draft.status, notes: draft.notes.trim(),
+    };
+    const result = editingId
+      ? await client.from("equipment_assets").update(payload).eq("id", editingId).select().single()
+      : await client.from("equipment_assets").insert(payload).select().single();
+    if (result.error) {
+      setError(result.error.message);
+    } else {
+      const saved = result.data as EquipmentAsset;
+      await client.from("equipment_activity_log").insert({
+        clinic_id: saved.clinic_id, equipment_id: saved.id,
+        action: editingId ? "ASSET_UPDATED" : "ASSET_REGISTERED",
+        details: { asset_code: saved.asset_code, name: saved.name },
+      });
+      setShowForm(false); setMessage(editingId ? "Equipment details updated." : "Equipment registered successfully.");
+      await load(client); setSelected(saved.id);
+    }
+    setBusy(false);
+  }
+
+  async function updateStatus(asset: EquipmentAsset, status: EquipmentStatus) {
+    if (!client) return;
+    setBusy(true); setError(""); setMessage("");
+    const result = await client.from("equipment_assets").update({ status }).eq("id", asset.id).select().single();
+    if (result.error) setError(result.error.message);
+    else {
+      await client.from("equipment_activity_log").insert({
+        clinic_id: asset.clinic_id, equipment_id: asset.id,
+        action: "STATUS_CHANGED", details: { from: asset.status, to: status },
+      });
+      setMessage("Equipment status updated."); await load(client);
+    }
+    setBusy(false);
+  }
+
+  if (!userEmail) {
+    return <main className="equipment-auth">
+      <section className="equipment-auth-card">
+        <span className="equipment-kicker">SILVER OAK DENTISTRY · PRIVATE WORKSPACE</span>
+        <div className="equipment-brand-mark" aria-hidden="true">SO</div>
+        <h1>Equipment, accounted for.</h1>
+        <p>Sign in with your clinic account to access the equipment registry and asset records.</p>
+        <form onSubmit={signIn}>
+          <label htmlFor="equipment-email">Email address</label>
+          <input id="equipment-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+          <label htmlFor="equipment-password">Password</label>
+          <input id="equipment-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+          {error && <p className="equipment-error" role="alert">{error}</p>}
+          <button className="equipment-primary" disabled={busy || !client}>{busy ? "Connecting…" : "Sign in securely"}</button>
+        </form>
+        <small>Access is protected by clinic authentication and database row-level security.</small>
+      </section>
+    </main>;
+  }
+
+  return <main className="equipment-shell">
+    <header className="equipment-topbar">
+      <a className="equipment-wordmark" href="./" aria-label="Silver Oak Dentistry homepage"><span>SO</span><b>Silver Oak <small>DENTISTRY</small></b></a>
+      <div className="equipment-top-actions"><span className="equipment-secure">Private clinic workspace</span><span>{userEmail}</span><button type="button" onClick={() => void client?.auth.signOut()}>Sign out</button></div>
+    </header>
+    <div className="equipment-content">
+      <div className="equipment-heading">
+        <div><span className="equipment-kicker">ASSET INTELLIGENCE</span><h1>Equipment registry</h1><p>A clear view of the equipment your clinic depends on.</p></div>
+        <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
+      </div>
+      <section className="equipment-metrics" aria-label="Equipment summary">
+        <article><span>Total assets</span><strong>{assets.length}</strong><small>Registered equipment</small></article>
+        <article><span>In service</span><strong>{count("ACTIVE")}</strong><small>Available for clinical use</small></article>
+        <article><span>Out of service</span><strong>{count("OUT_OF_SERVICE")}</strong><small>Requires attention</small></article>
+        <article><span>Under maintenance</span><strong>{count("UNDER_MAINTENANCE")}</strong><small>Service in progress</small></article>
+      </section>
+      <section className="equipment-panel">
+        <div className="equipment-panel-heading"><div><h2>All equipment</h2><p>Search by name, asset ID, manufacturer or serial number.</p></div><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}>↻ Refresh</button></div>
+        <div className="equipment-filters">
+          <label className="equipment-search"><span aria-hidden="true">⌕</span><input aria-label="Search equipment" placeholder="Search equipment…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <select aria-label="Filter by equipment status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">All statuses</option><option value="ACTIVE">In service</option><option value="OUT_OF_SERVICE">Out of service</option><option value="UNDER_MAINTENANCE">Under maintenance</option><option value="RETIRED">Retired</option></select>
+        </div>
+        {message && <p className="equipment-success" role="status">{message}</p>}
+        {error && <p className="equipment-error" role="alert">{error}</p>}
+        {busy && <p className="equipment-loading" role="status">Loading secure equipment records…</p>}
+        {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span aria-hidden="true">◇</span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
+        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Location</th><th>Manufacturer / model</th><th>Status</th><th></th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td>{asset.asset_code}</td><td>{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td>{[asset.manufacturer, asset.model].filter(Boolean).join(" · ") || "Not recorded"}</td><td><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td><button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button></td></tr>)}</tbody></table></div>}
+      </section>
+      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions"><button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>{activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{activeAsset.status === "OUT_OF_SERVICE" && <button className="equipment-quiet" onClick={() => void updateStatus(activeAsset, "ACTIVE")}>Return to in service</button>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
+      {showForm && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="equipment-drawer equipment-form-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-form-title"><button className="equipment-close" onClick={() => setShowForm(false)} aria-label="Close equipment form">×</button><span className="equipment-kicker">ASSET REGISTER</span><h2 id="equipment-form-title">{editingId ? "Update equipment" : "Register equipment"}</h2><p>Use a stable asset ID that is unique within this clinic.</p><form onSubmit={saveAsset} className="equipment-form"><label>Asset ID *<input required maxLength={40} value={draft.asset_code} onChange={(e) => setDraft({ ...draft, asset_code: e.target.value })} placeholder="e.g. SO-AUT-001" /></label><label>Equipment name *<input required maxLength={160} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Class B autoclave" /></label><div className="equipment-form-grid"><label>Category<select value={draft.category_id} onChange={(e) => setDraft({ ...draft, category_id: e.target.value })}><option value="">Select category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>Location<select value={draft.location_id} onChange={(e) => setDraft({ ...draft, location_id: e.target.value })}><option value="">Select location</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div><div className="equipment-form-grid"><label>Manufacturer<input value={draft.manufacturer} maxLength={120} onChange={(e) => setDraft({ ...draft, manufacturer: e.target.value })} /></label><label>Model<input value={draft.model} maxLength={120} onChange={(e) => setDraft({ ...draft, model: e.target.value })} /></label></div><div className="equipment-form-grid"><label>Serial number<input value={draft.serial_number} maxLength={120} onChange={(e) => setDraft({ ...draft, serial_number: e.target.value })} /></label><label>Status<select value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as EquipmentStatus })}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div><div className="equipment-form-grid"><label>Purchase date<input type="date" value={draft.purchase_date} onChange={(e) => setDraft({ ...draft, purchase_date: e.target.value })} /></label><label>Purchase cost (INR)<input type="number" min="0" step="0.01" value={draft.purchase_cost} onChange={(e) => setDraft({ ...draft, purchase_cost: e.target.value })} /></label></div><label>Commissioned on<input type="date" value={draft.commissioned_on} onChange={(e) => setDraft({ ...draft, commissioned_on: e.target.value })} /></label><label>Notes<textarea rows={3} maxLength={4000} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></label>{error && <p className="equipment-error" role="alert">{error}</p>}<button className="equipment-primary" disabled={busy}>{busy ? "Saving…" : editingId ? "Save equipment" : "Register equipment"}</button></form></section></div>}
+    </div>
+    <footer className="equipment-footer"><span>Silver Oak Dentistry · Equipment workspace</span><span>Clinic data is protected by authenticated access and row-level security.</span></footer>
+  </main>;
+}
