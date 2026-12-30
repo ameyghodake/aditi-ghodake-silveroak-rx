@@ -174,7 +174,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByLabel("Manufacturer").fill("Dental Systems");
   await page.getByLabel("Model").fill("DS-100");
   await page.getByRole("button", { name: "Register equipment" }).last().click();
-  await expect(page.getByRole("heading", { name: "Class B Autoclave" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
   await page.getByRole("button", { name: "Close equipment details" }).click();
@@ -208,7 +208,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await breakdownForm.getByRole("button", { name: "Submit breakdown report" }).click();
   await expect(page.getByText("BD-TEST-001")).toBeVisible();
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
-  await expect(page.getByText("Out of service", { exact: true })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
 });
 
 test("equipment profile opens from a QR asset link only after clinic authentication", async ({ page }) => {
