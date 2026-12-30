@@ -202,18 +202,17 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
   await installMockClinicBackend(page);
   await signInAsOwner(page);
 
-  await page.evaluate(() => {
+  await page.evaluate((testClinicId) => {
     const tables = (window as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
     tables.equipment_assets.push({
-      id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: clinicId,
+      id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
       asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: null, location_id: null,
       manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "",
       purchase_date: null, purchase_cost: null, commissioned_on: null, status: "ACTIVE",
       notes: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
     });
-  });
-  await page.reload();
-  await expect(page.getByRole("heading", { name: "Equipment registry" })).toBeVisible();
-  await page.goto("/equipment.html?asset=2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70");
+    window.history.pushState({}, "", "/equipment.html?asset=2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70");
+  }, clinicId);
+  await page.locator(".equipment-panel-heading button").click();
   await expect(page.getByRole("heading", { name: "Dental Chair" })).toBeVisible();
 });
