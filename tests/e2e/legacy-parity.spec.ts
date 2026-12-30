@@ -11,6 +11,12 @@ test("existing clinical regression suite passes against the preserved legacy run
 
 
 test("prescription output can switch between English and Marathi and remembers the choice", async ({ page }) => {
+  // Run against deterministic local-only data; do not allow repository config to open cloud auth.
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
   await page.goto("/prescription-runtime.html");
   const english = page.locator("#rxLangEn");
   const marathi = page.locator("#rxLangMr");
