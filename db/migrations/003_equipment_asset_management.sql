@@ -209,9 +209,14 @@ do $$ declare t text; begin
     'equipment_categories','equipment_locations','equipment_assets','equipment_warranties',
     'equipment_maintenance_plans','equipment_work_orders','equipment_calibration_records'
   ] loop
-    execute format('drop policy if exists %I_owner_manage on public.%I', t, t);
+    execute format('drop policy if exists %I_owner_insert on public.%I', t, t);
+    execute format('drop policy if exists %I_owner_update on public.%I', t, t);
     execute format(
-      'create policy %I_owner_manage on public.%I for all to authenticated using (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner'')) with check (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner''))',
+      'create policy %I_owner_insert on public.%I for insert to authenticated with check (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner''))',
+      t, t, t
+    );
+    execute format(
+      'create policy %I_owner_update on public.%I for update to authenticated using (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner'')) with check (exists (select 1 from public.clinic_members m where m.clinic_id = %I.clinic_id and m.user_id = auth.uid() and m.role = ''owner''))',
       t, t, t, t
     );
   end loop;
