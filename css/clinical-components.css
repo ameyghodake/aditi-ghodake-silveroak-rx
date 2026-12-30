@@ -479,7 +479,11 @@ table tr:hover td {
 
 .rx-language-option,
 .rx-language-option.btn {
-  min-height: 34px;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
   min-width: 82px;
   padding: 7px 13px;
   border: 1px solid transparent;
@@ -503,6 +507,7 @@ table tr:hover td {
 
 .rx-language-option.is-active {
   border-color: rgba(23, 75, 64, .08);
+  font-weight: 700;
   background: linear-gradient(145deg, #1b5a4a, #123d35);
   color: #fff;
   box-shadow: 0 3px 8px rgba(18, 61, 53, .2), inset 0 1px 0 rgba(255, 255, 255, .12);
