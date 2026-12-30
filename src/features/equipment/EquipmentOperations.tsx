@@ -55,6 +55,10 @@ const initialProvider = { name: "", contact_person: "", phone: "", email: "", ad
 
 export default function EquipmentOperations({ client, assets, onRefreshAssets }: Props) {
   const [section, setSection] = useState<Section>("overview");
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -84,6 +88,34 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
   const [returnAsset, setReturnAsset] = useState("");
   const [returnNotes, setReturnNotes] = useState("");
   const [returnWorkOrder, setReturnWorkOrder] = useState("");
+
+  const calendarCells = useMemo(() => {
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const dayCount = new Date(year, month + 1, 0).getDate();
+    const cellCount = Math.ceil((firstWeekday + dayCount) / 7) * 7;
+    return Array.from({ length: cellCount }, (_, index) => {
+      const day = index - firstWeekday + 1;
+      if (day < 1 || day > dayCount) return null;
+      const dateKey = [year, String(month + 1).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+      const events = orders.filter((order) => text(order, "scheduled_at").slice(0, 10) === dateKey);
+      return { dateKey, day, events };
+    });
+  }, [calendarMonth, orders]);
+
+  function shiftCalendarMonth(delta: number) {
+    setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
+  }
+
+  function workOrderStatus(row: Row) {
+    const current = text(row, "status");
+    if (!["SCHEDULED", "DUE_SOON", "OVERDUE"].includes(current)) return current;
+    const dueAt = new Date(text(row, "scheduled_at")).getTime();
+    if (dueAt < Date.now()) return "OVERDUE";
+    if (dueAt <= Date.now() + 7 * 86_400_000) return "DUE_SOON";
+    return "SCHEDULED";
+  }
 
   const canManage = role === "owner" || role === "admin";
   const dueOrders = useMemo(() => orders.filter((row) => ["SCHEDULED", "DUE_SOON", "OVERDUE"].includes(text(row, "status"))), [orders]);
@@ -503,7 +535,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             {dueOrders.length === 0 && openIncidents.length === 0 && dueCalibrations.length === 0 && <p className="equipment-muted">No recorded operational alerts at this time.</p>}
           </div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Upcoming work</h3><p>Next scheduled work orders</p></div><button className="equipment-link-button" onClick={() => setSection("maintenance")}>View all</button></div>
-            {dueOrders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={text(row,"status")} /></div>)}
+            {dueOrders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={workOrderStatus(row)} /></div>)}
             {dueOrders.length === 0 && <p className="equipment-muted">No upcoming work orders recorded.</p>}
           </article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Recent activity</h3><p>Latest equipment notifications</p></div></div>
@@ -515,6 +547,24 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
 
       {section === "maintenance" && <div className="equipment-ops-section">
         <div className="equipment-section-toolbar"><div><h3>Preventive maintenance</h3><p>Use manufacturer guidance to configure intervals; no universal intervals are assumed.</p></div>{canManage && <button type="button" className="equipment-primary" disabled={saving || !clinicId} onClick={() => void generateWorkOrders()}>Generate due work orders</button>}</div>
+        <div className="equipment-ops-card">
+          <div className="equipment-ops-card-title">
+            <div><h3>Maintenance calendar</h3><p>Scheduled work from saved work orders.</p></div>
+            <div className="equipment-calendar-controls">
+              <button type="button" className="equipment-quiet" aria-label="Previous month" onClick={() => shiftCalendarMonth(-1)}>‹</button>
+              <b>{new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(calendarMonth)}</b>
+              <button type="button" className="equipment-quiet" aria-label="Next month" onClick={() => shiftCalendarMonth(1)}>›</button>
+            </div>
+          </div>
+          <div className="equipment-calendar-grid">
+            {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((weekday) => <span className="equipment-calendar-weekday" key={weekday}>{weekday}</span>)}
+            {calendarCells.map((cell, index) => cell ? <div className={"equipment-calendar-day" + (cell.dateKey === todayIso() ? " is-today" : "")} key={cell.dateKey}>
+              <b>{cell.day}</b>
+              {cell.events.slice(0,2).map((event) => <button type="button" key={text(event,"id")} title={text(event,"title")} onClick={() => setActiveOrder(text(event,"id"))}>{text(event,"title")}</button>)}
+              {cell.events.length > 2 && <small>+{cell.events.length - 2} more</small>}
+            </div> : <div className="equipment-calendar-day is-outside" key={"empty-"+index} />)}
+          </div>
+        </div>
         {canManage && <div className="equipment-ops-grid equipment-forms-grid">
           <form className="equipment-ops-card equipment-ops-form" onSubmit={savePlan}>
             <h3>Create maintenance plan</h3>
