@@ -176,8 +176,9 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("heading", { name: "Class B Autoclave" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
+  await page.getByRole("button", { name: "Close equipment details" }).click();
 
-  await page.getByRole("button", { name: "Maintenance" }).click();
+  await page.getByRole("button", { name: "Maintenance", exact: true }).click();
   await page.getByLabel("Equipment").nth(1).selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
   await page.getByLabel("Work description").fill("Quarterly preventive service");
   await page.getByLabel("Scheduled at").fill("2026-12-31T10:00");
