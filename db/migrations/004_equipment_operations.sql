@@ -602,8 +602,8 @@ begin
       where clinic_id=v_clinic_id and id=p_reference_work_order_id and status='COMPLETED'
   ) then raise exception 'The referenced work order must be completed'; end if;
   insert into public.equipment_return_to_service_approvals(
-    clinic_id,equipment_id,approved_by,verification_notes,reference_work_order_id
-  ) values (v_clinic_id,p_equipment_id,auth.uid(),btrim(p_verification_notes),p_reference_work_order_id);
+    clinic_id,equipment_id,approved_by,verification_notes,reference_work_order_id,approved_at
+  ) values (v_clinic_id,p_equipment_id,auth.uid(),btrim(p_verification_notes),p_reference_work_order_id,clock_timestamp());
   update public.equipment_assets set status='ACTIVE',notes=left(coalesce(notes,'') || E'\nReturn-to-service: ' || btrim(p_verification_notes),4000)
     where id=p_equipment_id;
 end $$;
