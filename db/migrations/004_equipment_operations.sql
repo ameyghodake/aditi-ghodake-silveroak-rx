@@ -102,7 +102,8 @@ create table if not exists public.equipment_service_contracts (
   status text not null default 'ACTIVE' check (status in ('ACTIVE','EXPIRING','EXPIRED','CANCELLED')),
   created_at timestamptz not null default now(),
   foreign key (clinic_id, provider_id) references public.equipment_service_providers(clinic_id, id),
-  unique (clinic_id, contract_reference)
+  unique (clinic_id, contract_reference),
+  check (ends_on is null or starts_on is null or ends_on >= starts_on)
 );
 
 do $$ begin
