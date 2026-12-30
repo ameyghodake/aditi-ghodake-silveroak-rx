@@ -395,7 +395,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       if (result.error) throw result.error;
       setReturnAsset(""); setReturnNotes(""); setReturnWorkOrder("");
       await onRefreshAssets();
-      setOk("Return-to-service approval recorded by the clinic owner.");
+      setOk("Return-to-service approval recorded by an authorized clinic owner or administrator.");
     });
   }
 
@@ -462,6 +462,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
     event.preventDefault();
     if (!contractForm.provider_id || !contractForm.contract_reference.trim() || !contractForm.ends_on) {
       setError("Select a service provider and enter the contract reference and expiry date.");
+      return;
+    }
+    if (contractForm.starts_on && contractForm.starts_on > contractForm.ends_on) {
+      setError("Contract end date must be on or after its start date.");
       return;
     }
     const cost = contractForm.annual_cost ? Number(contractForm.annual_cost) : null;
@@ -546,8 +550,13 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
     const claimReference = String(form.get("claim_reference") ?? "").trim();
     const description = String(form.get("description") ?? "").trim();
     const claimedAmount = String(form.get("claimed_amount") ?? "");
+    const amount = claimedAmount === "" ? null : Number(claimedAmount);
     if (!warrantyId || !claimReference || !description) {
       setError("Select a warranty and provide claim reference and description.");
+      return;
+    }
+    if (amount !== null && (!Number.isFinite(amount) || amount < 0)) {
+      setError("Claim amount must be a non-negative number.");
       return;
     }
     await runSave(async () => {
@@ -555,7 +564,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       if (!warranty) throw new Error("The selected warranty could not be found.");
       const result = await client.from("equipment_warranty_claims").insert({
         clinic_id: clinicId, warranty_id: warrantyId, claim_reference: claimReference,
-        description, claimed_amount: claimedAmount ? Number(claimedAmount) : null,
+        description, claimed_amount: amount,
       });
       if (result.error) throw result.error;
       setOk("Warranty claim saved.");
