@@ -452,6 +452,66 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
     });
   }
 
+  async function saveServiceContract(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!contractForm.provider_id || !contractForm.contract_reference.trim() || !contractForm.ends_on) {
+      setError("Select a service provider and enter the contract reference and expiry date.");
+      return;
+    }
+    const cost = contractForm.annual_cost ? Number(contractForm.annual_cost) : null;
+    if (cost !== null && (!Number.isFinite(cost) || cost < 0)) {
+      setError("Annual contract cost must be a non-negative number.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_service_contracts").insert({
+        clinic_id: clinicId, provider_id: contractForm.provider_id,
+        contract_reference: contractForm.contract_reference.trim(),
+        starts_on: contractForm.starts_on || null, ends_on: contractForm.ends_on,
+        annual_cost: cost, coverage: contractForm.coverage.trim(),
+        exclusions: contractForm.exclusions.trim(), status: contractForm.status,
+      });
+      if (result.error) throw result.error;
+      setContractForm(initialContract);
+      setOk("Service contract saved.");
+    });
+  }
+
+  async function updateWarrantyClaim(row: Row, status: string) {
+    await runSave(async () => {
+      const result = await client.from("equipment_warranty_claims").update({ status }).eq("id", text(row, "id"));
+      if (result.error) throw result.error;
+      setOk("Warranty claim status updated.");
+    });
+  }
+
+  async function updateCalibrationApproval(row: Row, approvalStatus: string) {
+    if (!canManage) return;
+    if (approvalStatus === "APPROVED" && text(row, "result") !== "PASS") {
+      setError("Only a passing calibration / inspection result can be approved.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_calibration_records").update({
+        approval_status: approvalStatus, reviewer_id: userId,
+      }).eq("id", text(row, "id"));
+      if (result.error) throw result.error;
+      setOk("Calibration review status updated.");
+    });
+  }
+
+  async function refreshOperationalNotifications() {
+    if (!clinicId || !canManage) {
+      setError("Owner or administrator access is required to refresh alerts.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.rpc("refresh_equipment_notifications", { p_clinic_id: clinicId });
+      if (result.error) throw result.error;
+      setOk(String(result.data ?? 0) + " new notification(s) created. Repeated alerts are deduplicated.");
+    });
+  }
+
   async function saveExpense(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = Number(expenseForm.amount);
