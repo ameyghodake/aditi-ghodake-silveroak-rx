@@ -54,6 +54,7 @@ export default function EquipmentWorkspace() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [assets, setAssets] = useState<EquipmentAsset[]>([]);
+  const [clinicId, setClinicId] = useState("");
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -73,14 +74,20 @@ export default function EquipmentWorkspace() {
     setBusy(true);
     setError("");
     try {
-      const [assetResult, categoryResult, locationResult] = await Promise.all([
+      const [assetResult, categoryResult, locationResult, membershipResult] = await Promise.all([
         db.from("equipment_assets").select("*").is("deleted_at", null).order("name"),
         db.from("equipment_categories").select("id,name").order("name"),
         db.from("equipment_locations").select("id,name").order("name"),
+        db.from("clinic_members").select("clinic_id").limit(1),
       ]);
       if (assetResult.error) throw assetResult.error;
       if (categoryResult.error) throw categoryResult.error;
       if (locationResult.error) throw locationResult.error;
+      if (membershipResult.error) throw membershipResult.error;
+      const memberships = Array.isArray(membershipResult.data) ? membershipResult.data as { clinic_id?: string }[] : [];
+      const resolvedClinicId = (assetResult.data as EquipmentAsset[] | null)?.[0]?.clinic_id ?? memberships[0]?.clinic_id ?? "";
+      if (!resolvedClinicId) throw new Error("No clinic membership was found for this signed-in account.");
+      setClinicId(resolvedClinicId);
       setAssets((assetResult.data ?? []) as EquipmentAsset[]);
       setCategories((categoryResult.data ?? []) as { id: string; name: string }[]);
       setLocations((locationResult.data ?? []) as { id: string; name: string }[]);
@@ -173,6 +180,10 @@ export default function EquipmentWorkspace() {
   async function saveAsset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!client) return;
+    if (!editingId && !clinicId) {
+      setError("Clinic membership is unavailable. Sign out and back in, then retry.");
+      return;
+    }
     if (!draft.asset_code.trim() || !draft.name.trim()) {
       setError("Asset ID and equipment name are required."); return;
     }
@@ -182,6 +193,7 @@ export default function EquipmentWorkspace() {
     }
     setBusy(true); setError(""); setMessage("");
     const payload = {
+      ...(editingId ? {} : { clinic_id: clinicId }),
       asset_code: draft.asset_code.trim(), name: draft.name.trim(),
       category_id: draft.category_id || null, location_id: draft.location_id || null,
       manufacturer: draft.manufacturer.trim(), model: draft.model.trim(),
