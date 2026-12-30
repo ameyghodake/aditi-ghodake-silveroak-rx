@@ -2,17 +2,18 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import "./equipment.css";
 
-type QueryResult = { data: unknown; error: Error | null };
-type EquipmentQuery = PromiseLike<QueryResult> & {
+export type EquipmentQueryResult = { data: unknown; error: Error | null };
+export type EquipmentQuery = PromiseLike<EquipmentQueryResult> & {
   select: (columns?: string) => EquipmentQuery;
   is: (column: string, value: null) => EquipmentQuery;
-  order: (column: string) => Promise<QueryResult>;
+  order: (column: string, options?: { ascending?: boolean }) => EquipmentQuery;
+  limit: (count: number) => EquipmentQuery;
   insert: (values: Record<string, unknown> | Record<string, unknown>[]) => EquipmentQuery;
   update: (values: Record<string, unknown>) => EquipmentQuery;
-  eq: (column: string, value: string) => EquipmentQuery;
-  single: () => Promise<QueryResult>;
+  eq: (column: string, value: string | boolean) => EquipmentQuery;
+  single: () => Promise<EquipmentQueryResult>;
 };
-type SupabaseClient = {
+export type EquipmentSupabaseClient = {
   auth: {
     getSession: () => Promise<{ data: { session: { user: { id: string; email?: string } } | null }; error: Error | null }>;
     signInWithPassword: (credentials: { email: string; password: string }) => Promise<{ error: Error | null }>;
@@ -20,6 +21,7 @@ type SupabaseClient = {
     onAuthStateChange: (callback: (event: string, session: { user: { id: string; email?: string } } | null) => void) => { data: { subscription: { unsubscribe: () => void } } };
   };
   from: (table: string) => EquipmentQuery;
+  rpc: (functionName: string, args?: Record<string, unknown>) => Promise<EquipmentQueryResult>;
 };
 declare global {
   interface Window {
@@ -44,7 +46,7 @@ function money(value: number | null) {
 }
 
 export default function EquipmentWorkspace() {
-  const [client, setClient] = useState<SupabaseClient | null>(null);
+  const [client, setClient] = useState<EquipmentSupabaseClient | null>(null);
   const [userEmail, setUserEmail] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +63,7 @@ export default function EquipmentWorkspace() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const load = useCallback(async (db: SupabaseClient) => {
+  const load = useCallback(async (db: EquipmentSupabaseClient) => {
     setBusy(true);
     setError("");
     try {
