@@ -222,6 +222,31 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
 });
 
+test("long equipment registration drawer remains scrollable on narrow and desktop viewports", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.getByRole("button", { name: /Register equipment/ }).first().click();
+    const drawer = page.locator(".equipment-form-drawer");
+    const metrics = await drawer.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      overflowY: getComputedStyle(element).overflowY,
+    }));
+    expect(metrics.clientHeight).toBeGreaterThan(0);
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+    expect(["auto", "scroll"]).toContain(metrics.overflowY);
+    const submit = drawer.getByRole("button", { name: "Register equipment" });
+    await submit.scrollIntoViewIfNeeded();
+    const bounds = await submit.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(820);
+    await page.getByRole("button", { name: "Close equipment form" }).click();
+  }
+});
+
 test("equipment profile opens from a QR asset link only after clinic authentication", async ({ page }) => {
   await installMockClinicBackend(page);
   await signInAsOwner(page);
