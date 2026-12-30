@@ -536,12 +536,23 @@ table tr:hover td {
 }
 
 @media (max-width: 380px) {
-  .rx-language {
+  .preview-toolbar,
+  .paperwrap,
+  .paper {
     width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
+  .rx-language {
+    width: auto;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* The label is redundant at the narrowest widths; keep both choices visible. */
   .rx-language-label {
-    flex: 1;
+    display: none;
   }
 
   .rx-language-option {
