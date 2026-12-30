@@ -607,6 +607,27 @@ begin
     where id=p_equipment_id;
 end $$;
 
+-- Align the original registry/planning write policies with owner/admin UI permissions.
+-- PostgreSQL permissive policies are OR-combined; replacing the earlier owner-only
+-- policies prevents role behavior from depending on multiple overlapping rules.
+do $ declare t text; begin
+  foreach t in array array[
+    'equipment_categories','equipment_locations','equipment_assets','equipment_warranties',
+    'equipment_maintenance_plans','equipment_work_orders','equipment_calibration_records'
+  ] loop
+    execute format('drop policy if exists %I_owner_insert on public.%I', t, t);
+    execute format('drop policy if exists %I_owner_update on public.%I', t, t);
+    execute format(
+      'create policy %I_owner_insert on public.%I for insert to authenticated with check (exists (select 1 from public.clinic_members m where m.clinic_id=%I.clinic_id and m.user_id=auth.uid() and m.role in (''owner'',''admin'')))',
+      t,t,t
+    );
+    execute format(
+      'create policy %I_owner_update on public.%I for update to authenticated using (exists (select 1 from public.clinic_members m where m.clinic_id=%I.clinic_id and m.user_id=auth.uid() and m.role in (''owner'',''admin''))) with check (exists (select 1 from public.clinic_members m where m.clinic_id=%I.clinic_id and m.user_id=auth.uid() and m.role in (''owner'',''admin'')))',
+      t,t,t,t
+    );
+  end loop;
+end $;
+
 -- Policies: members may read operational data; writes are owner-only except assigned
 -- technicians completing their assigned work-order/checklist and members reporting incidents.
 do $$ declare t text; begin
