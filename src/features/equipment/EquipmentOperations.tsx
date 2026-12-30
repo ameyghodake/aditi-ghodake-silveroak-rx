@@ -128,6 +128,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
   const outOfServiceAssets = assets.filter((asset) => asset.status === "OUT_OF_SERVICE");
   const monthlySpend = expenses.filter((row) => text(row, "incurred_on").slice(0, 7) === todayIso().slice(0, 7)).reduce((sum, row) => sum + number(row, "amount"), 0);
   const expiringWarranties = warranties.filter((row) => dueWithin(text(row, "ends_on"), 60));
+  const expiringContracts = contracts.filter((row) => dueWithin(text(row, "ends_on"), 60));
   const dueCalibrations = calibrations.filter((row) => {
     const due = text(row, "due_at");
     return due && (new Date(due).getTime() < Date.now() || dueWithin(due, 30));
@@ -596,6 +597,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
           <button onClick={() => setSection("maintenance")}><span>Overdue work orders</span><strong>{dueOrders.filter((item) => new Date(text(item, "scheduled_at")).getTime() < Date.now()).length}</strong><small>Requires scheduling attention</small></button>
           <button onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
           <button onClick={() => setSection("assurance")}><span>Warranty expiring</span><strong>{expiringWarranties.length}</strong><small>Within 60 days</small></button>
+          <button onClick={() => setSection("assurance")}><span>Service contracts expiring</span><strong>{expiringContracts.length}</strong><small>Within 60 days</small></button>
           <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
           <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
         </div>
@@ -763,6 +765,21 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             <button className="equipment-primary" disabled={saving || !canManage}>Add provider</button>
           </form>
         </div>
+        {canManage && <form className="equipment-ops-card equipment-ops-form" onSubmit={saveServiceContract}>
+          <h3>Register service contract</h3>
+          <label>Service provider<select required value={contractForm.provider_id} onChange={(e) => setContractForm({...contractForm,provider_id:e.target.value})}><option value="">Select provider</option>{providers.map((provider) => <option key={text(provider,"id")} value={text(provider,"id")}>{text(provider,"name")}</option>)}</select></label>
+          <label>Contract reference<input required value={contractForm.contract_reference} onChange={(e) => setContractForm({...contractForm,contract_reference:e.target.value})} /></label>
+          <div className="equipment-form-grid"><label>Starts on<input type="date" value={contractForm.starts_on} onChange={(e) => setContractForm({...contractForm,starts_on:e.target.value})} /></label><label>Ends on *<input required type="date" value={contractForm.ends_on} onChange={(e) => setContractForm({...contractForm,ends_on:e.target.value})} /></label></div>
+          <label>Annual cost (INR)<input type="number" min="0" step="0.01" value={contractForm.annual_cost} onChange={(e) => setContractForm({...contractForm,annual_cost:e.target.value})} /></label>
+          <label>Coverage<textarea rows={2} value={contractForm.coverage} onChange={(e) => setContractForm({...contractForm,coverage:e.target.value})} /></label>
+          <label>Exclusions<textarea rows={2} value={contractForm.exclusions} onChange={(e) => setContractForm({...contractForm,exclusions:e.target.value})} /></label>
+          <label>Status<select value={contractForm.status} onChange={(e) => setContractForm({...contractForm,status:e.target.value})}><option>ACTIVE</option><option>EXPIRING</option><option>EXPIRED</option><option>CANCELLED</option></select></label>
+          <button className="equipment-primary" disabled={saving || providers.length===0}>Save service contract</button>
+        </form>}
+        <div className="equipment-ops-card"><h3>Service contracts</h3>{contracts.map((row) => {
+          const providerName = providers.find((provider) => text(provider,"id") === text(row,"provider_id"));
+          return <div className="equipment-mini-row" key={text(row,"id")}><div><b>{providerName ? text(providerName,"name") : "Service provider"} · {text(row,"contract_reference")}</b><small>Ends {dateLabel(text(row,"ends_on"))} · Annual cost {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(number(row,"annual_cost"))}</small></div><StatusPill value={text(row,"status")} /></div>;
+        })}{contracts.length===0 && <p className="equipment-muted">No service contracts recorded.</p>}</div>
         <div className="equipment-ops-card"><h3>Warranty register</h3>{warranties.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</b><small>{labelCase(text(row,"warranty_type"))} · Coverage ends {dateLabel(text(row,"ends_on"))}</small></div><StatusPill value={new Date(text(row,"ends_on")).getTime() < Date.now() ? "EXPIRED" : dueWithin(text(row,"ends_on"),60) ? "EXPIRING_SOON" : "ACTIVE"} /></div>)}{warranties.length===0 && <p className="equipment-muted">No warranty records.</p>}
           {canManage && warranties.length>0 && <form className="equipment-claim-form" onSubmit={saveWarrantyClaim}><h4>Submit warranty claim</h4><select required name="warranty_id" aria-label="Warranty"><option value="">Select warranty</option>{warranties.map((row)=><option key={text(row,"id")} value={text(row,"id")}>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</option>)}</select><input required name="claim_reference" placeholder="Claim reference" /><input required name="description" placeholder="Claim description" /><input name="claimed_amount" type="number" min="0" step="0.01" placeholder="Claim amount (INR)" /><button className="equipment-primary" disabled={saving}>Record claim</button></form>}
           <div className="equipment-claims-register"><h4>Warranty claims</h4>{claims.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"claim_reference")} · {text(row,"description")}</b><small>{dateLabel(text(row,"submitted_on"))} · Claimed {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(number(row,"claimed_amount"))}</small></div>{canManage ? <select aria-label={"Claim status " + text(row,"claim_reference")} value={text(row,"status")} onChange={(event) => void updateWarrantyClaim(row,event.target.value)}><option>SUBMITTED</option><option>UNDER_REVIEW</option><option>APPROVED</option><option>REJECTED</option><option>SETTLED</option><option>CLOSED</option></select> : <StatusPill value={text(row,"status")} />}</div>)}{claims.length === 0 && <p className="equipment-muted">No warranty claims recorded.</p>}</div>
