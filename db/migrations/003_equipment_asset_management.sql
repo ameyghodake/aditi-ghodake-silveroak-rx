@@ -81,6 +81,7 @@ create table if not exists public.equipment_maintenance_plans (
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  unique (clinic_id, id),
   foreign key (clinic_id, equipment_id) references public.equipment_assets(clinic_id, id)
 );
 
@@ -105,7 +106,8 @@ create table if not exists public.equipment_work_orders (
   updated_at timestamptz not null default now(),
   foreign key (clinic_id, equipment_id) references public.equipment_assets(clinic_id, id),
   foreign key (clinic_id, plan_id) references public.equipment_maintenance_plans(clinic_id, id),
-  unique (clinic_id, work_order_code)
+  unique (clinic_id, work_order_code),
+  unique (clinic_id, id)
 );
 
 create table if not exists public.equipment_breakdown_incidents (
