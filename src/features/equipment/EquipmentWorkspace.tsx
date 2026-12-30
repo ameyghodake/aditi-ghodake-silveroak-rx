@@ -68,6 +68,17 @@ const statusLabels: Record<EquipmentStatus, string> = {
   UNDER_MAINTENANCE: "Under maintenance", RETIRED: "Retired",
 };
 
+function dateLabel(value: string) {
+  if (!value) return "Not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Invalid date";
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: value.includes("T") ? "short" : undefined,
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
 function money(value: number | null) {
   return value == null ? "Not recorded" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 }
