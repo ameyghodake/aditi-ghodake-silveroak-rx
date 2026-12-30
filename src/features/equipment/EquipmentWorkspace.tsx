@@ -599,7 +599,7 @@ export default function EquipmentWorkspace() {
           <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
           <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
           </>}
-        </div>}
+        </div>
       </div>
       <section className="equipment-metrics" aria-label="Equipment summary">
         <article><span>Total assets</span><strong>{assets.length}</strong><small>Registered equipment</small></article>
