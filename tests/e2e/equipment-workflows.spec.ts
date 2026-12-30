@@ -200,7 +200,9 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await workOrderForm.getByLabel("Assign technician / staff").selectOption("technician-test-user");
   await workOrderForm.getByLabel("Required checklist items").fill("Verify safety cut-off\nInspect door seal");
   await page.getByRole("button", { name: "Create work order" }).click();
-  await expect(page.getByText("Quarterly preventive service")).toBeVisible();
+  await expect(
+    page.locator(".equipment-work-row").filter({ hasText: "Quarterly preventive service" }).getByText("Quarterly preventive service"),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Checklist" }).click();
   await page.getByLabel("Checklist result: Verify safety cut-off").selectOption("PASS");
