@@ -100,13 +100,12 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
     setLoading(true);
     setError("");
     try {
-      const [sessionResult, membershipResult] = await Promise.all([
-        client.auth.getSession(),
-        client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10),
-      ]);
+      const sessionResult = await client.auth.getSession();
       if (sessionResult.error) throw sessionResult.error;
-      if (membershipResult.error) throw membershipResult.error;
       const currentUser = sessionResult.data.session?.user.id ?? "";
+      if (!currentUser) throw new Error("Your session has expired. Please sign in again.");
+      const membershipResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10);
+      if (membershipResult.error) throw membershipResult.error;
       const memberRows = list(membershipResult.data);
       const membership = memberRows.find((item) => text(item, "user_id") === currentUser);
       const selectedClinic = assets[0]?.clinic_id ?? (membership ? text(membership, "clinic_id") : "");
