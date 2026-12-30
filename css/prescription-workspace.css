@@ -237,6 +237,7 @@ body {
 }
 
 .app-main {
+  box-sizing: border-box;
   width: calc(100% - 248px);
   max-width: none;
   margin: 0 0 0 248px;
