@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import QRCode from "qrcode";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import EquipmentOperations from "./EquipmentOperations";
 import { parseCsv, serializeCsv } from "./utils/csv";
@@ -32,8 +33,12 @@ export type EquipmentSupabaseClient = {
     };
   };
 };
+type EquipmentBarcode = { rawValue: string };
+type EquipmentBarcodeDetector = { detect: (source: HTMLVideoElement) => Promise<EquipmentBarcode[]> };
+type EquipmentBarcodeDetectorConstructor = new (options: { formats: string[] }) => EquipmentBarcodeDetector;
 declare global {
   interface Window {
+    BarcodeDetector?: EquipmentBarcodeDetectorConstructor;
     SUPABASE_CONFIG?: { url: string; anon: string; allowSignup?: boolean };
     supabase?: { createClient: (url: string, key: string, options?: object) => EquipmentSupabaseClient };
   }
@@ -82,6 +87,11 @@ export default function EquipmentWorkspace() {
   const [assetDocuments, setAssetDocuments] = useState<Record<string, unknown>[]>([]);
   const [documentType, setDocumentType] = useState("SERVICE_REPORT");
   const [documentTitle, setDocumentTitle] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  const [showScanner, setShowScanner] = useState(false);
+  const [scanError, setScanError] = useState("");
+  const [scanValue, setScanValue] = useState("");
+  const scannerVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const load = useCallback(async (db: EquipmentSupabaseClient) => {
     setBusy(true);
@@ -235,6 +245,100 @@ export default function EquipmentWorkspace() {
     anchor.rel = "noopener noreferrer";
     anchor.click();
   }
+
+  useEffect(() => {
+    const requestedAssetId = new URLSearchParams(window.location.search).get("asset");
+    if (requestedAssetId && assets.some((asset) => asset.id === requestedAssetId)) {
+      setSelected(requestedAssetId);
+    }
+  }, [assets]);
+
+  useEffect(() => {
+    if (!selected) { setQrDataUrl(""); return; }
+    const url = new URL(window.location.pathname, window.location.origin);
+    url.searchParams.set("asset", selected);
+    let active = true;
+    void QRCode.toDataURL(url.toString(), { width: 260, margin: 2, errorCorrectionLevel: "M" })
+      .then((value) => { if (active) setQrDataUrl(value); })
+      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "QR label could not be generated."); });
+    return () => { active = false; };
+  }, [selected]);
+
+  function openScannedAsset(value: string) {
+    try {
+      const trimmed = value.trim();
+      let assetId = trimmed;
+      if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        const url = new URL(trimmed);
+        if (url.origin !== window.location.origin || !url.pathname.endsWith("/equipment.html")) {
+          throw new Error("This QR code is not a Silver Oak equipment link.");
+        }
+        assetId = url.searchParams.get("asset") ?? "";
+      }
+      const asset = assets.find((item) => item.id === assetId);
+      if (!asset) throw new Error("This asset is not available in the current authenticated clinic.");
+      setSelected(asset.id);
+      setShowScanner(false);
+      setScanValue("");
+      setScanError("");
+    } catch (cause) {
+      setScanError(cause instanceof Error ? cause.message : "QR code could not be resolved.");
+    }
+  }
+
+  useEffect(() => {
+    if (!showScanner) return;
+    let stream: MediaStream | null = null;
+    let frame = 0;
+    let stopped = false;
+    let detecting = false;
+    const start = async () => {
+      if (!window.BarcodeDetector) {
+        setScanError("QR camera scanning is not supported by this browser. Paste the equipment link or asset ID below.");
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setScanError("Camera access is unavailable. Use the manual asset link field below.");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+        if (stopped || !scannerVideoRef.current) return;
+        scannerVideoRef.current.srcObject = stream;
+        await scannerVideoRef.current.play();
+        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        const scan = async () => {
+          if (stopped) return;
+          const video = scannerVideoRef.current;
+          if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !detecting) {
+            detecting = true;
+            try {
+              const codes = await detector.detect(video);
+              if (codes[0]?.rawValue) {
+                openScannedAsset(codes[0].rawValue);
+                if (!stopped) return;
+              }
+            } catch {
+              setScanError("Unable to read this QR code. Try improving the light or use the manual link field.");
+            } finally {
+              detecting = false;
+            }
+          }
+          if (!stopped) frame = requestAnimationFrame(() => void scan());
+        };
+        frame = requestAnimationFrame(() => void scan());
+      } catch (cause) {
+        setScanError(cause instanceof Error ? cause.message : "Camera permission was denied or the camera is unavailable.");
+      }
+    };
+    void start();
+    return () => {
+      stopped = true;
+      if (frame) cancelAnimationFrame(frame);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (scannerVideoRef.current) scannerVideoRef.current.srcObject = null;
+    };
+  }, [showScanner, assets]);
 
   const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
   const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
@@ -488,10 +592,13 @@ export default function EquipmentWorkspace() {
     <div className="equipment-content">
       <div className="equipment-heading">
         <div><span className="equipment-kicker">ASSET INTELLIGENCE</span><h1>Equipment registry</h1><p>A clear view of the equipment your clinic depends on.</p></div>
-        {(userRole === "owner" || userRole === "admin") && <div className="equipment-heading-actions">
+        <div className="equipment-heading-actions">
+          <button type="button" className="equipment-quiet" onClick={() => { setShowScanner(true); setScanError(""); }}>Scan QR</button>
+          {(userRole === "owner" || userRole === "admin") && <>
           <label className="equipment-quiet equipment-import-label">{importing ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => void importAssetsCsv(event)} /></label>
           <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
           <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
+          </>}
         </div>}
       </div>
       <section className="equipment-metrics" aria-label="Equipment summary">
@@ -516,7 +623,8 @@ export default function EquipmentWorkspace() {
         {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Location</th><th>Manufacturer / model</th><th>Status</th><th></th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td>{asset.asset_code}</td><td>{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td>{[asset.manufacturer, asset.model].filter(Boolean).join(" · ") || "Not recorded"}</td><td><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td>{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
       </section>
       {client && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} />}
-      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}<div className="equipment-documents"><div><b>Equipment documents</b><p>Private files are stored under this clinic's authenticated storage path.</p></div>{(userRole === "owner" || userRole === "admin") && <div className="equipment-document-upload"><select aria-label="Document type" value={documentType} onChange={(event) => setDocumentType(event.target.value)}><option value="PHOTO">Photo</option><option value="INVOICE">Invoice</option><option value="MANUAL">Manual</option><option value="INSTALLATION_CERTIFICATE">Installation certificate</option><option value="WARRANTY">Warranty</option><option value="CALIBRATION">Calibration certificate</option><option value="SERVICE_REPORT">Service report</option><option value="OTHER">Other</option></select><input aria-label="Document title" placeholder="Document title (optional)" value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} /><label className="equipment-quiet equipment-import-label">＋ Upload document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void uploadEquipmentDocument(event)} /></label></div>}{assetDocuments.length ? assetDocuments.map((document) => <div className="equipment-document-row" key={String(document.id)}><div><b>{String(document.title ?? "Equipment document")}</b><small>{String(document.document_type ?? "OTHER")} · {new Date(String(document.created_at)).toLocaleDateString("en-IN")} · {Math.round(Number(document.file_size_bytes ?? 0) / 1024)} KB</small></div><button type="button" className="equipment-quiet" onClick={() => void openEquipmentDocument(document)}>Open securely</button></div>) : <p className="equipment-muted">No documents uploaded for this asset.</p>}</div>{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
+      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p>{qrDataUrl && <div className="equipment-qr-label"><div><span className="equipment-kicker">SILVER OAK DENTISTRY</span><h3>{activeAsset.name}</h3><b>{activeAsset.asset_code}</b><small>Scan after signing in to open this equipment profile.</small></div><img src={qrDataUrl} alt={"QR code for " + activeAsset.name} /><button type="button" className="equipment-quiet" onClick={() => window.print()}>Print QR label</button></div>}<span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}<div className="equipment-documents"><div><b>Equipment documents</b><p>Private files are stored under this clinic's authenticated storage path.</p></div>{(userRole === "owner" || userRole === "admin") && <div className="equipment-document-upload"><select aria-label="Document type" value={documentType} onChange={(event) => setDocumentType(event.target.value)}><option value="PHOTO">Photo</option><option value="INVOICE">Invoice</option><option value="MANUAL">Manual</option><option value="INSTALLATION_CERTIFICATE">Installation certificate</option><option value="WARRANTY">Warranty</option><option value="CALIBRATION">Calibration certificate</option><option value="SERVICE_REPORT">Service report</option><option value="OTHER">Other</option></select><input aria-label="Document title" placeholder="Document title (optional)" value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} /><label className="equipment-quiet equipment-import-label">＋ Upload document<input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => void uploadEquipmentDocument(event)} /></label></div>}{assetDocuments.length ? assetDocuments.map((document) => <div className="equipment-document-row" key={String(document.id)}><div><b>{String(document.title ?? "Equipment document")}</b><small>{String(document.document_type ?? "OTHER")} · {new Date(String(document.created_at)).toLocaleDateString("en-IN")} · {Math.round(Number(document.file_size_bytes ?? 0) / 1024)} KB</small></div><button type="button" className="equipment-quiet" onClick={() => void openEquipmentDocument(document)}>Open securely</button></div>) : <p className="equipment-muted">No documents uploaded for this asset.</p>}</div>{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
+      {showScanner && <div className="equipment-overlay equipment-scanner-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowScanner(false); }}><section className="equipment-drawer equipment-scanner-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-scanner-title"><button className="equipment-close" onClick={() => setShowScanner(false)} aria-label="Close QR scanner">×</button><span className="equipment-kicker">ASSET LOOKUP</span><h2 id="equipment-scanner-title">Scan equipment QR</h2><p>QR labels contain only an equipment URL and asset identifier. The profile still requires clinic authentication.</p><video ref={scannerVideoRef} className="equipment-scanner-video" muted playsInline /><label className="equipment-form-label">Or paste an equipment QR URL / asset ID<input value={scanValue} onChange={(event) => setScanValue(event.target.value)} placeholder="Equipment link or asset UUID" /></label><button type="button" className="equipment-primary" disabled={!scanValue.trim()} onClick={() => openScannedAsset(scanValue)}>Open equipment</button>{scanError && <p className="equipment-error" role="alert">{scanError}</p>}</section></div>}
       {showForm && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="equipment-drawer equipment-form-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-form-title"><button className="equipment-close" onClick={() => setShowForm(false)} aria-label="Close equipment form">×</button><span className="equipment-kicker">ASSET REGISTER</span><h2 id="equipment-form-title">{editingId ? "Update equipment" : "Register equipment"}</h2><p>Use a stable asset ID that is unique within this clinic.</p><form onSubmit={saveAsset} className="equipment-form">
             <label>Asset ID *<input required maxLength={40} value={draft.asset_code} onChange={(e) => setDraft({ ...draft, asset_code: e.target.value })} placeholder="e.g. SO-AUT-001" /></label>
             <label>Equipment name *<input required maxLength={160} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Class B autoclave" /></label>
