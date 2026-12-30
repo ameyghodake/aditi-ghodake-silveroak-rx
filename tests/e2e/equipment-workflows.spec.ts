@@ -208,7 +208,7 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
   await signInAsOwner(page);
 
   await page.evaluate((testClinicId) => {
-    const tables = (window as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
     tables.equipment_assets.push({
       id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
       asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: null, location_id: null,
