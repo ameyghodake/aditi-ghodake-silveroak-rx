@@ -7,7 +7,7 @@ This document records the first independently deployable slice of the equipment-
 - A noindex private entry at `/equipment.html`; it is a separate Vite build input and is not linked from the public homepage.
 - Existing clinic Supabase authentication is reused. Equipment records are queried only after an authenticated session is present.
 - Equipment registry with create, read, update, search, status filtering, and an Equipment 360 overview drawer.
-- Explicit `OUT_OF_SERVICE` status action and an explicit manual return-to-service action with a safety warning.
+- Explicit `OUT_OF_SERVICE` status action; direct restoration to active service is intentionally unavailable until an approved return-to-service workflow exists.
 - Stable clinic-unique asset identifiers, manufacturer/model/serial, category/location references, purchase information, notes, and status.
 - Additive PostgreSQL migration `003_equipment_asset_management.sql` for clinic-scoped categories, locations, assets, warranties, maintenance plans, work orders, breakdown incidents, calibration records, and append-only activity events.
 - Timezone-aware recurrence primitives with month-end clamping and deterministic due-state calculation.
