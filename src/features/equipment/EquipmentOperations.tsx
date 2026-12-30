@@ -1,0 +1,622 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import type { EquipmentAsset } from "./types";
+import type { EquipmentSupabaseClient } from "./EquipmentWorkspace";
+
+type Row = Record<string, unknown>;
+type Section = "overview" | "maintenance" | "breakdowns" | "assurance" | "costs";
+
+const text = (row: Row, key: string) => typeof row[key] === "string" ? row[key] as string : "";
+const number = (row: Row, key: string) => typeof row[key] === "number" ? row[key] as number : Number(row[key] ?? 0);
+const list = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
+const labelCase = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+const dateLabel = (value: string) => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: value.includes("T") ? "short" : undefined }).format(new Date(value)) : "Not scheduled";
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const csvCell = (value: unknown) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+
+function downloadCsv(filename: string, rows: Row[]) {
+  if (!rows.length) return;
+  const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+  const csv = [columns.map(csvCell).join(","), ...rows.map((row) => columns.map((key) => csvCell(row[key])).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function dueWithin(date: string, days: number) {
+  if (!date) return false;
+  const due = new Date(date).getTime();
+  const now = Date.now();
+  return due >= now && due <= now + days * 86_400_000;
+}
+
+function StatusPill({ value }: { value: string }) {
+  return <span className={"equipment-status status-" + value.toLowerCase()}>{labelCase(value)}</span>;
+}
+
+interface Props {
+  client: EquipmentSupabaseClient;
+  assets: EquipmentAsset[];
+  onRefreshAssets: () => Promise<void>;
+}
+
+const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
+const initialOrder = { equipment_id: "", title: "", scheduled_at: "", priority: "MEDIUM", assigned_to: "", service_provider_id: "", estimated_minutes: "60", instructions: "", checklist_items: "" };
+const initialIncident = { equipment_id: "", category: "MECHANICAL", description: "", severity: "MEDIUM", usability: "USABLE", immediate_action: "" };
+const initialCalibration = { equipment_id: "", calibration_type: "", performed_at: "", due_at: "", provider: "", certificate_number: "", result: "PENDING", notes: "" };
+const initialWarranty = { equipment_id: "", provider: "", warranty_type: "MANUFACTURER", starts_on: "", ends_on: "", covered_components: "", exclusions: "" };
+const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE", amount: "", incurred_on: todayIso(), invoice_reference: "", notes: "", provider_id: "", work_order_id: "" };
+const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
+
+export default function EquipmentOperations({ client, assets, onRefreshAssets }: Props) {
+  const [section, setSection] = useState<Section>("overview");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [clinicId, setClinicId] = useState("");
+  const [userId, setUserId] = useState("");
+  const [role, setRole] = useState("staff");
+  const [members, setMembers] = useState<Row[]>([]);
+  const [plans, setPlans] = useState<Row[]>([]);
+  const [orders, setOrders] = useState<Row[]>([]);
+  const [incidents, setIncidents] = useState<Row[]>([]);
+  const [calibrations, setCalibrations] = useState<Row[]>([]);
+  const [warranties, setWarranties] = useState<Row[]>([]);
+  const [expenses, setExpenses] = useState<Row[]>([]);
+  const [providers, setProviders] = useState<Row[]>([]);
+  const [checklistItems, setChecklistItems] = useState<Row[]>([]);
+  const [notifications, setNotifications] = useState<Row[]>([]);
+  const [activeOrder, setActiveOrder] = useState<string | null>(null);
+  const [planForm, setPlanForm] = useState(initialPlan);
+  const [orderForm, setOrderForm] = useState(initialOrder);
+  const [incidentForm, setIncidentForm] = useState(initialIncident);
+  const [calibrationForm, setCalibrationForm] = useState(initialCalibration);
+  const [warrantyForm, setWarrantyForm] = useState(initialWarranty);
+  const [expenseForm, setExpenseForm] = useState(initialExpense);
+  const [providerForm, setProviderForm] = useState(initialProvider);
+  const [returnAsset, setReturnAsset] = useState("");
+  const [returnNotes, setReturnNotes] = useState("");
+  const [returnWorkOrder, setReturnWorkOrder] = useState("");
+
+  const canManage = role === "owner" || role === "admin";
+  const dueOrders = useMemo(() => orders.filter((row) => ["SCHEDULED", "DUE_SOON", "OVERDUE"].includes(text(row, "status"))), [orders]);
+  const openIncidents = useMemo(() => incidents.filter((row) => !["RESOLVED", "CLOSED"].includes(text(row, "status"))), [incidents]);
+  const outOfServiceAssets = assets.filter((asset) => asset.status === "OUT_OF_SERVICE");
+  const monthlySpend = expenses.filter((row) => text(row, "incurred_on").slice(0, 7) === todayIso().slice(0, 7)).reduce((sum, row) => sum + number(row, "amount"), 0);
+  const expiringWarranties = warranties.filter((row) => dueWithin(text(row, "ends_on"), 60));
+  const dueCalibrations = calibrations.filter((row) => {
+    const due = text(row, "due_at");
+    return due && (new Date(due).getTime() < Date.now() || dueWithin(due, 30));
+  });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [sessionResult, membershipResult] = await Promise.all([
+        client.auth.getSession(),
+        client.from("clinic_members").select("clinic_id,user_id,role").limit(500),
+      ]);
+      if (sessionResult.error) throw sessionResult.error;
+      if (membershipResult.error) throw membershipResult.error;
+      const currentUser = sessionResult.data.session?.user.id ?? "";
+      const memberRows = list(membershipResult.data);
+      const membership = memberRows.find((item) => text(item, "user_id") === currentUser);
+      const selectedClinic = assets[0]?.clinic_id ?? (membership ? text(membership, "clinic_id") : "");
+      setUserId(currentUser);
+      setClinicId(selectedClinic);
+      setRole(membership ? text(membership, "role") : "staff");
+      setMembers(memberRows.filter((item) => text(item, "clinic_id") === selectedClinic));
+
+      const tables = [
+        ["equipment_maintenance_plans", setPlans],
+        ["equipment_work_orders", setOrders],
+        ["equipment_breakdown_incidents", setIncidents],
+        ["equipment_calibration_records", setCalibrations],
+        ["equipment_warranties", setWarranties],
+        ["equipment_expenses", setExpenses],
+        ["equipment_service_providers", setProviders],
+        ["equipment_work_order_checklist_items", setChecklistItems],
+        ["equipment_notifications", setNotifications],
+      ] as const;
+      const results = await Promise.all(tables.map(([table]) => client.from(table).select("*").limit(500)));
+      const failed = results.find((result) => result.error);
+      if (failed?.error) throw failed.error;
+      results.forEach((result, index) => tables[index][1](list(result.data)));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Equipment operations could not be loaded. Confirm migration 004 is applied.");
+    } finally {
+      setLoading(false);
+    }
+  }, [assets, client]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  function setOk(message: string) {
+    setSuccess(message);
+    setError("");
+  }
+
+  async function runSave(action: () => Promise<void>) {
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      await action();
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function createChecklistTemplate(name: string, items: string, sourcePath: string, reviewDate: string, categoryId: string | null) {
+    if (!items.trim()) return null;
+    const templateResult = await client.from("equipment_maintenance_checklist_templates").insert({
+      clinic_id: clinicId, name, equipment_category_id: categoryId,
+      instructions_source: "Clinic-configured checklist. Confirm each procedure and interval against the equipment manufacturer's current instructions.",
+      source_document_path: sourcePath || null, review_date: reviewDate || null,
+    }).select("*").single();
+    if (templateResult.error) throw templateResult.error;
+    const template = templateResult.data as Row;
+    const itemRows = items.split("\n").map((line) => line.trim()).filter(Boolean).map((label, index) => ({
+      clinic_id: clinicId, template_id: text(template, "id"), label, response_type: "PASS_FAIL", is_required: true, sort_order: index,
+    }));
+    if (itemRows.length) {
+      const itemResult = await client.from("equipment_maintenance_checklist_template_items").insert(itemRows);
+      if (itemResult.error) throw itemResult.error;
+    }
+    return text(template, "id");
+  }
+
+  async function savePlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!clinicId || !planForm.equipment_id || !planForm.next_due_at) {
+      setError("Select equipment and the first due date before saving the plan.");
+      return;
+    }
+    await runSave(async () => {
+      const asset = assets.find((item) => item.id === planForm.equipment_id);
+      const templateId = await createChecklistTemplate(
+        planForm.checklist_name || planForm.title + " checklist",
+        planForm.checklist_items, planForm.source_document_path, planForm.review_date,
+        asset?.category_id ?? null,
+      );
+      const result = await client.from("equipment_maintenance_plans").insert({
+        clinic_id: clinicId, equipment_id: planForm.equipment_id,
+        title: planForm.title.trim(), maintenance_type: planForm.maintenance_type,
+        recurrence_unit: planForm.recurrence_unit, recurrence_interval: Number(planForm.recurrence_interval),
+        next_due_at: new Date(planForm.next_due_at).toISOString(), timezone: "Asia/Kolkata",
+        instructions: planForm.instructions.trim(), checklist_template_id: templateId,
+      });
+      if (result.error) throw result.error;
+      setPlanForm(initialPlan);
+      setOk("Preventive maintenance plan saved.");
+    });
+  }
+
+  async function generateWorkOrders() {
+    if (!clinicId) { setError("Clinic membership could not be identified."); return; }
+    await runSave(async () => {
+      const result = await client.rpc("generate_equipment_due_work_orders", { p_clinic_id: clinicId, p_horizon_days: 14 });
+      if (result.error) throw result.error;
+      setOk(String(result.data ?? 0) + " due work order(s) generated. Re-running is safe and will not duplicate occurrences.");
+    });
+  }
+
+  async function saveWorkOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!clinicId || !orderForm.equipment_id || !orderForm.scheduled_at || !orderForm.title.trim()) {
+      setError("Equipment, work-order title and scheduled date are required.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_work_orders").insert({
+        clinic_id: clinicId, equipment_id: orderForm.equipment_id,
+        work_order_code: "WO-" + crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase(),
+        title: orderForm.title.trim(), work_type: "CORRECTIVE",
+        status: orderForm.assigned_to ? "IN_PROGRESS" : "SCHEDULED",
+        priority: orderForm.priority, scheduled_at: new Date(orderForm.scheduled_at).toISOString(),
+        assigned_to: orderForm.assigned_to || null,
+        service_provider_id: orderForm.service_provider_id || null,
+        estimated_minutes: Number(orderForm.estimated_minutes) || null,
+        instructions: orderForm.instructions.trim(),
+      }).select("*").single();
+      if (result.error) throw result.error;
+      const order = result.data as Row;
+      const checklistRows = orderForm.checklist_items.split("\n").map((line) => line.trim()).filter(Boolean).map((label) => ({
+        clinic_id: clinicId, work_order_id: text(order, "id"), label,
+        response_type: "PASS_FAIL", is_required: true, result: "PENDING", completed: false,
+      }));
+      if (checklistRows.length) {
+        const checklistResult = await client.from("equipment_work_order_checklist_items").insert(checklistRows);
+        if (checklistResult.error) throw checklistResult.error;
+      }
+      setOrderForm(initialOrder);
+      setOk("Work order created.");
+    });
+  }
+
+  async function setWorkOrderStatus(row: Row, status: string) {
+    await runSave(async () => {
+      const update: Record<string, unknown> = { status };
+      if (status === "COMPLETED") {
+        update.completed_at = new Date().toISOString();
+        update.completed_by = userId;
+      }
+      const result = await client.from("equipment_work_orders").update(update).eq("id", text(row, "id"));
+      if (result.error) throw result.error;
+      setOk("Work order updated.");
+    });
+  }
+
+  async function updateChecklistItem(item: Row, resultValue: string) {
+    await runSave(async () => {
+      const completed = resultValue === "PASS" || resultValue === "NOT_APPLICABLE";
+      const result = await client.from("equipment_work_order_checklist_items").update({
+        result: resultValue, completed, completed_by: completed ? userId : null,
+        completed_at: completed ? new Date().toISOString() : null,
+      }).eq("id", text(item, "id"));
+      if (result.error) throw result.error;
+      setOk("Checklist response saved.");
+    });
+  }
+
+  async function reportBreakdown(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!incidentForm.equipment_id || !incidentForm.description.trim()) {
+      setError("Select equipment and describe the issue.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.rpc("report_equipment_breakdown", {
+        p_equipment_id: incidentForm.equipment_id, p_category: incidentForm.category,
+        p_description: incidentForm.description.trim(), p_severity: incidentForm.severity,
+        p_usability: incidentForm.usability, p_immediate_action: incidentForm.immediate_action.trim(),
+      });
+      if (result.error) throw result.error;
+      setIncidentForm(initialIncident);
+      await onRefreshAssets();
+      setOk("Breakdown report submitted. The equipment status was updated when reported out of service.");
+    });
+  }
+
+  async function updateIncident(row: Row, status: string, assignedTo: string) {
+    await runSave(async () => {
+      const result = await client.from("equipment_breakdown_incidents").update({
+        status, assigned_to: assignedTo || null,
+      }).eq("id", text(row, "id"));
+      if (result.error) throw result.error;
+      setOk("Breakdown ticket updated.");
+    });
+  }
+
+  async function approveReturn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!returnAsset || returnNotes.trim().length < 20) {
+      setError("Select an asset and enter at least 20 characters describing the verification performed.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.rpc("approve_equipment_return_to_service", {
+        p_equipment_id: returnAsset, p_verification_notes: returnNotes.trim(),
+        p_reference_work_order_id: returnWorkOrder || null,
+      });
+      if (result.error) throw result.error;
+      setReturnAsset(""); setReturnNotes(""); setReturnWorkOrder("");
+      await onRefreshAssets();
+      setOk("Return-to-service approval recorded by the clinic owner.");
+    });
+  }
+
+  async function saveCalibration(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!calibrationForm.equipment_id || !calibrationForm.calibration_type.trim()) {
+      setError("Select equipment and enter the calibration or inspection type.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_calibration_records").insert({
+        clinic_id: clinicId, equipment_id: calibrationForm.equipment_id,
+        calibration_type: calibrationForm.calibration_type.trim(),
+        performed_at: calibrationForm.performed_at || null, due_at: calibrationForm.due_at || null,
+        provider: calibrationForm.provider.trim(), certificate_number: calibrationForm.certificate_number.trim(),
+        result: calibrationForm.result, approval_status: calibrationForm.result === "NOT_APPLICABLE" ? "NOT_REQUIRED" : "PENDING",
+        notes: calibrationForm.notes.trim(),
+      });
+      if (result.error) throw result.error;
+      setCalibrationForm(initialCalibration);
+      setOk("Calibration / inspection record saved.");
+    });
+  }
+
+  async function saveWarranty(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!warrantyForm.equipment_id || !warrantyForm.provider.trim() || !warrantyForm.ends_on) {
+      setError("Select equipment, provider and warranty end date.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_warranties").insert({
+        clinic_id: clinicId, equipment_id: warrantyForm.equipment_id,
+        provider: warrantyForm.provider.trim(), warranty_type: warrantyForm.warranty_type,
+        starts_on: warrantyForm.starts_on || null, ends_on: warrantyForm.ends_on,
+        covered_components: warrantyForm.covered_components.trim(), exclusions: warrantyForm.exclusions.trim(),
+      });
+      if (result.error) throw result.error;
+      setWarrantyForm(initialWarranty);
+      setOk("Warranty record saved.");
+    });
+  }
+
+  async function saveProvider(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!providerForm.name.trim()) { setError("Provider name is required."); return; }
+    await runSave(async () => {
+      const result = await client.from("equipment_service_providers").insert({
+        clinic_id: clinicId, name: providerForm.name.trim(), contact_person: providerForm.contact_person.trim(),
+        phone: providerForm.phone.trim(), email: providerForm.email.trim(), address: providerForm.address.trim(),
+        supported_equipment: providerForm.supported_equipment.split(",").map((value) => value.trim()).filter(Boolean),
+        manufacturer_authorized: providerForm.manufacturer_authorized,
+        authorization_verified_on: providerForm.authorization_verified_on || null,
+        response_commitment_hours: Number(providerForm.response_commitment_hours) || null,
+        notes: providerForm.notes.trim(),
+      });
+      if (result.error) throw result.error;
+      setProviderForm(initialProvider);
+      setOk("Service provider added.");
+    });
+  }
+
+  async function saveExpense(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = Number(expenseForm.amount);
+    if (!expenseForm.equipment_id || !Number.isFinite(amount) || amount < 0) {
+      setError("Select equipment and enter a valid non-negative amount.");
+      return;
+    }
+    await runSave(async () => {
+      const result = await client.from("equipment_expenses").insert({
+        clinic_id: clinicId, equipment_id: expenseForm.equipment_id,
+        expense_type: expenseForm.expense_type, amount, currency: "INR",
+        incurred_on: expenseForm.incurred_on, invoice_reference: expenseForm.invoice_reference.trim(),
+        notes: expenseForm.notes.trim(), provider_id: expenseForm.provider_id || null,
+        work_order_id: expenseForm.work_order_id || null,
+      });
+      if (result.error) throw result.error;
+      setExpenseForm(initialExpense);
+      setOk("Equipment expense recorded.");
+    });
+  }
+
+  async function saveWarrantyClaim(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const warrantyId = String(form.get("warranty_id") ?? "");
+    const claimReference = String(form.get("claim_reference") ?? "").trim();
+    const description = String(form.get("description") ?? "").trim();
+    const claimedAmount = String(form.get("claimed_amount") ?? "");
+    if (!warrantyId || !claimReference || !description) {
+      setError("Select a warranty and provide claim reference and description.");
+      return;
+    }
+    await runSave(async () => {
+      const warranty = warranties.find((item) => text(item, "id") === warrantyId);
+      if (!warranty) throw new Error("The selected warranty could not be found.");
+      const result = await client.from("equipment_warranty_claims").insert({
+        clinic_id: clinicId, warranty_id: warrantyId, claim_reference: claimReference,
+        description, claimed_amount: claimedAmount ? Number(claimedAmount) : null,
+      });
+      if (result.error) throw result.error;
+      setOk("Warranty claim saved.");
+    });
+  }
+
+  async function markNotificationRead(row: Row) {
+    await runSave(async () => {
+      const result = await client.from("equipment_notifications").update({ read_at: new Date().toISOString() }).eq("id", text(row, "id"));
+      if (result.error) throw result.error;
+      setOk("Notification marked as read.");
+    });
+  }
+
+  const assetName = (id: string) => assets.find((asset) => asset.id === id)?.name ?? "Unknown equipment";
+  const workOrderChecklist = (id: string) => checklistItems.filter((item) => text(item, "work_order_id") === id);
+  const assignedMembers = members.filter((item) => ["owner", "admin", "technician", "staff"].includes(text(item, "role")));
+
+  function exportAll() {
+    downloadCsv("silver-oak-equipment-assets.csv", assets as unknown as Row[]);
+    if (orders.length) downloadCsv("silver-oak-work-orders.csv", orders);
+  }
+
+  return <section className="equipment-operations">
+    <div className="equipment-ops-heading">
+      <div><span className="equipment-kicker">OPERATIONS &amp; LIFECYCLE</span><h2>Equipment command center</h2><p>Maintenance, service incidents, assurance records and ownership costs from clinic data.</p></div>
+      <button type="button" className="equipment-quiet" onClick={exportAll}>Export data</button>
+    </div>
+    <nav className="equipment-ops-nav" aria-label="Equipment operations sections">
+      {([
+        ["overview", "Overview"], ["maintenance", "Maintenance"], ["breakdowns", "Breakdowns"],
+        ["assurance", "Warranty & calibration"], ["costs", "Costs & reports"],
+      ] as [Section, string][]).map(([value, title]) =>
+        <button type="button" key={value} className={section === value ? "is-active" : ""} aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}>{title}</button>
+      )}
+    </nav>
+    {error && <p className="equipment-error" role="alert">{error}</p>}
+    {success && <p className="equipment-success" role="status">{success}</p>}
+    {loading && <p className="equipment-loading" role="status">Loading operational records…</p>}
+    {!loading && <>
+      {section === "overview" && <div className="equipment-ops-section">
+        <div className="equipment-ops-kpis">
+          <button onClick={() => setSection("maintenance")}><span>Upcoming service</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Next 30 days</small></button>
+          <button onClick={() => setSection("maintenance")}><span>Overdue work orders</span><strong>{dueOrders.filter((item) => new Date(text(item, "scheduled_at")).getTime() < Date.now()).length}</strong><small>Requires scheduling attention</small></button>
+          <button onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
+          <button onClick={() => setSection("assurance")}><span>Warranty expiring</span><strong>{expiringWarranties.length}</strong><small>Within 60 days</small></button>
+          <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
+          <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
+        </div>
+        <div className="equipment-ops-grid">
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
+            {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
+            {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity incident(s) open</b><small>Prioritize assessment and assignment</small></button>}
+            {dueCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>Calibration requires review</b><small>Check records and certificate evidence</small></button>}
+            {dueOrders.length === 0 && openIncidents.length === 0 && dueCalibrations.length === 0 && <p className="equipment-muted">No recorded operational alerts at this time.</p>}
+          </div></article>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Upcoming work</h3><p>Next scheduled work orders</p></div><button className="equipment-link-button" onClick={() => setSection("maintenance")}>View all</button></div>
+            {dueOrders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={text(row,"status")} /></div>)}
+            {dueOrders.length === 0 && <p className="equipment-muted">No upcoming work orders recorded.</p>}
+          </article>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Recent activity</h3><p>Latest equipment notifications</p></div></div>
+            {notifications.slice().sort((a,b)=>text(b,"created_at").localeCompare(text(a,"created_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{text(row,"message")} · {dateLabel(text(row,"created_at"))}</small></div>{!text(row,"read_at") && <button className="equipment-link-button" onClick={() => void markNotificationRead(row)}>Mark read</button>}</div>)}
+            {notifications.length === 0 && <p className="equipment-muted">No in-app notifications have been recorded.</p>}
+          </article>
+        </div>
+      </div>}
+
+      {section === "maintenance" && <div className="equipment-ops-section">
+        <div className="equipment-section-toolbar"><div><h3>Preventive maintenance</h3><p>Use manufacturer guidance to configure intervals; no universal intervals are assumed.</p></div>{canManage && <button type="button" className="equipment-primary" disabled={saving || !clinicId} onClick={() => void generateWorkOrders()}>Generate due work orders</button>}</div>
+        {canManage && <div className="equipment-ops-grid equipment-forms-grid">
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={savePlan}>
+            <h3>Create maintenance plan</h3>
+            <label>Equipment<select required value={planForm.equipment_id} onChange={(e) => setPlanForm({...planForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Task / service title<input required maxLength={160} value={planForm.title} onChange={(e) => setPlanForm({...planForm,title:e.target.value})} placeholder="e.g. Manufacturer-recommended service" /></label>
+            <div className="equipment-form-grid"><label>Maintenance type<select value={planForm.maintenance_type} onChange={(e) => setPlanForm({...planForm,maintenance_type:e.target.value})}><option value="PREVENTIVE">Preventive</option><option value="INSPECTION">Inspection</option><option value="CALIBRATION">Calibration</option><option value="CONDITION_BASED">Condition-based</option></select></label><label>First due date<input required type="datetime-local" value={planForm.next_due_at} onChange={(e) => setPlanForm({...planForm,next_due_at:e.target.value})} /></label></div>
+            <div className="equipment-form-grid"><label>Repeat every<select value={planForm.recurrence_unit} onChange={(e) => setPlanForm({...planForm,recurrence_unit:e.target.value})}><option value="DAY">Days</option><option value="WEEK">Weeks</option><option value="MONTH">Months</option><option value="YEAR">Years</option><option value="USAGE">Usage threshold</option></select></label><label>Interval<input required type="number" min="1" max="3650" value={planForm.recurrence_interval} onChange={(e) => setPlanForm({...planForm,recurrence_interval:e.target.value})} /></label></div>
+            {planForm.recurrence_unit === "USAGE" && <p className="equipment-form-note">Usage-based schedules require a recorded usage metric and threshold. Configure those readings before enabling automatic generation.</p>}
+            <label>Instructions / manufacturer reference<input maxLength={1000} value={planForm.instructions} onChange={(e) => setPlanForm({...planForm,instructions:e.target.value})} placeholder="Record source document and manufacturer guidance" /></label>
+            <label>Checklist name<input value={planForm.checklist_name} onChange={(e) => setPlanForm({...planForm,checklist_name:e.target.value})} placeholder="Optional checklist title" /></label>
+            <label>Checklist items<textarea rows={3} value={planForm.checklist_items} onChange={(e) => setPlanForm({...planForm,checklist_items:e.target.value})} placeholder={"One clinic-approved step per line"} /></label>
+            <label>Source document path (optional)<input value={planForm.source_document_path} onChange={(e) => setPlanForm({...planForm,source_document_path:e.target.value})} /></label>
+            <label>Checklist review date<input type="date" value={planForm.review_date} onChange={(e) => setPlanForm({...planForm,review_date:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !clinicId}>Save maintenance plan</button>
+          </form>
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveWorkOrder}>
+            <h3>Create one-time work order</h3>
+            <label>Equipment<select required value={orderForm.equipment_id} onChange={(e) => setOrderForm({...orderForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Work description<input required maxLength={160} value={orderForm.title} onChange={(e) => setOrderForm({...orderForm,title:e.target.value})} /></label>
+            <div className="equipment-form-grid"><label>Scheduled at<input required type="datetime-local" value={orderForm.scheduled_at} onChange={(e) => setOrderForm({...orderForm,scheduled_at:e.target.value})} /></label><label>Priority<select value={orderForm.priority} onChange={(e) => setOrderForm({...orderForm,priority:e.target.value})}><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label></div>
+            <label>Assign technician / staff<select value={orderForm.assigned_to} onChange={(e) => setOrderForm({...orderForm,assigned_to:e.target.value})}><option value="">Not assigned</option>{assignedMembers.map((member) => <option key={text(member,"user_id")} value={text(member,"user_id")}>{labelCase(text(member,"role"))} · {text(member,"user_id").slice(0,8)}</option>)}</select></label>
+            <label>Service provider<select value={orderForm.service_provider_id} onChange={(e) => setOrderForm({...orderForm,service_provider_id:e.target.value})}><option value="">Not selected</option>{providers.map((provider) => <option key={text(provider,"id")} value={text(provider,"id")}>{text(provider,"name")}</option>)}</select></label>
+            <label>Estimated duration (minutes)<input type="number" min="1" max="10080" value={orderForm.estimated_minutes} onChange={(e) => setOrderForm({...orderForm,estimated_minutes:e.target.value})} /></label>
+            <label>Work instructions<textarea rows={2} value={orderForm.instructions} onChange={(e) => setOrderForm({...orderForm,instructions:e.target.value})} /></label>
+            <label>Required checklist items<textarea rows={3} value={orderForm.checklist_items} onChange={(e) => setOrderForm({...orderForm,checklist_items:e.target.value})} placeholder={"One mandatory item per line"} /></label>
+            <button className="equipment-primary" disabled={saving || !clinicId}>Create work order</button>
+          </form>
+        </div>}
+        <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Work order board</h3><p>{orders.length} recorded work order(s)</p></div></div>
+          {orders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).map((row) => {
+            const id = text(row,"id");
+            const items = workOrderChecklist(id);
+            const completed = items.filter((item) => item.completed === true || item.completed === "true").length;
+            const assignedTo = text(row,"assigned_to");
+            const canUpdate = canManage || assignedTo === userId;
+            return <article className="equipment-work-row" key={id}>
+              <div className="equipment-work-main"><div><b>{text(row,"title")}</b><small>{text(row,"work_order_code")} · {assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={text(row,"status")} /></div>
+              <div className="equipment-work-meta"><span>Priority: <b>{labelCase(text(row,"priority"))}</b></span><span>Checklist: <b>{completed}/{items.length}</b></span><span>{assignedTo ? "Assigned · " + assignedTo.slice(0,8) : "Unassigned"}</span></div>
+              <div className="equipment-work-actions">
+                <button type="button" className="equipment-quiet" onClick={() => setActiveOrder(activeOrder === id ? null : id)}>{activeOrder === id ? "Hide checklist" : "Checklist"}</button>
+                {canUpdate && text(row,"status") === "SCHEDULED" && <button type="button" className="equipment-quiet" disabled={saving} onClick={() => void setWorkOrderStatus(row,"IN_PROGRESS")}>Start work</button>}
+                {canUpdate && text(row,"status") === "IN_PROGRESS" && <button type="button" className="equipment-primary" disabled={saving} onClick={() => void setWorkOrderStatus(row,"COMPLETED")}>Complete work</button>}
+                {canManage && !["COMPLETED","CANCELLED"].includes(text(row,"status")) && <button type="button" className="equipment-danger" disabled={saving} onClick={() => void setWorkOrderStatus(row,"CANCELLED")}>Cancel</button>}
+              </div>
+              {activeOrder === id && <div className="equipment-checklist">{items.length === 0 && <p className="equipment-muted">No checklist items were configured for this work order.</p>}{items.map((item) => <label key={text(item,"id")} className="equipment-check-item"><span>{text(item,"label")}{item.is_required === true && <b> · Required</b>}</span><select aria-label={"Checklist result: " + text(item,"label")} value={text(item,"result") || "PENDING"} disabled={!canUpdate || text(row,"status") === "COMPLETED"} onChange={(e) => void updateChecklistItem(item,e.target.value)}><option value="PENDING">Pending</option><option value="PASS">Pass</option><option value="FAIL">Fail</option><option value="NOT_APPLICABLE">Not applicable</option></select></label>)}</div>}
+            </article>;
+          })}
+          {orders.length === 0 && <p className="equipment-muted">No work orders yet. Create a one-time order or generate due orders from a maintenance plan.</p>}
+        </div>
+        <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Maintenance plans</h3><p>Configured recurrence rules</p></div></div>{plans.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · every {number(row,"recurrence_interval")} {labelCase(text(row,"recurrence_unit"))} · Next: {dateLabel(text(row,"next_due_at"))}</small></div><StatusPill value={row.enabled === false ? "CANCELLED" : "ACTIVE"} /></div>)}{plans.length === 0 && <p className="equipment-muted">No preventive maintenance plans recorded.</p>}</div>
+      </div>}
+
+      {section === "breakdowns" && <div className="equipment-ops-section">
+        <div className="equipment-section-toolbar"><div><h3>Breakdown &amp; incident management</h3><p>Report operational issues quickly. Unsafe equipment is marked out of service immediately.</p></div></div>
+        <div className="equipment-ops-grid equipment-forms-grid">
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={reportBreakdown}>
+            <h3>Report a breakdown</h3>
+            <label>Equipment<select required value={incidentForm.equipment_id} onChange={(e) => setIncidentForm({...incidentForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Problem category<select value={incidentForm.category} onChange={(e) => setIncidentForm({...incidentForm,category:e.target.value})}><option>MECHANICAL</option><option>ELECTRICAL</option><option>PERFORMANCE</option><option>LEAK</option><option>NOISE</option><option>SOFTWARE</option><option>SAFETY</option><option>OTHER</option></select></label>
+            <div className="equipment-form-grid"><label>Severity<select value={incidentForm.severity} onChange={(e) => setIncidentForm({...incidentForm,severity:e.target.value})}><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label><label>Usability<select value={incidentForm.usability} onChange={(e) => setIncidentForm({...incidentForm,usability:e.target.value})}><option value="USABLE">Usable</option><option value="LIMITED">Limited use</option><option value="OUT_OF_SERVICE">Out of service</option><option value="UNKNOWN">Unknown</option></select></label></div>
+            <label>What happened? *<textarea required rows={3} maxLength={4000} value={incidentForm.description} onChange={(e) => setIncidentForm({...incidentForm,description:e.target.value})} placeholder="Describe the symptom, when it started and any error shown." /></label>
+            <label>Immediate action taken<textarea rows={2} value={incidentForm.immediate_action} onChange={(e) => setIncidentForm({...incidentForm,immediate_action:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !clinicId}>Submit breakdown report</button>
+          </form>
+          <div className="equipment-ops-card equipment-ops-form"><h3>Return-to-service approval</h3><p className="equipment-form-note">Only a clinic owner can restore an out-of-service asset. All breakdown tickets must be resolved or closed first. This approval records the verification notes; it does not substitute for manufacturer procedures or regulatory sign-off.</p>
+            {canManage ? <form onSubmit={approveReturn} className="equipment-form-inner">
+              <label>Out-of-service equipment<select required value={returnAsset} onChange={(e) => setReturnAsset(e.target.value)}><option value="">Select equipment</option>{outOfServiceAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+              <label>Completed work order (optional)<select value={returnWorkOrder} onChange={(e) => setReturnWorkOrder(e.target.value)}><option value="">No work order reference</option>{orders.filter((row) => text(row,"status") === "COMPLETED" && text(row,"equipment_id") === returnAsset).map((row) => <option key={text(row,"id")} value={text(row,"id")}>{text(row,"work_order_code")} · {text(row,"title")}</option>)}</select></label>
+              <label>Verification and approval notes *<textarea required minLength={20} rows={4} value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} placeholder="Describe checks performed, evidence reviewed and why the owner approves return to service." /></label>
+              <button className="equipment-primary" disabled={saving || outOfServiceAssets.length === 0}>Approve return to service</button>
+            </form> : <p className="equipment-muted">Owner privileges are required for this action.</p>}
+          </div>
+        </div>
+        <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Breakdown tickets</h3><p>{openIncidents.length} unresolved ticket(s)</p></div></div>{incidents.slice().sort((a,b)=>text(b,"discovered_at").localeCompare(text(a,"discovered_at"))).map((row) => <div className="equipment-incident-row" key={text(row,"id")}><div className="equipment-incident-main"><div><b>{text(row,"ticket_code")} · {assetName(text(row,"equipment_id"))}</b><small>{text(row,"description")} · {dateLabel(text(row,"discovered_at"))}</small></div><StatusPill value={text(row,"severity")} /></div><div className="equipment-work-actions"><StatusPill value={text(row,"status")} />{canManage && <><select aria-label={"Update ticket " + text(row,"ticket_code")} value={text(row,"status")} onChange={(e) => void updateIncident(row,e.target.value,text(row,"assigned_to"))}><option>REPORTED</option><option>TRIAGED</option><option>ASSIGNED</option><option>IN_REPAIR</option><option>AWAITING_PARTS</option><option>READY_FOR_VERIFICATION</option><option>RESOLVED</option><option>CLOSED</option></select><select aria-label={"Assign ticket " + text(row,"ticket_code")} value={text(row,"assigned_to")} onChange={(e) => void updateIncident(row,text(row,"status"),e.target.value)}><option value="">Unassigned</option>{assignedMembers.map((member) => <option key={text(member,"user_id")} value={text(member,"user_id")}>{labelCase(text(member,"role"))} · {text(member,"user_id").slice(0,8)}</option>)}</select></>}</div></div>)}{incidents.length === 0 && <p className="equipment-muted">No breakdown incidents have been reported.</p>}</div>
+      </div>}
+
+      {section === "assurance" && <div className="equipment-ops-section">
+        <div className="equipment-ops-grid equipment-forms-grid">
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveWarranty}>
+            <h3>Register warranty</h3>
+            <label>Equipment<select required value={warrantyForm.equipment_id} onChange={(e) => setWarrantyForm({...warrantyForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Warranty provider<input required value={warrantyForm.provider} onChange={(e) => setWarrantyForm({...warrantyForm,provider:e.target.value})} /></label>
+            <label>Warranty type<select value={warrantyForm.warranty_type} onChange={(e) => setWarrantyForm({...warrantyForm,warranty_type:e.target.value})}><option>MANUFACTURER</option><option>EXTENDED</option><option>PARTS_ONLY</option><option>SERVICE_CONTRACT</option></select></label>
+            <div className="equipment-form-grid"><label>Starts on<input type="date" value={warrantyForm.starts_on} onChange={(e) => setWarrantyForm({...warrantyForm,starts_on:e.target.value})} /></label><label>Ends on *<input required type="date" value={warrantyForm.ends_on} onChange={(e) => setWarrantyForm({...warrantyForm,ends_on:e.target.value})} /></label></div>
+            <label>Covered components<textarea rows={2} value={warrantyForm.covered_components} onChange={(e) => setWarrantyForm({...warrantyForm,covered_components:e.target.value})} /></label>
+            <label>Exclusions<textarea rows={2} value={warrantyForm.exclusions} onChange={(e) => setWarrantyForm({...warrantyForm,exclusions:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !canManage}>Save warranty</button>
+          </form>
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveCalibration}>
+            <h3>Record calibration / inspection</h3>
+            <label>Equipment<select required value={calibrationForm.equipment_id} onChange={(e) => setCalibrationForm({...calibrationForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Record type<input required value={calibrationForm.calibration_type} onChange={(e) => setCalibrationForm({...calibrationForm,calibration_type:e.target.value})} placeholder="Equipment-specific calibration or test" /></label>
+            <div className="equipment-form-grid"><label>Performed on<input type="date" value={calibrationForm.performed_at} onChange={(e) => setCalibrationForm({...calibrationForm,performed_at:e.target.value})} /></label><label>Next due<input type="date" value={calibrationForm.due_at} onChange={(e) => setCalibrationForm({...calibrationForm,due_at:e.target.value})} /></label></div>
+            <label>Provider<input value={calibrationForm.provider} onChange={(e) => setCalibrationForm({...calibrationForm,provider:e.target.value})} /></label>
+            <label>Certificate / report reference<input value={calibrationForm.certificate_number} onChange={(e) => setCalibrationForm({...calibrationForm,certificate_number:e.target.value})} /></label>
+            <label>Result<select value={calibrationForm.result} onChange={(e) => setCalibrationForm({...calibrationForm,result:e.target.value})}><option>PENDING</option><option>PASS</option><option>FAIL</option><option>NOT_APPLICABLE</option></select></label>
+            <label>Notes<textarea rows={2} value={calibrationForm.notes} onChange={(e) => setCalibrationForm({...calibrationForm,notes:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !canManage}>Save calibration record</button>
+          </form>
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveProvider}>
+            <h3>Add service provider</h3>
+            <label>Provider name<input required value={providerForm.name} onChange={(e) => setProviderForm({...providerForm,name:e.target.value})} /></label>
+            <div className="equipment-form-grid"><label>Contact person<input value={providerForm.contact_person} onChange={(e) => setProviderForm({...providerForm,contact_person:e.target.value})} /></label><label>Phone<input type="tel" value={providerForm.phone} onChange={(e) => setProviderForm({...providerForm,phone:e.target.value})} /></label></div>
+            <label>Email<input type="email" value={providerForm.email} onChange={(e) => setProviderForm({...providerForm,email:e.target.value})} /></label>
+            <label>Supported equipment (comma separated)<input value={providerForm.supported_equipment} onChange={(e) => setProviderForm({...providerForm,supported_equipment:e.target.value})} /></label>
+            <label className="equipment-inline-check"><input type="checkbox" checked={providerForm.manufacturer_authorized} onChange={(e) => setProviderForm({...providerForm,manufacturer_authorized:e.target.checked})} /> Manufacturer authorization verified</label>
+            <label>Verification date<input type="date" value={providerForm.authorization_verified_on} onChange={(e) => setProviderForm({...providerForm,authorization_verified_on:e.target.value})} /></label>
+            <label>Address<textarea rows={2} value={providerForm.address} onChange={(e) => setProviderForm({...providerForm,address:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !canManage}>Add provider</button>
+          </form>
+        </div>
+        <div className="equipment-ops-card"><h3>Warranty register</h3>{warranties.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</b><small>{labelCase(text(row,"warranty_type"))} · Coverage ends {dateLabel(text(row,"ends_on"))}</small></div><StatusPill value={new Date(text(row,"ends_on")).getTime() < Date.now() ? "EXPIRED" : dueWithin(text(row,"ends_on"),60) ? "EXPIRING_SOON" : "ACTIVE"} /></div>)}{warranties.length===0 && <p className="equipment-muted">No warranty records.</p>}
+          {canManage && warranties.length>0 && <form className="equipment-claim-form" onSubmit={saveWarrantyClaim}><h4>Submit warranty claim</h4><select required name="warranty_id" aria-label="Warranty"><option value="">Select warranty</option>{warranties.map((row)=><option key={text(row,"id")} value={text(row,"id")}>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</option>)}</select><input required name="claim_reference" placeholder="Claim reference" /><input required name="description" placeholder="Claim description" /><input name="claimed_amount" type="number" min="0" step="0.01" placeholder="Claim amount (INR)" /><button className="equipment-primary" disabled={saving}>Record claim</button></form>}
+        </div>
+        <div className="equipment-ops-card"><h3>Calibration and inspection register</h3>{calibrations.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {text(row,"calibration_type")}</b><small>{text(row,"provider")} · Next due {dateLabel(text(row,"due_at"))} · Certificate {text(row,"certificate_number") || "not recorded"}</small></div><StatusPill value={text(row,"result")} /></div>)}{calibrations.length===0 && <p className="equipment-muted">No calibration / inspection records.</p>}<p className="equipment-form-note">A stored calibration record is not a regulatory approval or proof of compliance. Apply only equipment-specific, current requirements and preserve the supporting certificate.</p></div>
+      </div>}
+
+      {section === "costs" && <div className="equipment-ops-section">
+        <div className="equipment-ops-grid equipment-forms-grid">
+          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveExpense}>
+            <h3>Record equipment expense</h3>
+            <label>Equipment<select required value={expenseForm.equipment_id} onChange={(e) => setExpenseForm({...expenseForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
+            <label>Expense type<select value={expenseForm.expense_type} onChange={(e) => setExpenseForm({...expenseForm,expense_type:e.target.value})}><option>PURCHASE</option><option>INSTALLATION</option><option>PREVENTIVE_MAINTENANCE</option><option>REPAIR</option><option>PARTS</option><option>CALIBRATION</option><option>CONTRACT</option><option>DISPOSAL</option><option>OTHER</option></select></label>
+            <div className="equipment-form-grid"><label>Amount (INR)<input required type="number" min="0" step="0.01" value={expenseForm.amount} onChange={(e) => setExpenseForm({...expenseForm,amount:e.target.value})} /></label><label>Incurred on<input required type="date" value={expenseForm.incurred_on} onChange={(e) => setExpenseForm({...expenseForm,incurred_on:e.target.value})} /></label></div>
+            <label>Service provider<select value={expenseForm.provider_id} onChange={(e) => setExpenseForm({...expenseForm,provider_id:e.target.value})}><option value="">Not linked</option>{providers.map((row) => <option key={text(row,"id")} value={text(row,"id")}>{text(row,"name")}</option>)}</select></label>
+            <label>Related work order<select value={expenseForm.work_order_id} onChange={(e) => setExpenseForm({...expenseForm,work_order_id:e.target.value})}><option value="">Not linked</option>{orders.map((row) => <option key={text(row,"id")} value={text(row,"id")}>{text(row,"work_order_code")} · {text(row,"title")}</option>)}</select></label>
+            <label>Invoice reference<input value={expenseForm.invoice_reference} onChange={(e) => setExpenseForm({...expenseForm,invoice_reference:e.target.value})} /></label>
+            <label>Notes<textarea rows={2} value={expenseForm.notes} onChange={(e) => setExpenseForm({...expenseForm,notes:e.target.value})} /></label>
+            <button className="equipment-primary" disabled={saving || !canManage}>Record expense</button>
+          </form>
+          <article className="equipment-ops-card"><h3>Cost summary</h3><div className="equipment-cost-total">{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(expenses.reduce((sum,row)=>sum+number(row,"amount"),0))}</div><p>Total recorded ownership and service costs</p><div className="equipment-cost-lines">{["PURCHASE","INSTALLATION","PREVENTIVE_MAINTENANCE","REPAIR","PARTS","CALIBRATION","CONTRACT","DISPOSAL","OTHER"].map((type) => {const total=expenses.filter((row)=>text(row,"expense_type")===type).reduce((sum,row)=>sum+number(row,"amount"),0);return <div key={type}><span>{labelCase(type)}</span><b>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(total)}</b></div>})}</div></article>
+        </div>
+        <div className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Expense ledger</h3><p>All amounts shown in INR from saved records</p></div><button className="equipment-quiet" onClick={() => downloadCsv("silver-oak-equipment-expenses.csv",expenses)}>Export expenses CSV</button></div>{expenses.slice().sort((a,b)=>text(b,"incurred_on").localeCompare(text(a,"incurred_on"))).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {labelCase(text(row,"expense_type"))}</b><small>{dateLabel(text(row,"incurred_on"))} · Invoice {text(row,"invoice_reference") || "not recorded"}</small></div><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(number(row,"amount"))}</strong></div>)}{expenses.length===0 && <p className="equipment-muted">No expenses recorded. Dashboard totals intentionally remain zero until actual costs are entered.</p>}</div>
+      </div>}
+    </>}
+    <footer className="equipment-ops-footnote">Figures are calculated from saved clinic records. No service interval, calibration requirement, warranty coverage or safety status is inferred from missing data. For manufacturer-specific instructions and applicable approvals, attach and review current source documentation.</footer>
+  </section>;
+}
