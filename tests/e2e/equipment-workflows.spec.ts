@@ -3,6 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 const clinicId = "b8a2c7d0-2d1c-4ea0-bf5a-a93a8e12f010";
 
 async function installMockClinicBackend(page: Page) {
+  await page.route("**/equipment.html**", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/ integrity="sha384-[^"]+"/, "");
+    await route.fulfill({ response, body });
+  });
   const mockScript = `
     (() => {
       const clinicId = "${clinicId}";
