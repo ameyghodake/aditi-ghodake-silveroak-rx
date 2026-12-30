@@ -767,8 +767,8 @@ export default function EquipmentWorkspace() {
             <label>Asset tag<input maxLength={60} value={draft.asset_tag} onChange={(e) => setDraft({ ...draft, asset_tag: e.target.value })} /></label>
             <label>Description<textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
             <div className="equipment-form-grid">
-              <label>Category<select value={draft.category_id} onChange={(e) => setDraft({ ...draft, category_id: e.target.value })}><option value="">Select category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-              <label>Location<select value={draft.location_id} onChange={(e) => setDraft({ ...draft, location_id: e.target.value })}><option value="">Select location</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label>Category<select aria-label="Asset category" value={draft.category_id} onChange={(e) => setDraft({ ...draft, category_id: e.target.value })}><option value="">Select category</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label>Location<select aria-label="Asset location" value={draft.location_id} onChange={(e) => setDraft({ ...draft, location_id: e.target.value })}><option value="">Select location</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             </div>
             <div className="equipment-form-grid">
               <label>Manufacturer<input maxLength={120} value={draft.manufacturer} onChange={(e) => setDraft({ ...draft, manufacturer: e.target.value })} /></label>
