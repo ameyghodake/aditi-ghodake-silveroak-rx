@@ -55,6 +55,7 @@ export default function EquipmentWorkspace() {
   const [password, setPassword] = useState("");
   const [assets, setAssets] = useState<EquipmentAsset[]>([]);
   const [clinicId, setClinicId] = useState("");
+  const [userRole, setUserRole] = useState("staff");
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export default function EquipmentWorkspace() {
         db.from("equipment_assets").select("*").is("deleted_at", null).order("name"),
         db.from("equipment_categories").select("id,name").order("name"),
         db.from("equipment_locations").select("id,name").order("name"),
-        db.from("clinic_members").select("clinic_id").limit(1),
+        db.from("clinic_members").select("clinic_id,role").limit(1),
       ]);
       if (assetResult.error) throw assetResult.error;
       if (categoryResult.error) throw categoryResult.error;
@@ -88,6 +89,7 @@ export default function EquipmentWorkspace() {
       const resolvedClinicId = (assetResult.data as EquipmentAsset[] | null)?.[0]?.clinic_id ?? memberships[0]?.clinic_id ?? "";
       if (!resolvedClinicId) throw new Error("No clinic membership was found for this signed-in account.");
       setClinicId(resolvedClinicId);
+      setUserRole(memberships.find((membership) => membership.clinic_id === resolvedClinicId)?.role ?? "staff");
       setAssets((assetResult.data ?? []) as EquipmentAsset[]);
       setCategories((categoryResult.data ?? []) as { id: string; name: string }[]);
       setLocations((locationResult.data ?? []) as { id: string; name: string }[]);
@@ -225,6 +227,26 @@ export default function EquipmentWorkspace() {
     setBusy(false);
   }
 
+  async function archiveAsset(asset: EquipmentAsset) {
+    if (!client || !window.confirm("Archive " + asset.name + "? It will disappear from the active inventory, while its service and audit history are retained.")) return;
+    setBusy(true); setError(""); setMessage("");
+    const result = await client.from("equipment_assets").update({
+      status: "RETIRED", retired_on: new Date().toISOString().slice(0, 10),
+      deleted_at: new Date().toISOString(),
+    }).eq("id", asset.id);
+    if (result.error) {
+      setError(result.error.message);
+    } else {
+      await client.from("equipment_activity_log").insert({
+        clinic_id: asset.clinic_id, equipment_id: asset.id,
+        action: "ASSET_ARCHIVED", details: { asset_code: asset.asset_code, name: asset.name },
+      });
+      setSelected(null); setMessage("Equipment archived. Historical records are retained.");
+      await load(client);
+    }
+    setBusy(false);
+  }
+
   async function updateStatus(asset: EquipmentAsset, status: EquipmentStatus) {
     if (!client) return;
     setBusy(true); setError(""); setMessage("");
@@ -268,7 +290,7 @@ export default function EquipmentWorkspace() {
     <div className="equipment-content">
       <div className="equipment-heading">
         <div><span className="equipment-kicker">ASSET INTELLIGENCE</span><h1>Equipment registry</h1><p>A clear view of the equipment your clinic depends on.</p></div>
-        <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
+        {(userRole === "owner" || userRole === "admin") && <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>}
       </div>
       <section className="equipment-metrics" aria-label="Equipment summary">
         <article><span>Total assets</span><strong>{assets.length}</strong><small>Registered equipment</small></article>
@@ -289,10 +311,10 @@ export default function EquipmentWorkspace() {
         {error && <p className="equipment-error" role="alert">{error}</p>}
         {busy && <p className="equipment-loading" role="status">Loading secure equipment records…</p>}
         {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span aria-hidden="true">◇</span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
-        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Location</th><th>Manufacturer / model</th><th>Status</th><th></th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td>{asset.asset_code}</td><td>{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td>{[asset.manufacturer, asset.model].filter(Boolean).join(" · ") || "Not recorded"}</td><td><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td><button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button></td></tr>)}</tbody></table></div>}
+        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Location</th><th>Manufacturer / model</th><th>Status</th><th></th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td>{asset.asset_code}</td><td>{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td>{[asset.manufacturer, asset.model].filter(Boolean).join(" · ") || "Not recorded"}</td><td><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td>{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
       </section>
       {client && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} />}
-      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions"><button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>{activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
+      {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · OVERVIEW</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}<div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
       {showForm && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="equipment-drawer equipment-form-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-form-title"><button className="equipment-close" onClick={() => setShowForm(false)} aria-label="Close equipment form">×</button><span className="equipment-kicker">ASSET REGISTER</span><h2 id="equipment-form-title">{editingId ? "Update equipment" : "Register equipment"}</h2><p>Use a stable asset ID that is unique within this clinic.</p><form onSubmit={saveAsset} className="equipment-form">
             <label>Asset ID *<input required maxLength={40} value={draft.asset_code} onChange={(e) => setDraft({ ...draft, asset_code: e.target.value })} placeholder="e.g. SO-AUT-001" /></label>
             <label>Equipment name *<input required maxLength={160} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Class B autoclave" /></label>
