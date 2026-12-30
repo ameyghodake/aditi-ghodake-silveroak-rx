@@ -307,10 +307,10 @@ export default function EquipmentWorkspace() {
       });
       const result = await client.from("equipment_assets").insert(payload);
       if (result.error) throw result.error;
-      await client.from("equipment_activity_log").insert(payload.map((asset) => ({
-        clinic_id: clinicId, equipment_id: "", action: "ASSET_IMPORTED",
-        details: { asset_code: asset.asset_code, name: asset.name, source: file.name },
-      })));
+      await client.from("equipment_activity_log").insert({
+        clinic_id: clinicId, equipment_id: null, action: "ASSET_BULK_IMPORTED",
+        details: { row_count: payload.length, asset_codes: payload.map((asset) => asset.asset_code), source: file.name },
+      });
       setMessage(rows.length + " equipment record(s) imported. Review the inventory after refresh.");
       await load(client);
     } catch (cause) {
