@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import EquipmentOperations from "./EquipmentOperations";
+import { parseCsv, serializeCsv } from "./utils/csv";
 import "./equipment.css";
 
 export type EquipmentQueryResult = { data: unknown; error: Error | null };
@@ -70,6 +71,7 @@ export default function EquipmentWorkspace() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [importing, setImporting] = useState(false);
 
   const load = useCallback(async (db: EquipmentSupabaseClient) => {
     setBusy(true);
@@ -232,6 +234,114 @@ export default function EquipmentWorkspace() {
     setBusy(false);
   }
 
+  async function importAssetsCsv(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !client) return;
+    if (userRole !== "owner" && userRole !== "admin") {
+      setError("Only a clinic owner or administrator can import equipment.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError("CSV import is limited to 2 MB.");
+      return;
+    }
+
+    setImporting(true);
+    setError("");
+    setMessage("");
+    try {
+      const rows = parseCsv(await file.text());
+      if (rows.length > 500) throw new Error("Import is limited to 500 rows per batch.");
+      const existingCodes = new Set(assets.map((asset) => asset.asset_code.toLowerCase()));
+      const batchCodes = new Set<string>();
+      const payload = rows.map((row, index) => {
+        const rowNumber = index + 2;
+        const assetCode = (row.asset_code ?? "").trim();
+        const name = (row.name ?? "").trim();
+        if (!assetCode || !name) throw new Error("Row " + rowNumber + ": asset_code and name are required.");
+        const normalizedCode = assetCode.toLowerCase();
+        if (existingCodes.has(normalizedCode) || batchCodes.has(normalizedCode)) {
+          throw new Error("Row " + rowNumber + ": asset ID " + assetCode + " already exists or is duplicated in this file.");
+        }
+        batchCodes.add(normalizedCode);
+        const manufacturer = (row.manufacturer ?? "").trim();
+        const model = (row.model ?? "").trim();
+        const serialNumber = (row.serial_number ?? "").trim();
+        if (serialNumber && manufacturer && model && assets.some((asset) =>
+          asset.manufacturer.toLowerCase() === manufacturer.toLowerCase() &&
+          asset.model.toLowerCase() === model.toLowerCase() &&
+          asset.serial_number.toLowerCase() === serialNumber.toLowerCase()
+        )) {
+          throw new Error("Row " + rowNumber + ": serial number is already registered for this manufacturer and model.");
+        }
+        const categoryName = (row.category ?? "").trim().toLowerCase();
+        const locationName = (row.location ?? "").trim().toLowerCase();
+        const category = categories.find((item) => item.name.toLowerCase() === categoryName);
+        const location = locations.find((item) => item.name.toLowerCase() === locationName);
+        if (categoryName && !category) throw new Error("Row " + rowNumber + ": category '" + row.category + "' is not configured in this clinic.");
+        if (locationName && !location) throw new Error("Row " + rowNumber + ": location '" + row.location + "' is not configured in this clinic.");
+        const status = (row.status || "ACTIVE").toUpperCase();
+        if (!["ACTIVE", "OUT_OF_SERVICE", "UNDER_MAINTENANCE", "RETIRED"].includes(status)) {
+          throw new Error("Row " + rowNumber + ": invalid equipment status.");
+        }
+        const cost = row.purchase_cost ? Number(row.purchase_cost) : null;
+        if (cost !== null && (!Number.isFinite(cost) || cost < 0)) {
+          throw new Error("Row " + rowNumber + ": purchase_cost must be a non-negative number.");
+        }
+        return {
+          clinic_id: clinicId, asset_code: assetCode, name,
+          manufacturer, model, serial_number: serialNumber,
+          asset_tag: (row.asset_tag ?? "").trim() || null,
+          description: (row.description ?? "").trim(),
+          category_id: category?.id ?? null, location_id: location?.id ?? null,
+          floor: (row.floor ?? "").trim(), room: (row.room ?? "").trim(),
+          workstation: (row.workstation ?? "").trim(), department: (row.department ?? "").trim(),
+          supplier_name: (row.supplier_name ?? "").trim(), invoice_number: (row.invoice_number ?? "").trim(),
+          purchase_date: (row.purchase_date ?? "").trim() || null,
+          purchase_cost: cost, installed_on: (row.installed_on ?? "").trim() || null,
+          commissioned_on: (row.commissioned_on ?? "").trim() || null,
+          expected_replacement_date: (row.expected_replacement_date ?? "").trim() || null,
+          status, condition: (row.condition ?? "UNKNOWN").toUpperCase(), notes: (row.notes ?? "").trim(),
+        };
+      });
+      const result = await client.from("equipment_assets").insert(payload);
+      if (result.error) throw result.error;
+      await client.from("equipment_activity_log").insert(payload.map((asset) => ({
+        clinic_id: clinicId, equipment_id: "", action: "ASSET_IMPORTED",
+        details: { asset_code: asset.asset_code, name: asset.name, source: file.name },
+      })));
+      setMessage(rows.length + " equipment record(s) imported. Review the inventory after refresh.");
+      await load(client);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "CSV import failed.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  function exportInventory() {
+    const rows = assets.map((asset) => ({
+      asset_code: asset.asset_code, name: asset.name, asset_tag: asset.asset_tag ?? "",
+      manufacturer: asset.manufacturer, model: asset.model, serial_number: asset.serial_number,
+      category: categories.find((item) => item.id === asset.category_id)?.name ?? "",
+      location: locations.find((item) => item.id === asset.location_id)?.name ?? "",
+      floor: asset.floor ?? "", room: asset.room ?? "", workstation: asset.workstation ?? "",
+      department: asset.department ?? "", supplier_name: asset.supplier_name ?? "",
+      invoice_number: asset.invoice_number ?? "", purchase_date: asset.purchase_date ?? "",
+      purchase_cost: asset.purchase_cost ?? "", installed_on: asset.installed_on ?? "",
+      commissioned_on: asset.commissioned_on ?? "", expected_replacement_date: asset.expected_replacement_date ?? "",
+      status: asset.status, condition: asset.condition ?? "UNKNOWN", notes: asset.notes,
+    }));
+    const csv = serializeCsv(rows);
+    const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "silver-oak-equipment-inventory.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function archiveAsset(asset: EquipmentAsset) {
     if (!client || !window.confirm("Archive " + asset.name + "? It will disappear from the active inventory, while its service and audit history are retained.")) return;
     setBusy(true); setError(""); setMessage("");
@@ -295,7 +405,11 @@ export default function EquipmentWorkspace() {
     <div className="equipment-content">
       <div className="equipment-heading">
         <div><span className="equipment-kicker">ASSET INTELLIGENCE</span><h1>Equipment registry</h1><p>A clear view of the equipment your clinic depends on.</p></div>
-        {(userRole === "owner" || userRole === "admin") && <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>}
+        {(userRole === "owner" || userRole === "admin") && <div className="equipment-heading-actions">
+          <label className="equipment-quiet equipment-import-label">{importing ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => void importAssetsCsv(event)} /></label>
+          <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
+          <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
+        </div>}
       </div>
       <section className="equipment-metrics" aria-label="Equipment summary">
         <article><span>Total assets</span><strong>{assets.length}</strong><small>Registered equipment</small></article>
