@@ -178,3 +178,16 @@
  .equipment-calendar-weekday{font-size:8px}
  .equipment-calendar-day>button{padding:3px;font-size:7px}
 }
+
+
+.equipment-master-data{display:grid;gap:13px;margin:18px 0 38px;padding:20px 22px;border:1px solid #e5e7df;background:#fbfaf5}
+.equipment-master-data h2{margin:6px 0;color:#244b40;font:500 21px Georgia,serif}
+.equipment-master-data>div:first-child p{margin:0;color:#88948b;font-size:10px;line-height:1.6}
+.equipment-master-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.equipment-master-forms form{display:flex;align-items:flex-end;gap:8px}
+.equipment-master-forms label{display:grid;flex:1;gap:6px;min-width:0;color:#61766a;font-size:10px;font-weight:700}
+.equipment-master-forms input{width:100%;min-width:0;border:1px solid #dfe4da;background:#fff;padding:10px;color:#244b40;font:inherit;font-size:11px}
+.equipment-master-forms button{white-space:nowrap;padding:11px 13px}
+.equipment-master-list{display:flex;gap:10px;flex-wrap:wrap}
+.equipment-master-list span{padding:5px 9px;border-radius:20px;background:#edf2e9;color:#64806b;font-size:9px}
+@media(max-width:600px){.equipment-master-data{padding:16px 14px}.equipment-master-forms{grid-template-columns:1fr}.equipment-master-forms form{align-items:stretch;flex-direction:column}.equipment-master-forms button{width:100%}}
