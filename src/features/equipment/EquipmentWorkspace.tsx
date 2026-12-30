@@ -363,7 +363,7 @@ export default function EquipmentWorkspace() {
             <label>Notes<textarea rows={3} maxLength={4000} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></label>
             {error && <p className="equipment-error" role="alert">{error}</p>}
             <button className="equipment-primary" disabled={busy}>{busy ? "Saving…" : editingId ? "Save equipment" : "Register equipment"}</button>
-          </form>/section></div>}
+          </form></section></div>}
     </div>
     <footer className="equipment-footer"><span>Silver Oak Dentistry · Equipment workspace</span><span>Clinic data is protected by authenticated access and row-level security.</span></footer>
   </main>;
