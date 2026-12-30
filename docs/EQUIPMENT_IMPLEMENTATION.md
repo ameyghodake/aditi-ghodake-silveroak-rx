@@ -70,7 +70,7 @@ Not yet implemented or not yet verified:
 - Background scheduled execution for due work-order generation and notification refresh. Current generation/alert refresh is initiated by an authorized user; a secured Supabase Cron/Edge Function worker and email/WhatsApp delivery need provider/environment configuration.
 - PDF report generation, service quotation/invoice workflow and vendor response/resolution performance analytics.
 - Manufacturer/model document catalogue and evidence-backed equipment-specific checklist templates. Users must configure procedures and intervals from current manufacturer instructions; this application does not invent them.
-- Full saved-filter presets, true tabbed Equipment 360 navigation, QR camera integration on browsers without `BarcodeDetector`, multi-clinic selector, and advanced cross-clinic reporting.
+- Saved-filter presets, QR camera integration on browsers without `BarcodeDetector`, multi-clinic selector, and advanced cross-clinic reporting. The Equipment 360 profile itself is implemented with Overview, Maintenance, Breakdowns, Warranty & calibration, Documents, Costs and Activity tabs.
 - AI assistant / document retrieval. No AI provider or verified documentation corpus is configured; no clinical or safety recommendations are generated.
 - Live integration tests against a staging Supabase project, migration execution tests, concurrent-worker tests and end-to-end authorization checks with owner/admin/doctor/assistant/technician accounts.
 - AERB or other regulatory compliance verification. Records and uploaded certificates are supporting evidence only, not approval or certification.
