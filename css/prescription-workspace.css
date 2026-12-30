@@ -480,9 +480,18 @@ body {
     padding-right: 24px;
   }
 
+  /* Stack the editor and preview before the two-column layout becomes cramped. */
   #t-new.grid {
-    grid-template-columns: minmax(0, 1fr) minmax(330px, .9fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 17px;
+  }
+
+  #t-new>.paperwrap {
+    position: relative;
+    top: auto;
+    max-height: none;
+    overflow: visible;
+    min-width: 0;
   }
 
   .paper {
