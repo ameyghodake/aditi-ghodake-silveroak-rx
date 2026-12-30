@@ -807,7 +807,15 @@ create policy equipment_checklist_update on public.equipment_work_order_checklis
           and m.user_id=auth.uid() and m.role in ('owner','admin')
       ))
   ))
-  with check (clinic_id in (select public.my_clinic_ids()));
+  with check (exists (
+    select 1 from public.equipment_work_orders w
+    where w.id=equipment_work_order_checklist_items.work_order_id
+      and w.clinic_id=equipment_work_order_checklist_items.clinic_id
+      and (w.assigned_to=auth.uid() or exists (
+        select 1 from public.clinic_members m where m.clinic_id=w.clinic_id
+          and m.user_id=auth.uid() and m.role in ('owner','admin')
+      ))
+  ));
 
 drop policy if exists equipment_status_history_select on public.equipment_status_history;
 create policy equipment_status_history_select on public.equipment_status_history
