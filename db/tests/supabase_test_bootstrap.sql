@@ -1,3 +1,4 @@
+create extension if not exists pgcrypto;
 -- Minimal Supabase-compatible schemas used only by the PostgreSQL migration smoke job.
 create role anon nologin;
 create role authenticated nologin;
