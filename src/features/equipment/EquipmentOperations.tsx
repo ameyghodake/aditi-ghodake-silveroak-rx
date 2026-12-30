@@ -142,16 +142,19 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       if (sessionResult.error) throw sessionResult.error;
       const currentUser = sessionResult.data.session?.user.id ?? "";
       if (!currentUser) throw new Error("Your session has expired. Please sign in again.");
-      const membershipResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10);
-      if (membershipResult.error) throw membershipResult.error;
-      const memberRows = list(membershipResult.data);
-      const membership = memberRows.find((item) => text(item, "user_id") === currentUser);
+      const ownMembershipResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("user_id", currentUser).limit(10);
+      if (ownMembershipResult.error) throw ownMembershipResult.error;
+      const ownMemberships = list(ownMembershipResult.data);
+      const membership = ownMemberships[0];
       const selectedClinic = assets[0]?.clinic_id ?? (membership ? text(membership, "clinic_id") : "");
       if (!selectedClinic) throw new Error("No clinic membership was found for this signed-in account.");
+      const memberResult = await client.from("clinic_members").select("clinic_id,user_id,role").eq("clinic_id", selectedClinic).limit(500);
+      if (memberResult.error) throw memberResult.error;
+      const memberRows = list(memberResult.data);
       setUserId(currentUser);
       setClinicId(selectedClinic);
       setRole(membership ? text(membership, "role") : "staff");
-      setMembers(memberRows.filter((item) => text(item, "clinic_id") === selectedClinic));
+      setMembers(memberRows);
 
       const [planResult, orderResult, incidentResult, calibrationResult, warrantyResult,
         expenseResult, providerResult, checklistResult, notificationResult, claimResult,
@@ -300,7 +303,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
         clinic_id: clinicId, equipment_id: orderForm.equipment_id,
         work_order_code: "WO-" + crypto.randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase(),
         title: orderForm.title.trim(), work_type: "CORRECTIVE",
-        status: orderForm.assigned_to ? "IN_PROGRESS" : "SCHEDULED",
+        status: "SCHEDULED",
         priority: orderForm.priority, scheduled_at: new Date(orderForm.scheduled_at).toISOString(),
         assigned_to: orderForm.assigned_to || null,
         service_provider_id: orderForm.service_provider_id || null,
