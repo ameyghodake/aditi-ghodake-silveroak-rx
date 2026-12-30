@@ -375,6 +375,7 @@ declare
   v_created integer := 0;
   v_added integer;
   v_iteration integer;
+  v_work_order_id uuid;
 begin
   if auth.uid() is null or not exists (
     select 1 from public.clinic_members
@@ -404,6 +405,16 @@ begin
       ) on conflict (clinic_id,idempotency_key) where idempotency_key is not null do nothing;
       get diagnostics v_added = row_count;
       v_created := v_created + v_added;
+      if v_added > 0 and v_plan.checklist_template_id is not null then
+        select id into v_work_order_id from public.equipment_work_orders
+          where clinic_id=v_plan.clinic_id and idempotency_key=v_key;
+        insert into public.equipment_work_order_checklist_items(
+          clinic_id,work_order_id,template_item_id,label,response_type,is_required
+        )
+        select i.clinic_id,v_work_order_id,i.id,i.label,i.response_type,i.is_required
+          from public.equipment_maintenance_checklist_template_items i
+          where i.clinic_id=v_plan.clinic_id and i.template_id=v_plan.checklist_template_id;
+      end if;
       v_next := case v_plan.recurrence_unit
         when 'DAY' then ((v_due at time zone v_plan.timezone) + make_interval(days => v_plan.recurrence_interval)) at time zone v_plan.timezone
         when 'WEEK' then ((v_due at time zone v_plan.timezone) + make_interval(days => 7 * v_plan.recurrence_interval)) at time zone v_plan.timezone
@@ -418,6 +429,71 @@ begin
   end loop;
   return v_created;
 end $$;
+
+create or replace function public.record_equipment_usage_reading(
+  p_equipment_id uuid, p_metric text, p_reading numeric, p_unit text default '', p_notes text default ''
+) returns integer language plpgsql security definer set search_path = public as $
+declare
+  v_clinic_id uuid;
+  v_plan record;
+  v_created integer := 0;
+  v_added integer;
+  v_key text;
+  v_order_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if length(btrim(coalesce(p_metric,''))) = 0 or p_reading < 0 then
+    raise exception 'A usage metric and non-negative reading are required';
+  end if;
+  select clinic_id into v_clinic_id from public.equipment_assets
+    where id=p_equipment_id and deleted_at is null;
+  if v_clinic_id is null or v_clinic_id not in (select public.my_clinic_ids()) then
+    raise exception 'Equipment not found in your clinic';
+  end if;
+
+  insert into public.equipment_usage_readings(clinic_id,equipment_id,metric,reading,unit,recorded_by,notes)
+  values (v_clinic_id,p_equipment_id,btrim(p_metric),p_reading,coalesce(p_unit,''),auth.uid(),coalesce(p_notes,''));
+
+  for v_plan in
+    select * from public.equipment_maintenance_plans
+      where clinic_id=v_clinic_id and equipment_id=p_equipment_id and enabled
+        and recurrence_unit='USAGE' and lower(usage_metric)=lower(btrim(p_metric))
+        and usage_threshold > 0
+      for update
+  loop
+    if p_reading >= coalesce(v_plan.last_usage_reading,0) + v_plan.usage_threshold then
+      v_key := v_plan.id::text || ':usage:' || trim(to_char(p_reading,'FM999999999999990D9999'));
+      insert into public.equipment_work_orders(
+        clinic_id,equipment_id,plan_id,work_order_code,title,work_type,status,priority,
+        scheduled_at,instructions,idempotency_key
+      ) values (
+        v_clinic_id,p_equipment_id,v_plan.id,
+        'WO-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10)),
+        v_plan.title,v_plan.maintenance_type,'SCHEDULED','MEDIUM',now(),
+        v_plan.instructions || E'\nTriggered by ' || btrim(p_metric) || ' reading: ' || p_reading || ' ' || coalesce(p_unit,''),
+        v_key
+      ) on conflict (clinic_id,idempotency_key) where idempotency_key is not null do nothing;
+      get diagnostics v_added = row_count;
+      v_created := v_created + v_added;
+      if v_added > 0 and v_plan.checklist_template_id is not null then
+        select id into v_order_id from public.equipment_work_orders
+          where clinic_id=v_clinic_id and idempotency_key=v_key;
+        insert into public.equipment_work_order_checklist_items(
+          clinic_id,work_order_id,template_item_id,label,response_type,is_required
+        )
+        select i.clinic_id,v_order_id,i.id,i.label,i.response_type,i.is_required
+          from public.equipment_maintenance_checklist_template_items i
+          where i.clinic_id=v_clinic_id and i.template_id=v_plan.checklist_template_id;
+      end if;
+      update public.equipment_maintenance_plans set last_usage_reading=p_reading
+        where id=v_plan.id;
+    end if;
+  end loop;
+  insert into public.equipment_activity_log(clinic_id,equipment_id,actor,action,details)
+  values (v_clinic_id,p_equipment_id,auth.uid(),'USAGE_READING_RECORDED',
+    jsonb_build_object('metric',p_metric,'reading',p_reading,'unit',p_unit,'work_orders_generated',v_created));
+  return v_created;
+end $;
 
 create or replace function public.report_equipment_breakdown(
   p_equipment_id uuid, p_category text, p_description text,
@@ -640,6 +716,7 @@ grant select, insert, update on public.equipment_service_providers,public.equipm
   to authenticated;
 grant select on public.equipment_status_history,public.equipment_return_to_service_approvals to authenticated;
 grant execute on function public.generate_equipment_due_work_orders(uuid,integer) to authenticated;
+grant execute on function public.record_equipment_usage_reading(uuid,text,numeric,text,text) to authenticated;
 grant execute on function public.report_equipment_breakdown(uuid,text,text,text,text,text) to authenticated;
 grant execute on function public.approve_equipment_return_to_service(uuid,text,uuid) to authenticated;
 
