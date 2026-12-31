@@ -346,3 +346,40 @@ grant execute on function public.attendance_kiosk_action(text,uuid,text,uuid) to
 grant execute on function public.attendance_kiosk_leave_request(text,uuid,text,date,date,text,text,text) to anon,authenticated;
 
 insert into public.schema_migrations(version) values ('005_smart_employee_attendance') on conflict do nothing;
+
+
+-- Audit attendance entities using the application's existing append-only audit ledger.
+drop trigger if exists attendance_employees_audit on public.clinic_employees;
+create trigger attendance_employees_audit after insert or update or delete on public.clinic_employees for each row execute function public.audit_row();
+drop trigger if exists attendance_sessions_audit on public.clinic_attendance_sessions;
+create trigger attendance_sessions_audit after insert or update or delete on public.clinic_attendance_sessions for each row execute function public.audit_row();
+drop trigger if exists attendance_leave_audit on public.clinic_attendance_leave_requests;
+create trigger attendance_leave_audit after insert or update or delete on public.clinic_attendance_leave_requests for each row execute function public.audit_row();
+drop trigger if exists attendance_kiosks_audit on public.clinic_attendance_kiosk_tokens;
+create trigger attendance_kiosks_audit after insert or update or delete on public.clinic_attendance_kiosk_tokens for each row execute function public.audit_row();
+
+create or replace function public.attendance_list_kiosks()
+returns table(id uuid,label text,created_at timestamptz,revoked_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select k.id,k.label,k.created_at,k.revoked_at
+  from public.clinic_attendance_kiosk_tokens k
+  where k.clinic_id=public.attendance_owner_clinic()
+  order by k.created_at desc
+$$;
+
+create or replace function public.attendance_update_settings(
+  p_start_time time,p_end_time time,p_grace_minutes integer,p_timezone text default 'Asia/Kolkata'
+) returns void language plpgsql security definer set search_path = public as $$
+declare cid uuid; config jsonb;
+begin
+  cid := public.attendance_owner_clinic();
+  if cid is null then raise exception 'Only a clinic owner can change attendance settings'; end if;
+  if p_start_time is null or p_end_time is null or p_grace_minutes not between 0 and 180 then raise exception 'Enter valid clinic hours and grace period'; end if;
+  if not exists(select 1 from pg_timezone_names where name=p_timezone) then raise exception 'Choose a valid time zone'; end if;
+  config := jsonb_build_object('start_time',p_start_time::text,'end_time',p_end_time::text,'grace_minutes',p_grace_minutes,'timezone',p_timezone);
+  update public.clinic_settings set settings=jsonb_set(coalesce(settings,'{}'::jsonb),'{attendance}',config,true) where clinic_id=cid;
+  if not found then insert into public.clinic_settings(clinic_id,settings) values(cid,jsonb_build_object('attendance',config)); end if;
+end $$;
+
+grant execute on function public.attendance_list_kiosks() to authenticated;
+grant execute on function public.attendance_update_settings(time,time,integer,text) to authenticated;
