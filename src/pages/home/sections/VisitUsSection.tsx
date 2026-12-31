@@ -1,35 +1,104 @@
+import { motion, useReducedMotion } from "motion/react";
 import { clinicDetails } from "../../../content/homepage";
 import "./VisitUsSection.css";
 
+const rise = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.62, ease: "easeOut" as const } },
+};
+
 export default function VisitUsSection() {
+  const reduceMotion = useReducedMotion();
+
   return (
     <section className="visit-us-section" id="visit-us" aria-labelledby="visit-us-title">
-      <div className="visit-us-copy">
-        <p className="eyebrow"><span /> FIND YOUR WAY TO SILVER OAK</p>
-        <h2 id="visit-us-title">Your healthier smile<br/><em>starts here.</em></h2>
-        <p>We’re located near Shirala Naka in Uran Islampur. Call ahead if you would like to check treatment availability or plan your visit.</p>
-        <div className="visit-us-actions">
-          <a className="button-light" href={clinicDetails.mapsUrl} target="_blank" rel="noreferrer">Get directions <span aria-hidden="true">↗</span></a>
-          <a className="visit-call-link" href={`tel:${clinicDetails.phoneInternational}`}>Call {clinicDetails.phoneDisplay}</a>
-        </div>
-      </div>
-      <div className="visit-details-card">
-        <div className="visit-details-top">
-          <span className="visit-pin" aria-hidden="true">⌖</span>
-          <span className="visit-rating"><strong>{clinicDetails.rating}</strong><small>★ · {clinicDetails.reviewCount} Google reviews</small></span>
-        </div>
-        <div className="visit-detail">
-          <span>VISIT US</span>
-          <address>{clinicDetails.address}</address>
-        </div>
-        <div className="visit-detail">
-          <span>OPENING HOURS</span>
-          <strong>{clinicDetails.hours}</strong>
-          <small>Hours shown on the public listing. Please call to confirm holiday timings.</small>
-        </div>
-        <a className="visit-map-link" href={clinicDetails.mapsUrl} target="_blank" rel="noreferrer">
-          View Silver Oak Dentistry on Google Maps <span aria-hidden="true">↗</span>
-        </a>
+      <div className="visit-us-shell">
+        <motion.div
+          className="visit-us-copy"
+          initial={reduceMotion ? false : "hidden"}
+          whileInView={reduceMotion ? undefined : "visible"}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ staggerChildren: 0.12 }}
+        >
+          <motion.p className="visit-us-eyebrow" variants={rise}>
+            <span aria-hidden="true" /> FIND YOUR WAY TO SILVER OAK
+          </motion.p>
+          <motion.h2 id="visit-us-title" variants={rise}>
+            Your healthier smile
+            <em>starts here.</em>
+          </motion.h2>
+          <motion.p className="visit-us-description" variants={rise}>
+            A little closer to the care you’re looking for. Find us near Shirala Naka in Uran Islampur, and get in touch before your visit if you have questions.
+          </motion.p>
+
+          <motion.div className="visit-us-actions" variants={rise}>
+            <a
+              className="visit-directions-button"
+              href={clinicDetails.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Get directions to Silver Oak Dentistry on Google Maps (opens in a new tab)"
+            >
+              <span className="visit-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+              </span>
+              <span><strong>Get directions</strong><small>Open Google Maps</small></span>
+              <span className="visit-action-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a className="visit-call-button" href={`tel:${clinicDetails.phoneInternational}`}>
+              <span className="visit-call-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 16.5v3a1.5 1.5 0 0 1-1.65 1.5A18.5 18.5 0 0 1 3 4.65 1.5 1.5 0 0 1 4.5 3h3a1.5 1.5 0 0 1 1.5 1.3l.45 2.7a1.5 1.5 0 0 1-.43 1.3L7.7 9.6a15 15 0 0 0 6.7 6.7l1.3-1.32a1.5 1.5 0 0 1 1.3-.43l2.7.45a1.5 1.5 0 0 1 1.3 1.5Z" />
+                </svg>
+              </span>
+              <span><strong>Call the clinic</strong><small>{clinicDetails.phoneDisplay}</small></span>
+            </a>
+          </motion.div>
+          <motion.p className="visit-us-note" variants={rise}>
+            <span aria-hidden="true">✳</span> Call ahead to check availability and plan your visit.
+          </motion.p>
+        </motion.div>
+
+        <motion.div
+          className="visit-us-visual"
+          initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
+          whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.78, delay: 0.12, ease: "easeOut" }}
+        >
+          <div className="visit-route-art" aria-hidden="true">
+            <img src="/visit-route-illustration.svg" alt="" loading="lazy" />
+            <span className="visit-route-caption">A SIMPLE WAY TO FIND US</span>
+          </div>
+          <div className="visit-details-card">
+            <div className="visit-details-top">
+              <div className="visit-card-heading">
+                <span className="visit-card-kicker">COME VISIT</span>
+                <strong>Silver Oak Dentistry</strong>
+                <span className="visit-card-location">Uran Islampur, Maharashtra</span>
+              </div>
+              <span className="visit-rating" aria-label={`${clinicDetails.rating}, ${clinicDetails.reviewCount} Google reviews`}>
+                <strong>{clinicDetails.rating}</strong>
+                <small><span aria-hidden="true">★</span> {clinicDetails.reviewCount} Google reviews</small>
+              </span>
+            </div>
+            <div className="visit-detail visit-address">
+              <span className="visit-detail-icon" aria-hidden="true">⌖</span>
+              <div><span className="visit-detail-label">OUR ADDRESS</span><address>{clinicDetails.address}</address></div>
+            </div>
+            <div className="visit-detail visit-hours">
+              <span className="visit-detail-icon" aria-hidden="true">◷</span>
+              <div><span className="visit-detail-label">OPENING HOURS</span><strong>{clinicDetails.hours}</strong><small>Hours may vary on holidays. Please call to confirm.</small></div>
+            </div>
+            <a className="visit-card-directions" href={clinicDetails.mapsUrl} target="_blank" rel="noopener noreferrer">
+              Open location in Google Maps <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <span className="visit-visual-index" aria-hidden="true">S / O · 01</span>
+        </motion.div>
       </div>
     </section>
   );
