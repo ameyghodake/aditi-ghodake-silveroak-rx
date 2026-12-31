@@ -193,7 +193,7 @@ begin
 end $$;
 
 create or replace function public.attendance_revoke_kiosk(p_kiosk_id uuid)
-returns void language plpgsql security definer set search_path=public as $$$
+returns void language plpgsql security definer set search_path=public as $$
 declare cid uuid; kiosk_label text;
 begin
   cid := public.attendance_owner_clinic();
