@@ -83,7 +83,6 @@ export default function AttendanceWorkspace() {
   const [selectedDate, setSelectedDate] = useState(todayIn("Asia/Kolkata"));
   const [employeeDraft, setEmployeeDraft] = useState({ id: "", full_name: "", role: "Team member", pin: "", active: true });
   const [showEmployeeForm, setShowEmployeeForm] = useState(false);
-  const [newKiosk, setNewKiosk] = useState("");
   const [newKioskLink, setNewKioskLink] = useState("");
   const [newKioskLabel, setNewKioskLabel] = useState("");
   const [correction, setCorrection] = useState<{ session: Session | null; employeeId: string; employeeName: string; checkIn: string; checkOut: string; reason: string } | null>(null);
@@ -96,7 +95,6 @@ export default function AttendanceWorkspace() {
     }
     return localStorage.getItem(KIOSK_KEY) || "";
   });
-  const [kioskTokenDraft, setKioskTokenDraft] = useState("");
   const [kioskEmployees, setKioskEmployees] = useState<Employee[]>([]);
   const [kioskEmployeeId, setKioskEmployeeId] = useState("");
   const [kioskPin, setKioskPin] = useState("");
@@ -230,7 +228,6 @@ export default function AttendanceWorkspace() {
     setBusy(true); setError("");
     try {
       const result = await callRpc<{ kiosk_id: string; token: string; label: string }>(client, "attendance_create_kiosk", { p_label: newKioskLabel || "Reception kiosk" });
-      setNewKiosk(result.token);
       const setupUrl = new URL("attendance.html?mode=kiosk", window.location.href);
       setupUrl.hash = new URLSearchParams({ setup: result.token }).toString();
       setNewKioskLink(setupUrl.toString());
@@ -269,13 +266,6 @@ export default function AttendanceWorkspace() {
     try { await callRpc(client, "attendance_review_leave", { p_leave_id: leaveId, p_decision: decision, p_note: leaveReviewNote }); setLeaveReviewNote(""); await loadOwnerData(client); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to review leave."); }
     finally { setBusy(false); }
-  };
-
-  const connectKiosk = (event: FormEvent) => {
-    event.preventDefault();
-    const token = kioskTokenDraft.trim();
-    if (token.length < 32) { setKioskMessage({ ok: false, text: "Enter the full kiosk connection code." }); return; }
-    localStorage.setItem(KIOSK_KEY, token); setKioskToken(token); setKioskTokenDraft("");
   };
 
   const submitAttendance = async (event: FormEvent) => {
