@@ -40,6 +40,8 @@
 - Added total, in-service, and out-of-service figures using existing asset data.
 - Added checklist progress indicators using the existing saved checklist items.
 - Added a compact identity summary to Equipment 360.
+- Split the application into two clear destinations: Overview and Equipment registry. Overview opens first; registry filters, CSV actions, and category/location setup are kept in the registry view rather than stacking both long screens together.
+- Kept the operational subsections inside the existing Overview workspace instead of adding sidebar links to routes that do not exist.
 - Added visible keyboard focus styling and a global reduced-motion treatment.
 - Improved responsive spacing, card stacking, drawer sizing and mobile work-order controls.
 
