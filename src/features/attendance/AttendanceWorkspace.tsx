@@ -22,13 +22,6 @@ type AttendanceClient = {
   from: (table: string) => Query;
   rpc: (name: string, args?: Record<string, unknown>) => Promise<DbResult<unknown>>;
 };
-declare global {
-  interface Window {
-    SUPABASE_CONFIG?: { url: string; anon: string };
-    supabase?: { createClient: (url: string, key: string, options?: object) => AttendanceClient };
-  }
-}
-
 const KIOSK_KEY = "silveroak.attendance.kiosk-token";
 const initialSettings: AttendanceSettings = { start_time: "10:30", end_time: "19:00", grace_minutes: 10, timezone: "Asia/Kolkata" };
 const todayIn = (timezone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -149,10 +142,11 @@ export default function AttendanceWorkspace() {
 
   useEffect(() => {
     const config = window.SUPABASE_CONFIG;
-    if (!config?.url || !config.anon || !window.supabase) {
+    const supabaseFactory = window.supabase as unknown as { createClient: (url: string, key: string, options?: object) => AttendanceClient } | undefined;
+    if (!config?.url || !config.anon || !supabaseFactory) {
       setError("Secure attendance storage is not configured. Check the private workspace configuration."); setAuthReady(true); return;
     }
-    const db = window.supabase.createClient(config.url, config.anon, { auth: { persistSession: !kioskMode, autoRefreshToken: !kioskMode, detectSessionInUrl: !kioskMode } });
+    const db = supabaseFactory.createClient(config.url, config.anon, { auth: { persistSession: !kioskMode, autoRefreshToken: !kioskMode, detectSessionInUrl: !kioskMode } });
     setClient(db);
     let alive = true;
     const initialize = async () => {
@@ -357,7 +351,7 @@ export default function AttendanceWorkspace() {
       {busy && <div className="att-loading-inline" role="status">Updating attendance…</div>}
       {tab === "overview" && <section className="att-content">
         <div className="att-section-heading"><div><span className="att-kicker">TODAY AT A GLANCE</span><h2>Good day. Here’s your team.</h2></div><button className="att-secondary" type="button" onClick={() => client && void loadOwnerData(client)}>Refresh</button></div>
-        <div className="att-metrics"><article><span>Present today</span><strong>{presentIds.size}</strong><small>Checked in at least once</small></article><article><span>Currently working</span><strong>{workingIds.size}</strong><small>Active sessions</small></article><article><span>On leave</span><strong>{onLeaveIds.size}</strong><small>Approved leave today</small></article><article><span>Absent</span><strong>{absentCount}</strong><small>{isAfterEnd ? "After start + grace period" : "Attendance is still open"}</small></article><article><span>Late arrivals</span><strong>{lateSessions.length}</strong><small>Beyond {settings.grace_minutes} min grace</small></article></div>
+        <div className="att-metrics"><article><span>Present today</span><strong>{presentIds.size}</strong><small>Checked in at least once</small></article><article><span>Currently working</span><strong>{workingIds.size}</strong><small>Active sessions</small></article><article><span>On leave</span><strong>{onLeaveIds.size}</strong><small>Approved leave today</small></article><article><span>Absent</span><strong>{absentCount}</strong><small>{isPastGrace ? "After start + grace period" : "Before grace period ends"}</small></article><article><span>Late arrivals</span><strong>{lateSessions.length}</strong><small>Beyond {settings.grace_minutes} min grace</small></article></div>
         <div className="att-panel"><div className="att-panel-head"><div><h3>Team today</h3><p>{activeEmployees.length} active team members</p></div><button className="att-text-button" type="button" onClick={() => setTab("team")}>Manage team <Icon name="arrow" /></button></div>
           {activeEmployees.length === 0 ? <div className="att-empty"><Icon name="users" /><h3>Your team starts here</h3><p>Add your employees and create a kiosk PIN for each person.</p><button className="att-primary" type="button" onClick={() => { setTab("team"); setShowEmployeeForm(true); }}>Add first employee</button></div> :
           <div className="att-team-list">{activeEmployees.map(employee => { const dayEmployeeSessions = todaysSessions.filter(s => s.employee_id === employee.id).sort((a,b) => a.check_in_at.localeCompare(b.check_in_at)); const todaySession = dayEmployeeSessions[dayEmployeeSessions.length - 1] || openSessions.find(s => s.employee_id === employee.id); const firstSession = dayEmployeeSessions[0] || todaySession; const status = employeeStatus(employee); return <article className="att-team-row" key={employee.id}><div className="att-avatar">{employee.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase()}</div><div className="att-person"><b>{employee.full_name}</b><small>{employee.role}</small></div><span className={"att-status " + status.toLowerCase().replaceAll(" ","-")}>{status}</span><div className="att-time-cell"><small>IN</small><b>{timeLabel(firstSession?.check_in_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>OUT</small><b>{timeLabel(todaySession?.check_out_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>HOURS</small><b>{hoursLabel(sessions,employee.id,today)}</b></div>{todaySession ? <button className="att-icon-button" type="button" aria-label={"Correct attendance for " + employee.full_name} onClick={() => setCorrection({session:todaySession,employeeId:employee.id,employeeName:employee.full_name,checkIn:localDateTimeValue(todaySession.check_in_at),checkOut:todaySession.check_out_at?localDateTimeValue(todaySession.check_out_at):"",reason:""})}>Edit</button> : <button className="att-icon-button" type="button" aria-label={"Add missed attendance for " + employee.full_name} onClick={() => setCorrection({session:null,employeeId:employee.id,employeeName:employee.full_name,checkIn:"",checkOut:"",reason:""})}>Add</button>}</article>; })}</div>}
