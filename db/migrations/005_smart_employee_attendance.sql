@@ -217,9 +217,10 @@ language sql stable security definer set search_path=public as $$
   order by k.created_at desc
 $$;
 
-create or replace function public.attendance_kiosk_employees(p_token text)
-returns table(employee_id uuid,full_name text,role text)
-language plpgsql security definer set search_path=public as $$
+drop function if exists public.attendance_kiosk_employees(text);
+create function public.attendance_kiosk_employees(p_token text)
+returns table(id uuid,full_name text,role text)
+language plpgsql security definer set search_path=public as $
 declare kid uuid; cid uuid;
 begin
   select x.kiosk_id,x.clinic_id into kid,cid from public.attendance_kiosk_lookup(p_token) x;
