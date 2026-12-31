@@ -191,7 +191,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
-  await page.getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
   const workOrderForm = page.locator("form.equipment-ops-form").filter({
     has: page.getByRole("heading", { name: "Create one-time work order" }),
