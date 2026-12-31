@@ -166,6 +166,12 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   test.setTimeout(60_000);
   await installMockClinicBackend(page);
   await signInAsOwner(page);
+  await expect(page.locator(".equipment-operations-skeleton")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: "test-results/equipment-overview-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/equipment-overview-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
@@ -237,6 +243,10 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
   await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/equipment-registry-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/equipment-registry-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 820 });
