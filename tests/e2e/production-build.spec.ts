@@ -23,7 +23,7 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.getByRole("heading", { name: /Know your next step/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /A little preparation/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /Your healthier smile/i })).toBeAttached();
-  await expect(page.getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
   await expect(page.getByRole("link", { name: "Your visit" }).first()).toHaveAttribute("href", "#your-visit");
   const phoneLinks = page.locator('a[href="tel:+917798363387"]');
   await expect(phoneLinks).toHaveCount(5);
