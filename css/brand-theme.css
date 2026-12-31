@@ -411,7 +411,7 @@ button:disabled,
 
 
 /* Private workspace entry for the equipment command center. */
-.app-sidebar nav a.equipment-nav-link {
+.sidebar-modules a.equipment-nav-link {
   min-height: 45px;
   display: flex;
   align-items: center;
@@ -428,8 +428,8 @@ button:disabled,
   font: 600 12px/1.2 "Open Sans", sans-serif;
   transition: background .2s var(--motion), color .2s, transform .2s var(--motion);
 }
-.app-sidebar nav a.equipment-nav-link:hover,
-.app-sidebar nav a.equipment-nav-link:focus-visible {
+.sidebar-modules a.equipment-nav-link:hover,
+.sidebar-modules a.equipment-nav-link:focus-visible {
   color: #fff;
   background: rgba(255,255,255,.07);
   transform: translateX(2px);
@@ -443,12 +443,12 @@ button:disabled,
   color: #c0d9c1;
   font-size: 17px;
 }
-.app-sidebar nav a.equipment-nav-link:focus-visible {
+.sidebar-modules a.equipment-nav-link:focus-visible {
   outline: 3px solid #8bb99a;
   outline-offset: 3px;
 }
 @media (max-width: 820px) {
-  .app-sidebar nav a.equipment-nav-link {
+  .sidebar-modules a.equipment-nav-link {
     width: auto;
     min-width: 42px;
     min-height: 40px;
@@ -459,9 +459,43 @@ button:disabled,
   .equipment-nav-symbol { width: 18px; height: 18px; font-size: 18px; }
 }
 @media (max-width: 560px) {
-  .app-sidebar nav a.equipment-nav-link {
+  .sidebar-modules a.equipment-nav-link {
     flex: 1;
     min-width: 0;
     min-height: 42px;
   }
+}
+
+
+/* Scalable home for clinic-wide modules, separate from day-to-day prescription tasks. */
+.sidebar-modules {
+  margin-top: 22px;
+  padding-top: 17px;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.sidebar-modules .sidebar-label {
+  margin: 0 0 9px;
+  padding: 0 12px;
+  color: #789286;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.sidebar-modules a.equipment-nav-link {
+  margin: 0;
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.08);
+}
+.sidebar-modules a.equipment-nav-link:hover,
+.sidebar-modules a.equipment-nav-link:focus-visible {
+  background: rgba(255,255,255,.1);
+  border-color: rgba(192,217,193,.25);
+}
+@media (max-width: 820px) {
+  .sidebar-modules {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .sidebar-modules .sidebar-label { display: none; }
 }
