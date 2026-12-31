@@ -600,8 +600,12 @@ button:disabled,
 .equipment-nav-arrow {
   width: 15px;
   height: 15px;
+  display: grid;
+  place-items: center;
   flex: 0 0 15px;
   color: #a9c9ad;
+  font-size: 16px;
+  line-height: 1;
   opacity: .8;
   transition: transform .22s ease, opacity .22s ease;
 }
