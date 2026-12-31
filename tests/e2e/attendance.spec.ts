@@ -203,6 +203,19 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-month-totals")).toContainText("1 present");
   await expect(page.locator(".att-month-totals")).toContainText("0.5 leave days");
   await expect(page.locator(".att-month-totals")).toContainText("4h");
+  const calendarDays = await page.locator(".att-calendar-grid button").all();
+  let emptyDay: (typeof calendarDays)[number] | undefined;
+  for (const dayButton of calendarDays) {
+    if (!(await dayButton.innerText()).includes("Today")) { emptyDay = dayButton; break; }
+  }
+  if (!emptyDay) throw new Error("Expected at least one non-today date in the monthly calendar");
+  await emptyDay.click();
+  const addMissedAttendance = page.getByRole("button", { name: /Add missed attendance for Aarav on/ });
+  await expect(addMissedAttendance).toBeVisible();
+  await addMissedAttendance.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add missed attendance" })).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
