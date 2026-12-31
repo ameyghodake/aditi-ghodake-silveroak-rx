@@ -31,9 +31,11 @@ interface SearchClause {
 
 const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   [
-    "xray", "x ray", "x-ray", "x rays", "radiograph", "radiographs", "radiography",
-    "imaging", "dental imaging", "panoramic", "opg", "orthopantomogram",
-    "cbct", "cone beam ct", "cephalometric",
+    "xray", "x ray", "x-ray", "x rays", "dental xray", "dental x-ray", "intraoral xray",
+    "radiograph", "radiographs", "radiography", "dental radiography", "digital radiography",
+    "imaging", "dental imaging", "panoramic", "opg", "opt", "orthopantomogram",
+    "cbct", "cone beam ct", "cephalometric", "iopa", "intraoral periapical",
+    "rvg", "rvg sensor", "intraoral sensor", "digital sensor",
   ],
   [
     "dental chair", "dental chairs", "chair", "chairs", "treatment unit",
@@ -49,8 +51,12 @@ const SYNONYM_GROUPS: readonly (readonly string[])[] = [
     "autoclave", "autoclaves", "sterilizer", "sterilizers", "steriliser",
     "sterilisers", "sterilization", "sterilisation", "steam sterilizer",
   ],
-  ["handpiece", "handpieces", "hand piece", "hand pieces", "dental drill", "dental drills"],
-  ["suction", "dental suction", "aspirator", "aspirators", "vacuum pump", "vacuum pumps"],
+  ["handpiece", "handpieces", "hand piece", "hand pieces", "dental drill", "dental drills", "air rotor", "contra angle", "contra-angle handpiece", "turbine handpiece"],
+  ["suction", "dental suction", "aspirator", "aspirators", "vacuum pump", "vacuum pumps", "hve", "high volume evacuator", "low volume suction"],
+  ["scaler", "dental scaler", "ultrasonic scaler", "scaling unit"],
+  ["curing light", "light cure", "led curing light", "composite curing light"],
+  ["endo motor", "endodontic motor", "root canal motor", "rotary endodontic motor"],
+  ["intraoral camera", "oral camera", "dental camera"],
 ] as const;
 
 const SEARCH_STOP_WORDS = new Set(["a", "an", "and", "asset", "assets", "device", "devices", "equipment", "equipments", "for", "in", "machine", "machines", "of", "or", "the", "to"]);
@@ -107,7 +113,7 @@ function isWithinOneEdit(left: string, right: string): boolean {
     for (let index = 0; index < left.length; index += 1) {
       if (left[index] !== right[index]) differences.push(index);
     }
-    if (differences.length === 1) return true;
+    if (differences.length === 1) return false;
     return differences.length === 2
       && differences[1] === differences[0] + 1
       && left[differences[0]] === right[differences[1]]
@@ -150,7 +156,7 @@ function buildSearchClauses(query: string): SearchClause[] {
       .find((phrase) => (" " + remainingText + " ").includes(" " + phrase + " "));
 
     if (matchingPhrase) {
-      clauses.push({ alternatives: [...group], fuzzy: true });
+      clauses.push({ alternatives: [...group], fuzzy: false });
       for (const alias of group.map(normalizeEquipmentSearchText)) {
         if (alias) remaining = removePhrase(remaining, alias);
       }
