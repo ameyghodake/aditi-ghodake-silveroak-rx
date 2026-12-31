@@ -79,7 +79,6 @@ export default function AttendanceWorkspace() {
   const [authReady, setAuthReady] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [clinicId, setClinicId] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [leaves, setLeaves] = useState<Leave[]>([]);
@@ -109,12 +108,12 @@ export default function AttendanceWorkspace() {
     try {
       const cid = await callRpc<string | null>(db, "attendance_owner_clinic");
       if (!cid) throw new Error("This account is not registered as the clinic owner.");
-      setClinicId(cid);
-      const todayRangeStart = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      const todayQuery = todayIn("Asia/Kolkata");
+      const todayRangeStart = new Date(Date.parse(todayQuery + "T00:00:00+05:30") - 2 * 86400000).toISOString().slice(0, 10);
       const [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
         db.from("clinic_employees").select("id,full_name,role,active,created_at").eq("clinic_id", cid).order("full_name"),
         db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", monthLastDay(month)).order("work_date", { ascending: false }),
-        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", today).order("work_date", { ascending: false }),
+        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", todayQuery).order("work_date", { ascending: false }),
         db.from("clinic_attendance_leave_requests").select("*").eq("clinic_id", cid).order("created_at", { ascending: false }),
         db.rpc("attendance_list_kiosks"),
         db.from("clinic_settings").select("settings").eq("clinic_id", cid).maybeSingle(),
