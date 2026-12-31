@@ -151,7 +151,9 @@ function buildSearchClauses(query: string): SearchClause[] {
 
     if (matchingPhrase) {
       clauses.push({ alternatives: [...group], fuzzy: true });
-      remaining = removePhrase(remaining, matchingPhrase);
+      for (const alias of group.map(normalizeEquipmentSearchText)) {
+        if (alias) remaining = removePhrase(remaining, alias);
+      }
       continue;
     }
 
