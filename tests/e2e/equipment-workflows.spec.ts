@@ -163,7 +163,11 @@ async function signInAsOwner(page: Page) {
   const visualFeature = page.locator(".equipment-visual-feature");
   await expect(visualFeature).toBeVisible();
   await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
-  await expect(visualFeature.locator(".equipment-visual-icons svg")).toHaveCount(4);
+  await expect(visualFeature.locator(".equipment-visual-shortcut svg")).toHaveCount(4);
+  await expect(visualFeature.getByRole("button", { name: "Browse dental chair equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Browse imaging equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Browse air system equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Open equipment maintenance" })).toBeVisible();
   await expect(page.locator(".equipment-photo-feature, .equipment-photo-feature img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toHaveCount(0);
   const iconSprite = await page.request.get("/icons.svg");
@@ -321,6 +325,47 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
 });
 
  
+
+test("overview equipment shortcuts open their matching registry results and maintenance", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_categories.push(
+      { id: "category-chair", clinic_id: testClinicId, name: "Dental Chairs" },
+      { id: "category-imaging", clinic_id: testClinicId, name: "Digital X-ray & Imaging" },
+      { id: "category-air", clinic_id: testClinicId, name: "Air Compressor Systems" }
+    );
+    const now = new Date().toISOString();
+    tables.equipment_assets.push(
+      { id: "asset-chair", clinic_id: testClinicId, asset_code: "SO-CHAIR-001", name: "Treatment Unit 1", category_id: "category-chair", location_id: "location-1", manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "CHAIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-imaging", clinic_id: testClinicId, asset_code: "SO-XRAY-001", name: "Panoramic Imaging Unit", category_id: "category-imaging", location_id: "location-1", manufacturer: "Imaging Co.", model: "X-1", serial_number: "XRAY-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-air", clinic_id: testClinicId, asset_code: "SO-AIR-001", name: "Central Utility Unit", category_id: "category-air", location_id: "location-1", manufacturer: "Air Systems Co.", model: "A-1", serial_number: "AIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now }
+    );
+  }, clinicId);
+
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#armchair"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("chair");
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toHaveCount(0);
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#scan"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("x-ray");
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#wind"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("compressor");
+  await expect(page.getByRole("row", { name: /SO-AIR-001/ })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#wrench"]') }).locator("svg").click();
+  const maintenanceTab = page.locator(".equipment-ops-nav button").filter({ hasText: "Maintenance" });
+  await expect(maintenanceTab).toHaveAttribute("aria-current", "page");
+});
+
 test("equipment icon controls execute their parent actions across workspace, operations and asset profile", async ({ page }) => {
   await installMockClinicBackend(page);
   await signInAsOwner(page);
