@@ -78,6 +78,24 @@
   box-shadow: 0 10px 24px rgba(0,0,0,.13);
 }
 .visit-call-button { min-width: 184px; background: rgba(255,255,255,.045); color: #f7f5ee; }
+.visit-message-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  padding: 0 4px;
+  color: #d4e0d5;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: rgba(212,224,213,.45);
+  text-underline-offset: 4px;
+  transition: color .2s ease, text-decoration-color .2s ease;
+}
+.visit-message-button:hover { color: #e4c99a; text-decoration-color: currentColor; }
+.visit-message-button span { transition: transform .2s ease; }
+.visit-message-button:hover span { transform: translate(3px,-3px); }
 .visit-directions-button:hover, .visit-call-button:hover {
   transform: translateY(-3px);
   border-color: #d5bd91;
@@ -187,6 +205,7 @@
 .visit-card-directions:hover { color: #987847; }
 .visit-card-directions:hover span { transform: translate(3px,-3px); }
 .visit-us-section a:focus-visible { outline: 3px solid #d9c18f; outline-offset: 4px; }
+.visit-message-button:focus-visible { border-radius: 2px; }
 @media (max-width: 1040px) {
   .visit-us-shell { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 34px; }
   .visit-us-actions { flex-direction: column; align-items: flex-start; }
@@ -210,7 +229,7 @@
   .visit-details-card { padding: 21px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .visit-directions-button, .visit-call-button, .visit-action-arrow, .visit-card-directions, .visit-card-directions span {
+  .visit-directions-button, .visit-call-button, .visit-message-button, .visit-action-arrow, .visit-card-directions, .visit-card-directions span {
     transition: none !important;
     animation: none !important;
   }
