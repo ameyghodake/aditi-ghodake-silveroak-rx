@@ -35,7 +35,9 @@ const todayIn = (timezone: string) => new Intl.DateTimeFormat("en-CA", { timeZon
 const timeIn = (value: string, timezone: string) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value + "T12:00:00+05:30"));
 const timeLabel = (value: string | null, timezone: string) => value ? timeIn(value, timezone) : "—";
-const monthLastDay = (month: string) => { const [year, mon] = month.split("-").map(Number); return `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, "0")}`; };\nconst localDateTimeValue = (value: string) => { const date = new Date(value); const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return adjusted.toISOString().slice(0, 16); };\nconst hoursLabel = (sessions: Session[], employeeId: string, date?: string) => {
+const monthLastDay = (month: string) => { const [year, mon] = month.split("-").map(Number); return `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, "0")}`; };
+const localDateTimeValue = (value: string) => { const date = new Date(value); const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return adjusted.toISOString().slice(0, 16); };
+const hoursLabel = (sessions: Session[], employeeId: string, date?: string) => {
   const ms = sessions.filter(s => s.employee_id === employeeId && (!date || s.work_date === date))
     .reduce((sum, s) => sum + Math.max(0, new Date(s.check_out_at || Date.now()).getTime() - new Date(s.check_in_at).getTime()), 0);
   const minutes = Math.floor(ms / 60000);
@@ -108,16 +110,19 @@ export default function AttendanceWorkspace() {
       const cid = await callRpc<string | null>(db, "attendance_owner_clinic");
       if (!cid) throw new Error("This account is not registered as the clinic owner.");
       setClinicId(cid);
-      const todayRangeStart = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);\n      const [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
+      const todayRangeStart = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+      const [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
         db.from("clinic_employees").select("id,full_name,role,active").eq("clinic_id", cid).order("full_name"),
-        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", monthLastDay(month)).order("work_date", { ascending: false }),\n        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", today).order("work_date", { ascending: false }),
+        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", monthLastDay(month)).order("work_date", { ascending: false }),
+        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", today).order("work_date", { ascending: false }),
         db.from("clinic_attendance_leave_requests").select("*").eq("clinic_id", cid).order("created_at", { ascending: false }),
         db.rpc("attendance_list_kiosks"),
         db.from("clinic_settings").select("settings").eq("clinic_id", cid).maybeSingle(),
       ]);
       for (const result of [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult]) if (result.error) throw result.error;
       setEmployees((employeeResult.data || []) as Employee[]);
-      const mergedSessions = [...((sessionResult.data || []) as Session[]), ...((currentSessionsResult.data || []) as Session[])];\n      setSessions(Array.from(new Map(mergedSessions.map(row => [row.id, row])).values()));
+      const mergedSessions = [...((sessionResult.data || []) as Session[]), ...((currentSessionsResult.data || []) as Session[])];
+      setSessions(Array.from(new Map(mergedSessions.map(row => [row.id, row])).values()));
       setLeaves((leaveResult.data || []) as Leave[]);
       setKiosks((kioskResult.data || []) as Kiosk[]);
       const raw = (settingResult.data as { settings?: { attendance?: Partial<AttendanceSettings> } } | null)?.settings?.attendance;
@@ -127,7 +132,10 @@ export default function AttendanceWorkspace() {
     } finally { setBusy(false); }
   }, [month]);
 
-  const loadOwnerDataRef = useRef(loadOwnerData);\n  useEffect(() => { loadOwnerDataRef.current = loadOwnerData; }, [loadOwnerData]);\n\n  const refreshKioskEmployees = useCallback(async (db: AttendanceClient, token: string) => {
+  const loadOwnerDataRef = useRef(loadOwnerData);
+  useEffect(() => { loadOwnerDataRef.current = loadOwnerData; }, [loadOwnerData]);
+
+  const refreshKioskEmployees = useCallback(async (db: AttendanceClient, token: string) => {
     try {
       const rows = await callRpc<Employee[]>(db, "attendance_kiosk_employees", { p_token: token });
       setKioskEmployees(rows || []);
@@ -172,20 +180,22 @@ export default function AttendanceWorkspace() {
   const todaysSessions = sessions.filter(s => s.work_date === today);
   const approvedToday = leaves.filter(l => l.status === "APPROVED" && l.starts_on <= today && l.ends_on >= today);
   const currentMinute = (() => { const [h,m] = timeIn(new Date().toISOString(), settings.timezone).split(":").map(Number); return h*60+m; })();
-  const [startH,startM] = settings.start_time.split(":").map(Number);
-  const isAfterStart = currentMinute >= startH*60+startM+settings.grace_minutes;
   const workingIds = new Set(openSessions.map(s => s.employee_id));
   const presentIds = new Set(todaysSessions.map(s => s.employee_id));
   const onLeaveIds = new Set(approvedToday.map(l => l.employee_id).filter(id => !presentIds.has(id)));
   const lateSessions = todaysSessions.filter(s => late(s, settings));
-  const [endHour,endMinute] = settings.end_time.split(":").map(Number);\n  const isAfterEnd = currentMinute >= endHour*60+endMinute;\n  const absentCount = activeEmployees.filter(e => !presentIds.has(e.id) && !onLeaveIds.has(e.id) && isAfterEnd).length;
+  const [endHour,endMinute] = settings.end_time.split(":").map(Number);
+  const isAfterEnd = currentMinute >= endHour*60+endMinute;
+  const absentCount = activeEmployees.filter(e => !presentIds.has(e.id) && !onLeaveIds.has(e.id) && isAfterEnd).length;
 
   const employeeStatus = (employee: Employee, date = today) => {
     const daySessions = sessions.filter(s => s.employee_id === employee.id && s.work_date === date);
     if (daySessions.some(s => !s.check_out_at)) return "Working";
     if (daySessions.length) return "Checked out";
     if (leaves.some(l => l.employee_id === employee.id && l.status === "APPROVED" && l.starts_on <= date && l.ends_on >= date)) return "On leave";
-    if (date < today) return "Absent";\n    const [endH,endM] = settings.end_time.split(":").map(Number);\n    return date === today && currentMinute >= endH*60+endM ? "Absent" : "Not yet in";
+    if (date < today) return "Absent";
+    const [endH,endM] = settings.end_time.split(":").map(Number);
+    return date === today && currentMinute >= endH*60+endM ? "Absent" : "Not yet in";
   };
 
   const saveEmployee = async (event: FormEvent) => {
