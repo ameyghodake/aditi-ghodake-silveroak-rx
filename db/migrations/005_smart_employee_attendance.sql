@@ -323,7 +323,7 @@ begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can correct attendance'; end if;
   if length(btrim(coalesce(p_reason,''))) not between 3 and 500 then raise exception 'A correction reason is required'; end if;
-  if p_check_in_at is null or (p_check_out_at is not null and p_check_out_at<=p_check_in_at) then raise exception 'Enter valid attendance times'; end if;
+  if p_check_in_at is null or p_check_in_at > now() or (p_check_out_at is not null and (p_check_out_at<=p_check_in_at or p_check_out_at>now())) then raise exception 'Enter valid attendance times'; end if;
   select * into old_row from public.clinic_attendance_sessions where id=p_session_id and clinic_id=cid for update;
   if old_row.id is null then raise exception 'Attendance record not found'; end if;
   select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone from public.clinic_settings where clinic_id=cid;
@@ -336,7 +336,7 @@ end $$;
 
 create or replace function public.attendance_add_manual_session(
   p_employee_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
-) returns uuid language plpgsql security definer set search_path = public as $
+ ) returns uuid language plpgsql security definer set search_path = public as $
 declare
   cid uuid; emp public.clinic_employees%rowtype; sid uuid; v_timezone text := 'Asia/Kolkata';
 begin
