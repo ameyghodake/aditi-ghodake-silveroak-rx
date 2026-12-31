@@ -824,3 +824,17 @@
 @media(max-width:900px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px}.equipment-visual-shortcuts{width:min(100%,440px)}}
 @media(max-width:600px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px;min-height:0;padding:18px}.equipment-visual-shortcuts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-visual-shortcut{min-height:72px}}
 @media(prefers-reduced-motion:reduce){.equipment-shell *,.equipment-shell *::before,.equipment-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Accessible, typo-tolerant equipment search controls */
+.equipment-search-control{display:grid;gap:5px;min-width:0;width:100%}
+.equipment-search-control .equipment-search{box-sizing:border-box;width:100%;max-width:none;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--so-eq-border-strong);border-radius:var(--so-eq-radius-sm);transition:border-color 160ms ease,box-shadow 160ms ease}
+.equipment-search-control .equipment-search:focus-within{border-color:#789a84;box-shadow:0 0 0 3px rgba(91,129,101,.13)}
+.equipment-search-control .equipment-search input{flex:1;width:100%;min-width:0;height:40px;padding:0;border:0;outline:0;background:transparent;color:var(--so-eq-text);font:400 12px/1.4 "Open Sans","Segoe UI",sans-serif}
+.equipment-search-control .equipment-search input::placeholder{color:#98a39a;opacity:1}
+.equipment-search-control .equipment-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.equipment-search-control .equipment-search-clear{display:grid;flex:0 0 25px;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:transparent;color:#77887d;font:400 20px/1 "Open Sans",sans-serif;cursor:pointer;transition:background-color 150ms ease,color 150ms ease}
+.equipment-search-control .equipment-search-clear:hover{background:#edf2eb;color:#244c42}
+.equipment-search-control .equipment-search-clear:focus-visible{outline:2px solid #789a84;outline-offset:2px}
+.equipment-search-hint{display:block;min-width:0;color:#87948a;font-size:9px;line-height:1.4}
+@media(max-width:900px){.equipment-search-control{grid-column:1/-1}}
+@media(max-width:600px){.equipment-search-control{grid-column:auto}.equipment-search-hint{font-size:9px}}
