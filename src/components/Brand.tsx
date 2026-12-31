@@ -13,11 +13,14 @@ export default function Brand({ compact = false, onHome }: BrandProps) {
       }}
       aria-label="Silver Oak Dentistry home"
     >
-      <span className="brand-mark"><img src="./tooth.svg" alt="" /></span>
-      <span className="brand-copy">
-        <strong>Silver Oak</strong>
-        <small>Dentistry</small>
-      </span>
+      <img
+        className="brand-logo"
+        src="./silver-oak-dentistry-logo.svg"
+        alt=""
+        width="800"
+        height="800"
+        decoding="async"
+      />
     </a>
   );
 }
