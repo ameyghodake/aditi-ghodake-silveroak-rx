@@ -145,7 +145,7 @@ export default function AttendanceWorkspace() {
     if (!config?.url || !config.anon || !window.supabase) {
       setError("Secure attendance storage is not configured. Check the private workspace configuration."); setAuthReady(true); return;
     }
-    const db = window.supabase.createClient(config.url, config.anon, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const db = window.supabase.createClient(config.url, config.anon, { auth: { persistSession: !kioskMode, autoRefreshToken: !kioskMode, detectSessionInUrl: !kioskMode } });
     setClient(db);
     let alive = true;
     const initialize = async () => {
