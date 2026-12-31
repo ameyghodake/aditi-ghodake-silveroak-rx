@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import "./attendance.css";
 
 type Employee = { id: string; full_name: string; role: string; active: boolean };
@@ -35,7 +35,7 @@ const todayIn = (timezone: string) => new Intl.DateTimeFormat("en-CA", { timeZon
 const timeIn = (value: string, timezone: string) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(value + "T12:00:00+05:30"));
 const timeLabel = (value: string | null, timezone: string) => value ? timeIn(value, timezone) : "—";
-const hoursLabel = (sessions: Session[], employeeId: string, date?: string) => {
+const monthLastDay = (month: string) => { const [year, mon] = month.split("-").map(Number); return `${month}-${String(new Date(year, mon, 0).getDate()).padStart(2, "0")}`; };\nconst localDateTimeValue = (value: string) => { const date = new Date(value); const adjusted = new Date(date.getTime() - date.getTimezoneOffset() * 60000); return adjusted.toISOString().slice(0, 16); };\nconst hoursLabel = (sessions: Session[], employeeId: string, date?: string) => {
   const ms = sessions.filter(s => s.employee_id === employeeId && (!date || s.work_date === date))
     .reduce((sum, s) => sum + Math.max(0, new Date(s.check_out_at || Date.now()).getTime() - new Date(s.check_in_at).getTime()), 0);
   const minutes = Math.floor(ms / 60000);
@@ -108,16 +108,16 @@ export default function AttendanceWorkspace() {
       const cid = await callRpc<string | null>(db, "attendance_owner_clinic");
       if (!cid) throw new Error("This account is not registered as the clinic owner.");
       setClinicId(cid);
-      const [employeeResult, sessionResult, leaveResult, kioskResult, settingResult] = await Promise.all([
+      const todayRangeStart = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);\n      const [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
         db.from("clinic_employees").select("id,full_name,role,active").eq("clinic_id", cid).order("full_name"),
-        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", month + "-31").order("work_date", { ascending: false }),
+        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", monthLastDay(month)).order("work_date", { ascending: false }),\n        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", today).order("work_date", { ascending: false }),
         db.from("clinic_attendance_leave_requests").select("*").eq("clinic_id", cid).order("created_at", { ascending: false }),
         db.rpc("attendance_list_kiosks"),
         db.from("clinic_settings").select("settings").eq("clinic_id", cid).maybeSingle(),
       ]);
-      for (const result of [employeeResult, sessionResult, leaveResult, kioskResult, settingResult]) if (result.error) throw result.error;
+      for (const result of [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult]) if (result.error) throw result.error;
       setEmployees((employeeResult.data || []) as Employee[]);
-      setSessions((sessionResult.data || []) as Session[]);
+      const mergedSessions = [...((sessionResult.data || []) as Session[]), ...((currentSessionsResult.data || []) as Session[])];\n      setSessions(Array.from(new Map(mergedSessions.map(row => [row.id, row])).values()));
       setLeaves((leaveResult.data || []) as Leave[]);
       setKiosks((kioskResult.data || []) as Kiosk[]);
       const raw = (settingResult.data as { settings?: { attendance?: Partial<AttendanceSettings> } } | null)?.settings?.attendance;
@@ -127,7 +127,7 @@ export default function AttendanceWorkspace() {
     } finally { setBusy(false); }
   }, [month]);
 
-  const refreshKioskEmployees = useCallback(async (db: AttendanceClient, token: string) => {
+  const loadOwnerDataRef = useRef(loadOwnerData);\n  useEffect(() => { loadOwnerDataRef.current = loadOwnerData; }, [loadOwnerData]);\n\n  const refreshKioskEmployees = useCallback(async (db: AttendanceClient, token: string) => {
     try {
       const rows = await callRpc<Employee[]>(db, "attendance_kiosk_employees", { p_token: token });
       setKioskEmployees(rows || []);
@@ -151,20 +151,20 @@ export default function AttendanceWorkspace() {
       const { data, error: sessionError } = await db.auth.getSession();
       if (!alive) return;
       if (sessionError) setError(sessionError.message);
-      if (data.session?.user) { setSessionEmail(data.session.user.email || ""); if (!kioskMode) void loadOwnerData(db); }
+      if (data.session?.user) { setSessionEmail(data.session.user.email || ""); if (!kioskMode) void loadOwnerDataRef.current(db); }
       setAuthReady(true);
     };
     void initialize();
     const { data: auth } = db.auth.onAuthStateChange((_event, next) => {
       if (!alive) return;
-      if (next?.user) { setSessionEmail(next.user.email || ""); if (!kioskMode) window.setTimeout(() => void loadOwnerData(db), 0); }
+      if (next?.user) { setSessionEmail(next.user.email || ""); if (!kioskMode) window.setTimeout(() => void loadOwnerDataRef.current(db), 0); }
       else { setSessionEmail(""); setClinicId(""); setEmployees([]); setSessions([]); setLeaves([]); }
     });
     return () => { alive = false; auth.subscription.unsubscribe(); };
-  }, [kioskMode, loadOwnerData]);
+  }, [kioskMode]);
 
   useEffect(() => { if (kioskMode && client && kioskToken) void refreshKioskEmployees(client, kioskToken); }, [kioskMode, client, kioskToken, refreshKioskEmployees]);
-  useEffect(() => { if (!kioskMode && client && sessionEmail) void loadOwnerData(client); }, [month]); // refresh month view
+  useEffect(() => { if (!kioskMode && client && sessionEmail) void loadOwnerData(client); }, [month, client, sessionEmail, kioskMode, loadOwnerData]); // refresh month view
 
   const today = todayIn(settings.timezone);
   const activeEmployees = employees.filter(e => e.active);
@@ -178,14 +178,14 @@ export default function AttendanceWorkspace() {
   const presentIds = new Set(todaysSessions.map(s => s.employee_id));
   const onLeaveIds = new Set(approvedToday.map(l => l.employee_id).filter(id => !presentIds.has(id)));
   const lateSessions = todaysSessions.filter(s => late(s, settings));
-  const absentCount = activeEmployees.filter(e => !presentIds.has(e.id) && !onLeaveIds.has(e.id) && isAfterStart).length;
+  const [endHour,endMinute] = settings.end_time.split(":").map(Number);\n  const isAfterEnd = currentMinute >= endHour*60+endMinute;\n  const absentCount = activeEmployees.filter(e => !presentIds.has(e.id) && !onLeaveIds.has(e.id) && isAfterEnd).length;
 
   const employeeStatus = (employee: Employee, date = today) => {
     const daySessions = sessions.filter(s => s.employee_id === employee.id && s.work_date === date);
     if (daySessions.some(s => !s.check_out_at)) return "Working";
     if (daySessions.length) return "Checked out";
     if (leaves.some(l => l.employee_id === employee.id && l.status === "APPROVED" && l.starts_on <= date && l.ends_on >= date)) return "On leave";
-    return date < today ? "Absent" : date === today && isAfterStart ? "Absent" : "Not yet in";
+    if (date < today) return "Absent";\n    const [endH,endM] = settings.end_time.split(":").map(Number);\n    return date === today && currentMinute >= endH*60+endM ? "Absent" : "Not yet in";
   };
 
   const saveEmployee = async (event: FormEvent) => {
@@ -325,10 +325,10 @@ export default function AttendanceWorkspace() {
       {busy && <div className="att-loading-inline" role="status">Updating attendance…</div>}
       {tab === "overview" && <section className="att-content">
         <div className="att-section-heading"><div><span className="att-kicker">TODAY AT A GLANCE</span><h2>Good day. Here’s your team.</h2></div><button className="att-secondary" type="button" onClick={() => client && void loadOwnerData(client)}>Refresh</button></div>
-        <div className="att-metrics"><article><span>Present today</span><strong>{presentIds.size}</strong><small>Checked in at least once</small></article><article><span>Currently working</span><strong>{workingIds.size}</strong><small>Active sessions</small></article><article><span>On leave</span><strong>{onLeaveIds.size}</strong><small>Approved leave today</small></article><article><span>Absent</span><strong>{absentCount}</strong><small>{isAfterStart ? "After scheduled start" : "Before grace period ends"}</small></article><article><span>Late arrivals</span><strong>{lateSessions.length}</strong><small>Beyond {settings.grace_minutes} min grace</small></article></div>
+        <div className="att-metrics"><article><span>Present today</span><strong>{presentIds.size}</strong><small>Checked in at least once</small></article><article><span>Currently working</span><strong>{workingIds.size}</strong><small>Active sessions</small></article><article><span>On leave</span><strong>{onLeaveIds.size}</strong><small>Approved leave today</small></article><article><span>Absent</span><strong>{absentCount}</strong><small>{isAfterEnd ? "After clinic closing" : "Attendance is still open"}</small></article><article><span>Late arrivals</span><strong>{lateSessions.length}</strong><small>Beyond {settings.grace_minutes} min grace</small></article></div>
         <div className="att-panel"><div className="att-panel-head"><div><h3>Team today</h3><p>{activeEmployees.length} active team members</p></div><button className="att-text-button" type="button" onClick={() => setTab("team")}>Manage team <Icon name="arrow" /></button></div>
           {activeEmployees.length === 0 ? <div className="att-empty"><Icon name="users" /><h3>Your team starts here</h3><p>Add your employees and create a kiosk PIN for each person.</p><button className="att-primary" type="button" onClick={() => { setTab("team"); setShowEmployeeForm(true); }}>Add first employee</button></div> :
-          <div className="att-team-list">{activeEmployees.map(employee => { const todaySession = todaysSessions.filter(s => s.employee_id === employee.id).sort((a,b) => a.check_in_at.localeCompare(b.check_in_at))[0]; const status = employeeStatus(employee); return <article className="att-team-row" key={employee.id}><div className="att-avatar">{employee.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase()}</div><div className="att-person"><b>{employee.full_name}</b><small>{employee.role}</small></div><span className={"att-status " + status.toLowerCase().replaceAll(" ","-")}>{status}</span><div className="att-time-cell"><small>IN</small><b>{timeLabel(todaySession?.check_in_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>OUT</small><b>{timeLabel(todaySession?.check_out_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>HOURS</small><b>{hoursLabel(sessions,employee.id,today)}</b></div>{todaySession && <button className="att-icon-button" type="button" aria-label={"Correct attendance for " + employee.full_name} onClick={() => setCorrection({session:todaySession,checkIn:todaySession.check_in_at.slice(0,16),checkOut:todaySession.check_out_at?.slice(0,16)||"",reason:""})}>Edit</button>}</article>; })}</div>}
+          <div className="att-team-list">{activeEmployees.map(employee => { const todaySession = todaysSessions.filter(s => s.employee_id === employee.id).sort((a,b) => a.check_in_at.localeCompare(b.check_in_at))[0]; const status = employeeStatus(employee); return <article className="att-team-row" key={employee.id}><div className="att-avatar">{employee.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase()}</div><div className="att-person"><b>{employee.full_name}</b><small>{employee.role}</small></div><span className={"att-status " + status.toLowerCase().replaceAll(" ","-")}>{status}</span><div className="att-time-cell"><small>IN</small><b>{timeLabel(todaySession?.check_in_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>OUT</small><b>{timeLabel(todaySession?.check_out_at || null,settings.timezone)}</b></div><div className="att-time-cell"><small>HOURS</small><b>{hoursLabel(sessions,employee.id,today)}</b></div>{todaySession && <button className="att-icon-button" type="button" aria-label={"Correct attendance for " + employee.full_name} onClick={() => setCorrection({session:todaySession,checkIn:localDateTimeValue(todaySession.check_in_at),checkOut:todaySession.check_out_at?localDateTimeValue(todaySession.check_out_at):"",reason:""})}>Edit</button>}</article>; })}</div>}
         </div>
         <div className="att-bottom-grid"><section className="att-panel"><div className="att-panel-head"><div><h3>Leave requests</h3><p>Waiting for your review</p></div><button className="att-text-button" type="button" onClick={() => setTab("leave")}>View all <Icon name="arrow" /></button></div>{leaves.filter(l=>l.status==="PENDING").slice(0,3).length===0?<p className="att-muted">No pending leave requests.</p>:leaves.filter(l=>l.status==="PENDING").slice(0,3).map(l=><div className="att-leave-mini" key={l.id}><div><b>{employees.find(e=>e.id===l.employee_id)?.full_name||"Employee"}</b><small>{dateLabel(l.starts_on)}{l.ends_on!==l.starts_on?" – "+dateLabel(l.ends_on):""} · {prettyType(l.leave_type)}</small></div><span className="att-status pending">Pending</span></div>)}</section>
           <section className="att-panel"><div className="att-panel-head"><div><h3>Reception kiosk</h3><p>Shared tablet or computer</p></div><Icon name="shield" /></div><p className="att-muted">Employees select their name, enter a private PIN and tap one button. The kiosk never shows attendance records.</p><a className="att-secondary-link" href="attendance.html?mode=kiosk" target="_blank" rel="noreferrer">Open attendance kiosk <Icon name="arrow" /></a></section></div>
