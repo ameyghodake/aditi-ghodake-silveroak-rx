@@ -23,7 +23,8 @@ test("equipment workspace is a separate private noindex entry", async ({ page })
 test("equipment workspace is linked from the private clinical workspace, not the public clinic homepage", async ({ page }) => {
   await useLocalTestMode(page);
   await page.goto("/prescription-runtime.html");
-  const equipmentLink = page.locator(".equipment-nav-link");
+  const equipmentLink = page.locator(".equipment-nav-link[href=" + JSON.stringify("equipment.html") + "]");
+  const attendanceLink = page.locator(".equipment-nav-link[href=" + JSON.stringify("attendance.html") + "]");
   await expect(equipmentLink).toBeVisible();
   await expect(equipmentLink).toHaveAttribute("href", "equipment.html");
   await expect(equipmentLink.locator("xpath=..")).toHaveClass(/sidebar-modules/);
@@ -31,6 +32,8 @@ test("equipment workspace is linked from the private clinical workspace, not the
   await expect(page.getByText("CLINIC TOOLS")).toBeVisible();
   await expect(equipmentLink.locator("svg.ic")).toBeVisible();
   await expect(equipmentLink).toHaveAccessibleName("Equipment and Assets");
+  await expect(attendanceLink).toBeVisible();
+  await expect(attendanceLink).toHaveAccessibleName("Employee Attendance");
   await page.goto("/equipment.html");
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
 
