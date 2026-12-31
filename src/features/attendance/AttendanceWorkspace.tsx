@@ -193,6 +193,7 @@ export default function AttendanceWorkspace() {
 
   const employeeStatus = (employee: Employee, date = today) => {
     const daySessions = sessions.filter(s => s.employee_id === employee.id && s.work_date === date);
+    if (date === today && openSessions.some(s => s.employee_id === employee.id)) return "Working";
     if (daySessions.some(s => !s.check_out_at)) return "Working";
     if (daySessions.length) return "Checked out";
     if (leaves.some(l => l.employee_id === employee.id && l.status === "APPROVED" && l.starts_on <= date && l.ends_on >= date)) return "On leave";
@@ -304,7 +305,9 @@ export default function AttendanceWorkspace() {
     finally { setBusy(false); }
   };
 
-  useEffect(() => { setSelectedDate(month + "-01"); }, [month]);\n\n  const monthDays = useMemo(() => {
+  useEffect(() => { setSelectedDate(month + "-01"); }, [month]);
+
+  const monthDays = useMemo(() => {
     const [year, mon] = month.split("-").map(Number);
     const first = new Date(year, mon - 1, 1);
     const count = new Date(year, mon, 0).getDate();
