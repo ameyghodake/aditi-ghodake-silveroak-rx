@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import Brand from "./components/Brand";
 import HomePage from "./pages/HomePage";
+import "./styles/homepage-navigation.css";
 
 export default function App() {
   return (
