@@ -122,12 +122,22 @@ test("owner dashboard shows the five-second attendance summary and remains respo
     }).format(new Date());
     const rows: Record<string, unknown[]> = {
       clinic_employees: [{ id: "employee-1", full_name: "Aarav", role: "Assistant", active: true, created_at: new Date().toISOString() }],
-      clinic_attendance_sessions: [{
-        id: "session-1", employee_id: "employee-1", work_date: today,
-        check_in_at: new Date().toISOString(), check_out_at: null,
-        check_in_source: "KIOSK", check_out_source: null,
+      clinic_attendance_sessions: [
+        {
+          id: "session-closed", employee_id: "employee-1", work_date: today,
+          check_in_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+          check_out_at: new Date().toISOString(), check_in_source: "KIOSK", check_out_source: "KIOSK",
+        },
+        {
+          id: "session-open", employee_id: "employee-1", work_date: today,
+          check_in_at: new Date().toISOString(), check_out_at: null,
+          check_in_source: "KIOSK", check_out_source: null,
+        },
+      ],
+      clinic_attendance_leave_requests: [{
+        id: "leave-half-day", employee_id: "employee-1", starts_on: today, ends_on: today,
+        leave_type: "CASUAL", duration: "HALF_DAY", reason: "", status: "APPROVED", review_note: "",
       }],
-      clinic_attendance_leave_requests: [],
     };
     const browserWindow = window as Window & {
       SUPABASE_CONFIG?: { url: string; anon: string };
@@ -146,15 +156,24 @@ test("owner dashboard shows the five-second attendance summary and remains respo
         },
         from: (table: string) => {
           const query: Record<string, unknown> = {};
+          const filters: Record<string, unknown> = {};
           for (const method of ["select", "eq", "gte", "lte", "is", "order"]) {
-            query[method] = () => query;
+            query[method] = (column: string, value: unknown) => {
+              if (method === "is") filters[column] = value;
+              return query;
+            };
           }
           query.maybeSingle = async () => ({
             data: { settings: { attendance: { timezone: "Asia/Kolkata", start_time: "10:30", end_time: "19:00", grace_minutes: 10 } } },
             error: null,
           });
-          query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
-            Promise.resolve({ data: rows[table] || [], error: null }).then(resolve, reject);
+          query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => {
+            let result = rows[table] || [];
+            if (filters.check_out_at === null) {
+              result = result.filter(row => (row as { check_out_at?: string | null }).check_out_at === null);
+            }
+            return Promise.resolve({ data: result, error: null }).then(resolve, reject);
+          };
           return query;
         },
       }),
@@ -168,6 +187,10 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-metrics article")).toHaveCount(5);
   await expect(page.locator(".att-team-row")).toContainText("Aarav");
   await expect(page.locator(".att-status.working")).toContainText("Working");
+  await page.getByRole("button", { name: "Calendar" }).click();
+  await expect(page.locator(".att-month-totals")).toContainText("1 present");
+  await expect(page.locator(".att-month-totals")).toContainText("0.5 leave days");
+  await expect(page.locator(".att-month-totals")).toContainText("4h");
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
