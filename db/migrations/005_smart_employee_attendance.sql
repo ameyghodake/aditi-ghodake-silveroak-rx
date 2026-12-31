@@ -177,18 +177,26 @@ begin
   label_value := coalesce(nullif(btrim(p_label),''),'Reception kiosk');
   insert into public.clinic_attendance_kiosk_tokens(clinic_id,label,token_hash)
   values(cid,label_value,encode(digest(token_value,'sha256'),'hex')) returning id into kid;
+  insert into public.audit_log(clinic_id,table_name,row_id,action,new_row,actor)
+  values(cid,'clinic_attendance_kiosk_tokens',kid::text,'CREATE',jsonb_build_object('id',kid,'label',label_value),auth.uid());
   return jsonb_build_object('kiosk_id',kid,'token',token_value,'label',label_value);
 end $$;
 
 create or replace function public.attendance_revoke_kiosk(p_kiosk_id uuid)
 returns void language plpgsql security definer set search_path=public as $$
-declare cid uuid;
+declare cid uuid; kiosk_label text;
 begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can manage kiosks'; end if;
   update public.clinic_attendance_kiosk_tokens set revoked_at=now()
-  where id=p_kiosk_id and clinic_id=cid and revoked_at is null;
-end $$;
+  where id=p_kiosk_id and clinic_id=cid and revoked_at is null returning label into kiosk_label;
+  if found then
+    insert into public.audit_log(clinic_id,table_name,row_id,action,old_row,new_row,actor)
+    values(cid,'clinic_attendance_kiosk_tokens',p_kiosk_id::text,'REVOKE',
+      jsonb_build_object('id',p_kiosk_id,'label',kiosk_label,'revoked_at',null),
+      jsonb_build_object('id',p_kiosk_id,'label',kiosk_label,'revoked_at',now()),auth.uid());
+  end if;
+end $;
 
 create or replace function public.attendance_list_kiosks()
 returns table(id uuid,label text,created_at timestamptz,revoked_at timestamptz)
@@ -395,8 +403,7 @@ drop trigger if exists attendance_sessions_audit on public.clinic_attendance_ses
 create trigger attendance_sessions_audit after insert or update or delete on public.clinic_attendance_sessions for each row execute function public.audit_row();
 drop trigger if exists attendance_leave_audit on public.clinic_attendance_leave_requests;
 create trigger attendance_leave_audit after insert or update or delete on public.clinic_attendance_leave_requests for each row execute function public.audit_row();
-drop trigger if exists attendance_kiosks_audit on public.clinic_attendance_kiosk_tokens;
-create trigger attendance_kiosks_audit after insert or update or delete on public.clinic_attendance_kiosk_tokens for each row execute function public.audit_row();
+-- Kiosk token audit entries are written explicitly so token hashes never enter the shared audit log.
 
 alter table public.clinic_employees enable row level security;
 alter table public.clinic_employee_pins enable row level security;
