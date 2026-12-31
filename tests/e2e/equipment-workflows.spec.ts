@@ -319,3 +319,56 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
   await page.locator(".equipment-panel-heading button").click();
   await expect(page.getByRole("heading", { name: "Dental Chair", level: 2 })).toBeVisible();
 });
+
+ 
+test("equipment icon controls execute their parent actions across workspace, operations and asset profile", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.locator(".equipment-heading-actions button").filter({ has: page.locator('use[href$="#scan"]') }).locator("svg").click();
+  await expect(page.getByRole("dialog", { name: "Scan equipment QR" })).toBeVisible();
+  await page.getByRole("button", { name: "Close QR scanner" }).click();
+
+  await page.locator(".equipment-main-nav button").filter({ has: page.locator('use[href$="#package"]') }).locator("svg").click();
+  await expect(page.getByRole("heading", { name: "All equipment" })).toBeVisible();
+  await page.locator(".equipment-add svg").click();
+  await expect(page.getByRole("dialog", { name: "Register equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Close equipment form" }).click();
+
+  await page.getByLabel("Search equipment").fill("not-present");
+  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_assets.push({
+      id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
+      asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: "category-1", location_id: "location-1",
+      manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "", deleted_at: null,
+      purchase_date: null, purchase_cost: null, commissioned_on: null, status: "ACTIVE",
+      notes: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    });
+  }, clinicId);
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  const assetButton = page.getByRole("button", { name: /Dental Chair/ });
+  await expect(assetButton).toBeVisible();
+  await assetButton.locator("svg").click();
+  await expect(page.getByRole("dialog", { name: /Dental Chair/ })).toBeVisible();
+
+  const profileTabs = page.locator(".equipment-profile-tabs button");
+  await expect(profileTabs).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
+    const tab = profileTabs.nth(index);
+    await tab.locator("svg").click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+  }
+  await page.getByRole("button", { name: "Close equipment details" }).click();
+
+  const operationTabs = page.locator(".equipment-ops-nav button");
+  await expect(operationTabs).toHaveCount(5);
+  for (let index = 0; index < 5; index += 1) {
+    const tab = operationTabs.nth(index);
+    await tab.locator("svg").click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+  }
+});
