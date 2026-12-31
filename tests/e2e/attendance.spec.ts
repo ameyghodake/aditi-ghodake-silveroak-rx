@@ -108,3 +108,75 @@ test("kiosk completes check-in and check-out with one automatic action", async (
   await page.getByRole("button", { name: "Record attendance" }).click();
   await expect(page.getByRole("status")).toContainText("Aarav · Checked out at 17:30");
 });
+
+test("owner dashboard shows the five-second attendance summary and remains responsive", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: 'https://clinic-test.supabase.co', anon: 'test-anon', allowSignup: false };",
+  }));
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", route => route.abort());
+  await page.addInitScript(() => {
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date());
+    const rows: Record<string, unknown[]> = {
+      clinic_employees: [{ id: "employee-1", full_name: "Aarav", role: "Assistant", active: true, created_at: new Date().toISOString() }],
+      clinic_attendance_sessions: [{
+        id: "session-1", employee_id: "employee-1", work_date: today,
+        check_in_at: new Date().toISOString(), check_out_at: null,
+        check_in_source: "KIOSK", check_out_source: null,
+      }],
+      clinic_attendance_leave_requests: [],
+    };
+    const browserWindow = window as Window & {
+      SUPABASE_CONFIG?: { url: string; anon: string };
+      supabase?: unknown;
+    };
+    browserWindow.supabase = {
+      createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session: { user: { id: "owner-1", email: "owner@silveroak.test" } } }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+        },
+        rpc: async (name: string) => {
+          if (name === "attendance_owner_clinic") return { data: "clinic-1", error: null };
+          if (name === "attendance_list_kiosks") return { data: [], error: null };
+          return { data: null, error: null };
+        },
+        from: (table: string) => {
+          const query: Record<string, unknown> = {};
+          for (const method of ["select", "eq", "gte", "lte", "is", "order"]) {
+            query[method] = () => query;
+          }
+          query.maybeSingle = async () => ({
+            data: { settings: { attendance: { timezone: "Asia/Kolkata", start_time: "10:30", end_time: "19:00", grace_minutes: 10 } } },
+            error: null,
+          });
+          query.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) =>
+            Promise.resolve({ data: rows[table] || [], error: null }).then(resolve, reject);
+          return query;
+        },
+      }),
+    };
+  });
+
+  await page.goto("/attendance.html");
+  await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
+  await expect(page.getByText("Present today")).toBeVisible();
+  await expect(page.getByText("Currently working")).toBeVisible();
+  await expect(page.locator(".att-metrics article")).toHaveCount(5);
+  await expect(page.locator(".att-team-row")).toContainText("Aarav");
+  await expect(page.locator(".att-status.working")).toContainText("Working");
+
+  for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(dimensions.document, dimensions.body),
+      "owner dashboard overflow: " + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
