@@ -101,7 +101,8 @@ test("kiosk completes check-in and check-out with one automatic action", async (
   await expect(page.getByLabel("Your name")).toBeVisible();
   await expect(page.locator(".att-logo-kiosk")).toBeVisible();
   await expect(page.getByLabel("Kiosk connection code")).toHaveCount(0);
-  await expect(page.evaluate(() => localStorage.getItem("silveroak.attendance.kiosk-token"))).resolves.toBe("test-kiosk-token-which-is-long-enough-for-the-kiosk");
+  const storedToken = await page.evaluate(() => localStorage.getItem("silveroak.attendance.kiosk-token"));
+  expect(storedToken).toBe("test-kiosk-token-which-is-long-enough-for-the-kiosk");
   await page.getByLabel("Your name").selectOption("employee-1");
   await page.getByLabel("Personal PIN").fill("123456");
   await page.getByRole("button", { name: "Record attendance" }).click();
