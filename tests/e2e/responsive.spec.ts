@@ -51,10 +51,12 @@ test("complete clinic logo is used in the homepage header and footer", async ({ 
   const headerLogo = page.locator("header.site-header .brand-logo");
   const footerLogo = page.locator("footer.site-footer .brand-logo");
 
-  await expect(headerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\\.svg/);
-  await expect(footerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\\.svg/);
+  await expect(headerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\.svg/);
+  await expect(footerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\.svg/);
   await expect(headerLogo).toBeVisible();
   await expect(footerLogo).toBeVisible();
+  await expect.poll(() => headerLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(800);
+  await expect.poll(() => footerLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(800);
   await expect(page.locator(".brand-copy, .brand-mark")).toHaveCount(0);
 
   for (const width of [320, 375, 768, 1280]) {
