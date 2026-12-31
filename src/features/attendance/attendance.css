@@ -222,3 +222,108 @@
   .att-content, .att-modal { animation: none; }
   .att-primary, .att-kiosk-action, .att-sidebar nav button, .att-kiosk-link { transition: none; }
 }
+
+
+/* Brand and icon visibility refinements */
+.att-icon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  overflow: visible;
+  color: currentColor;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.att-sidebar .att-brand {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 62px;
+  padding: 0 3px 28px;
+}
+.att-sidebar .att-brand img {
+  display: block;
+  width: min(100%, 196px);
+  height: auto;
+  max-height: 62px;
+  object-fit: contain;
+  object-position: left center;
+}
+.att-logo {
+  display: block;
+  width: min(100%, 230px);
+  height: auto;
+  margin: 0 0 24px;
+  object-fit: contain;
+}
+.att-login-card .att-logo { margin-bottom: 26px; }
+.att-kiosk-head .att-logo-kiosk { width: 220px; margin-bottom: 22px; }
+.att-kiosk-unconnected .att-logo { margin: 0 auto 26px; }
+.att-kiosk-unconnected { text-align: center; }
+.att-kiosk-unconnected .att-kicker { display: block; }
+.att-kiosk-unconnected h1 { margin-top: 12px; }
+.att-kiosk-unconnected p { margin-bottom: 0; }
+.att-kiosk-head { align-items: center; }
+.att-kiosk-head > div { min-width: 0; }
+.att-device-steps {
+  display: grid;
+  grid-template-columns: 28px minmax(0,1fr);
+  align-items: center;
+  gap: 10px 12px;
+  max-width: 560px;
+  margin: 0 0 20px;
+}
+.att-device-steps > span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  color: #245b45;
+  background: #e7efe5;
+  font-size: 11px;
+  font-weight: 700;
+}
+.att-device-steps p {
+  margin: 0;
+  color: #52645a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.att-token-reveal p {
+  margin: 0;
+  color: #53675a;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.att-token-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.att-token-actions .att-primary,
+.att-token-actions .att-secondary {
+  text-decoration: none;
+}
+.att-shell button:focus-visible,
+.att-shell a:focus-visible,
+.att-kiosk button:focus-visible,
+.att-kiosk a:focus-visible,
+.att-login button:focus-visible {
+  outline: 3px solid #b89156;
+  outline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .att-sidebar .att-brand { min-height: 0; padding: 0 4px 12px; }
+  .att-sidebar .att-brand img { width: 174px; max-height: 48px; }
+}
+@media (max-width: 680px) {
+  .att-kiosk-head { align-items: flex-start; }
+  .att-kiosk-head .att-logo-kiosk { width: 190px; }
+  .att-token-actions { display: grid; grid-template-columns: 1fr; }
+  .att-token-actions > * { width: 100%; }
+}
