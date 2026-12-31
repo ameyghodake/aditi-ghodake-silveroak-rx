@@ -598,7 +598,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
       <div className="equipment-ops-heading-actions">
         <button type="button" className="equipment-quiet" onClick={exportAll}>Export data</button>
         <button type="button" className="equipment-quiet" onClick={() => setSection("breakdowns")}>Report breakdown</button>
-        <button type="button" className="equipment-quiet" onClick={() => setSection("maintenance")}>Create work order</button>
+        <button type="button" className="equipment-quiet" onClick={() => setSection("maintenance")}>New work order</button>
         <button type="button" className="equipment-primary" onClick={onRegisterEquipment}>Register equipment</button>
       </div>
     </div>
