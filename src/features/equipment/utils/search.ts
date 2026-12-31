@@ -53,6 +53,8 @@ const SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ["suction", "dental suction", "aspirator", "aspirators", "vacuum pump", "vacuum pumps"],
 ] as const;
 
+const SEARCH_STOP_WORDS = new Set(["a", "an", "and", "asset", "assets", "device", "devices", "equipment", "equipments", "for", "in", "machine", "machines", "of", "or", "the", "to"]);
+
 const FIELD_WEIGHTS: Record<keyof EquipmentSearchRecord, number> = {
   assetCode: 130,
   serialNumber: 125,
@@ -133,7 +135,7 @@ function isWithinOneEdit(left: string, right: string): boolean {
 }
 
 function buildSearchClauses(query: string): SearchClause[] {
-  let remaining = normalizeEquipmentSearchText(query).split(" ").filter(Boolean);
+  let remaining = normalizeEquipmentSearchText(query).split(" ").filter((token) => Boolean(token) && !SEARCH_STOP_WORDS.has(token));
   if (remaining.length === 0) return [];
 
   const clauses: SearchClause[] = [];
