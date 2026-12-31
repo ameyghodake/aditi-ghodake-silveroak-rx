@@ -46,8 +46,15 @@ const hoursLabel = (sessions: Session[], employeeId: string, date?: string) => {
 const late = (session: Session, settings: AttendanceSettings) => {
   const [h, m] = timeIn(session.check_in_at, settings.timezone).split(":").map(Number);
   const [sh, sm] = settings.start_time.split(":").map(Number);
-  return h * 60 + m > sh * 60 + sm + settings.grace_minutes;
+  const [eh, em] = settings.end_time.split(":").map(Number);
+  const startTotal = sh * 60 + sm;
+  const endTotal = eh * 60 + em;
+  let actualTotal = h * 60 + m;
+  if (endTotal <= startTotal && actualTotal < endTotal) actualTotal += 1440;
+  if (endTotal <= startTotal && actualTotal < startTotal) return false;
+  return actualTotal > startTotal + settings.grace_minutes;
 };
+const previousDate = (date: string) => new Date(Date.parse(date + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
 const prettyType = (type: string) => ({ CASUAL: "Casual", SICK: "Sick", PERSONAL: "Personal", OTHER: "Other" }[type] || type);
 const callRpc = async <T,>(db: AttendanceClient, name: string, args?: Record<string, unknown>) => {
   const result = await db.rpc(name, args);
@@ -176,7 +183,8 @@ export default function AttendanceWorkspace() {
   const workingIds = new Set(openSessions.map(s => s.employee_id));
   const presentIds = new Set([...todaysSessions.map(s => s.employee_id), ...workingIds]);
   const onLeaveIds = new Set(approvedToday.map(l => l.employee_id).filter(id => !presentIds.has(id)));
-  const lateSessions = todaysSessions.filter(s => late(s, settings));
+  const yesterday = previousDate(today);
+  const lateSessions = sessions.filter(s => late(s, settings) && (s.work_date === today || (!s.check_out_at && s.work_date === yesterday)));
   const [endHour,endMinute] = settings.end_time.split(":").map(Number);
   const [startH,startM] = settings.start_time.split(":").map(Number);
   const startTotal = startH*60+startM;
