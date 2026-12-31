@@ -13,7 +13,11 @@ test("visit section presents accurate clinic details and purposeful actions", as
   await expect(directions).toHaveAttribute("href", /google\.com\/maps/);
   await expect(directions).toHaveAttribute("target", "_blank");
   await expect(directions).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(section.getByRole("link", { name: /Call the clinic/i })).toHaveAttribute("href", "tel:+917798363387");
+  await expect(section.getByRole("link", { name: /Call Silver Oak Dentistry at \+91 77983 63387/i })).toHaveAttribute("href", "tel:+917798363387");
+  const whatsapp = section.getByRole("link", { name: /Message Silver Oak Dentistry on WhatsApp/i });
+  await expect(whatsapp).toHaveAttribute("href", "https://wa.me/917798363387");
+  await expect(whatsapp).toHaveAttribute("target", "_blank");
+  await expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
   await expect(section.getByRole("link", { name: /Open location in Google Maps/i })).toHaveAttribute("href", /google\.com\/maps/);
 });
 
@@ -29,6 +33,7 @@ test("visit section actions open the intended destination and support keyboard u
   await popup.close();
   const call = page.locator(".visit-call-button");
   await expect(call).toHaveAttribute("href", "tel:+917798363387");
+  await expect(page.getByRole("link", { name: /Message Silver Oak Dentistry on WhatsApp/i })).toBeVisible();
   await expect(call).toBeVisible();
   await page.locator(".visit-card-directions").focus();
   await expect(page.locator(".visit-card-directions")).toBeFocused();
