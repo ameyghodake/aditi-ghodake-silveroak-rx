@@ -160,6 +160,8 @@ begin
     insert into public.clinic_employee_pins(employee_id,pin_hash)
     values(eid,crypt(p_pin,gen_salt('bf',12)))
     on conflict(employee_id) do update set pin_hash=excluded.pin_hash,updated_at=now();
+    insert into public.audit_log(clinic_id,table_name,row_id,action,new_row,actor)
+    values(cid,'clinic_employee_pins',eid::text,'PIN_RESET',jsonb_build_object('employee_id',eid,'pin_reset',true),auth.uid());
   end if;
   return eid;
 end $$;
@@ -316,7 +318,7 @@ end $$;
 create or replace function public.attendance_correct_session(
   p_session_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
 ) returns void language plpgsql security definer set search_path = public as $$
-declare cid uuid; old_row public.clinic_attendance_sessions%rowtype;
+declare cid uuid; old_row public.clinic_attendance_sessions%rowtype; v_timezone text := 'Asia/Kolkata';
 begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can correct attendance'; end if;
@@ -324,11 +326,35 @@ begin
   if p_check_in_at is null or (p_check_out_at is not null and p_check_out_at<=p_check_in_at) then raise exception 'Enter valid attendance times'; end if;
   select * into old_row from public.clinic_attendance_sessions where id=p_session_id and clinic_id=cid for update;
   if old_row.id is null then raise exception 'Attendance record not found'; end if;
+  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone from public.clinic_settings where clinic_id=cid;
+  v_timezone := coalesce(nullif(v_timezone,''),'Asia/Kolkata');
   insert into public.clinic_attendance_corrections(clinic_id,session_id,employee_id,reason,old_check_in_at,old_check_out_at,new_check_in_at,new_check_out_at,corrected_by)
   values(cid,old_row.id,old_row.employee_id,btrim(p_reason),old_row.check_in_at,old_row.check_out_at,p_check_in_at,p_check_out_at,auth.uid());
-  update public.clinic_attendance_sessions set check_in_at=p_check_in_at,check_out_at=p_check_out_at,check_in_source='ADMIN',check_out_source=case when p_check_out_at is null then null else 'ADMIN' end
+  update public.clinic_attendance_sessions set work_date=(p_check_in_at at time zone v_timezone)::date,check_in_at=p_check_in_at,check_out_at=p_check_out_at,check_in_source='ADMIN',check_out_source=case when p_check_out_at is null then null else 'ADMIN' end
   where id=p_session_id;
 end $$;
+
+create or replace function public.attendance_add_manual_session(
+  p_employee_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
+) returns uuid language plpgsql security definer set search_path = public as $
+declare
+  cid uuid; emp public.clinic_employees%rowtype; sid uuid; v_timezone text := 'Asia/Kolkata';
+begin
+  cid := public.attendance_owner_clinic();
+  if cid is null then raise exception 'Only a clinic owner can add attendance'; end if;
+  if length(btrim(coalesce(p_reason,''))) not between 3 and 500 then raise exception 'A correction reason is required'; end if;
+  if p_check_in_at is null or (p_check_out_at is not null and p_check_out_at<=p_check_in_at) then raise exception 'Enter valid attendance times'; end if;
+  select * into emp from public.clinic_employees where id=p_employee_id and clinic_id=cid for update;
+  if emp.id is null then raise exception 'Employee not found'; end if;
+  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone from public.clinic_settings where clinic_id=cid;
+  v_timezone := coalesce(nullif(v_timezone,''),'Asia/Kolkata');
+  insert into public.clinic_attendance_sessions(clinic_id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source)
+  values(cid,emp.id,(p_check_in_at at time zone v_timezone)::date,p_check_in_at,p_check_out_at,'ADMIN',case when p_check_out_at is null then null else 'ADMIN' end)
+  returning id into sid;
+  insert into public.clinic_attendance_corrections(clinic_id,session_id,employee_id,reason,old_check_in_at,old_check_out_at,new_check_in_at,new_check_out_at,corrected_by)
+  values(cid,sid,emp.id,btrim(p_reason),null,null,p_check_in_at,p_check_out_at,auth.uid());
+  return sid;
+end $;
 
 -- Row-level security: owner-only dashboard access; kiosk writes happen only through the narrow RPCs above.
 alter table public.clinic_employees enable row level security;
@@ -361,6 +387,7 @@ grant execute on function public.attendance_create_kiosk(text) to authenticated;
 grant execute on function public.attendance_revoke_kiosk(uuid) to authenticated;
 grant execute on function public.attendance_review_leave(uuid,text,text) to authenticated;
 grant execute on function public.attendance_correct_session(uuid,timestamptz,timestamptz,text) to authenticated;
+grant execute on function public.attendance_add_manual_session(uuid,timestamptz,timestamptz,text) to authenticated;
 grant execute on function public.attendance_kiosk_employees(text) to anon,authenticated;
 grant execute on function public.attendance_kiosk_action(text,uuid,text,uuid) to anon,authenticated;
 grant execute on function public.attendance_kiosk_leave_request(text,uuid,text,date,date,text,text,text) to anon,authenticated;
