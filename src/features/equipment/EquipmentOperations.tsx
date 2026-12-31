@@ -114,6 +114,16 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + delta, 1));
   }
 
+  function openMaintenanceForm() {
+    setSection("maintenance");
+    window.setTimeout(() => document.getElementById("equipment-create-work-order")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
+
+  function openBreakdownForm() {
+    setSection("breakdowns");
+    window.setTimeout(() => document.getElementById("equipment-breakdown-form")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
+
   function workOrderStatus(row: Row) {
     const current = text(row, "status");
     if (!["SCHEDULED", "DUE_SOON", "OVERDUE"].includes(current)) return current;
@@ -599,8 +609,8 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
       <div><span className="equipment-kicker">CLINIC OPERATIONS</span><h2>Equipment command center</h2><p>See what needs attention and manage the next action.</p></div>
       <div className="equipment-ops-heading-actions">
         <button type="button" className="equipment-quiet" onClick={exportAll}>Export data</button>
-        <button type="button" className="equipment-quiet" onClick={() => setSection("breakdowns")}>Report breakdown</button>
-        {canManage && <button type="button" className="equipment-quiet" onClick={() => setSection("maintenance")}>New work order</button>}
+        <button type="button" className="equipment-quiet" onClick={openBreakdownForm}>Report breakdown</button>
+        {canManage && <button type="button" className="equipment-quiet" onClick={openMaintenanceForm}>New work order</button>}
         {canManage && <button type="button" className="equipment-primary" onClick={onRegisterEquipment}>Register equipment</button>}
       </div>
     </div>
@@ -614,7 +624,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     </nav>
     {error && <div className="equipment-error equipment-error-with-action" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" disabled={loading} onClick={() => void load()}>Try again</button></div>}
     {success && <p className="equipment-success" role="status">{success}</p>}
-    {loading && <p className="equipment-loading" role="status">Loading operational records…</p>}
+    {loading && <div className="equipment-operations-skeleton" role="status" aria-label="Loading equipment operations"><span /><span /><span /><div /><div /></div>}
     {!loading && <>
       {section === "overview" && <div className="equipment-ops-section">
         <div className="equipment-ops-kpis">
