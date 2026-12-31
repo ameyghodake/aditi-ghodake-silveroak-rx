@@ -187,6 +187,18 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-metrics article")).toHaveCount(5);
   await expect(page.locator(".att-team-row")).toContainText("Aarav");
   await expect(page.locator(".att-status.working")).toContainText("Working");
+
+  for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(dimensions.document, dimensions.body),
+      "owner dashboard overflow: " + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport);
+  }
+
   await page.getByRole("button", { name: "Calendar" }).click();
   await expect(page.locator(".att-month-totals")).toContainText("1 present");
   await expect(page.locator(".att-month-totals")).toContainText("0.5 leave days");
