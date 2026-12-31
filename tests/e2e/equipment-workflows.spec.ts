@@ -280,6 +280,7 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
     });
     window.history.pushState({}, "", "/equipment.html?asset=2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70");
   }, clinicId);
+  await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await page.locator(".equipment-panel-heading button").click();
   await expect(page.getByRole("heading", { name: "Dental Chair", level: 2 })).toBeVisible();
 });
