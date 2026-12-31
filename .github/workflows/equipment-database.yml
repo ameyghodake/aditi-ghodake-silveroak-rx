@@ -1,4 +1,4 @@
-name: Equipment database migrations
+name: Equipment and attendance database migrations
 
 on:
   pull_request:
