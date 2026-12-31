@@ -164,6 +164,10 @@ async function signInAsOwner(page: Page) {
   await expect(featurePhoto).toBeVisible();
   await expect(featurePhoto).toHaveAttribute("loading", "lazy");
   await expect(featurePhoto).toHaveAttribute("src", /images\\.unsplash\\.com/);
+  await expect.poll(() => featurePhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+  const iconSprite = await page.request.get("/icons.svg");
+  expect(await iconSprite.text()).toContain('id="armchair"');
+  expect(await iconSprite.text()).toContain('id="calendar-check"');
   await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toBeVisible();
   await expect(page.locator(".equipment-ops-nav svg")).toHaveCount(5);
   const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
