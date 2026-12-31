@@ -185,7 +185,11 @@ export default function AttendanceWorkspace() {
   const onLeaveIds = new Set(approvedToday.map(l => l.employee_id).filter(id => !presentIds.has(id)));
   const lateSessions = todaysSessions.filter(s => late(s, settings));
   const [endHour,endMinute] = settings.end_time.split(":").map(Number);
-  const isAfterEnd = currentMinute >= endHour*60+endMinute;
+  const [startH,startM] = settings.start_time.split(":").map(Number);
+  const startTotal = startH*60+startM;
+  const endTotal = endHour*60+endMinute;
+  const overnightShift = endTotal <= startTotal;
+  const isAfterEnd = overnightShift ? currentMinute >= endTotal && currentMinute < startTotal : currentMinute >= endTotal;
   const absentCount = activeEmployees.filter(e => !presentIds.has(e.id) && !onLeaveIds.has(e.id) && isAfterEnd).length;
 
   const employeeStatus = (employee: Employee, date = today) => {
@@ -193,9 +197,14 @@ export default function AttendanceWorkspace() {
     if (daySessions.some(s => !s.check_out_at)) return "Working";
     if (daySessions.length) return "Checked out";
     if (leaves.some(l => l.employee_id === employee.id && l.status === "APPROVED" && l.starts_on <= date && l.ends_on >= date)) return "On leave";
+    if (employee.created_at && date < employee.created_at.slice(0,10)) return "—";
     if (date < today) return "Absent";
     const [endH,endM] = settings.end_time.split(":").map(Number);
-    return date === today && currentMinute >= endH*60+endM ? "Absent" : "Not yet in";
+    const endTotal = endH*60+endM;
+    const [startH,startM] = settings.start_time.split(":").map(Number);
+    const startTotal = startH*60+startM;
+    const afterClose = endTotal <= startTotal ? currentMinute >= endTotal && currentMinute < startTotal : currentMinute >= endTotal;
+    return date === today && afterClose ? "Absent" : "Not yet in";
   };
 
   const saveEmployee = async (event: FormEvent) => {
@@ -280,8 +289,10 @@ export default function AttendanceWorkspace() {
         p_starts_on: leaveDraft.starts_on, p_ends_on: leaveDraft.ends_on || leaveDraft.starts_on,
         p_leave_type: leaveDraft.leave_type, p_duration: leaveDraft.duration, p_reason: leaveDraft.reason,
       });
-      setLeavePin(""); setKioskLeave(false); setLeaveDraft({ starts_on: "", ends_on: "", leave_type: "CASUAL", duration: "FULL_DAY", reason: "" });
-      setKioskMessage({ ok: true, text: "Leave request sent to the clinic owner." });
+      setLeavePin("");
+      if (!result.ok) { setKioskMessage({ ok: false, text: result.message || "Unable to submit leave request." }); return; }
+      setKioskLeave(false); setLeaveDraft({ starts_on: "", ends_on: "", leave_type: "CASUAL", duration: "FULL_DAY", reason: "" });
+      setKioskMessage({ ok: true, text: result.message || "Leave request sent to the clinic owner." });
     } catch (cause) { setKioskMessage({ ok: false, text: cause instanceof Error ? cause.message : "Unable to submit leave request." }); }
     finally { setBusy(false); }
   };
