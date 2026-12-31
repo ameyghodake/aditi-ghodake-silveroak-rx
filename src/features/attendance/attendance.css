@@ -125,8 +125,8 @@
 .att-calendar-grid > button small { color: #9a794a; font-size: 9px; }
 .att-calendar-grid > button i { color: #829087; font-size: 9px; font-style: normal; }
 .att-date-detail h3 { margin: 8px 0 14px; }
-.att-date-person { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #edf0e9; }
-.att-date-person div { display: grid; gap: 4px; }
+.att-date-person { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #edf0e9; }
+.att-date-person > div { display: grid; gap: 4px; min-width: 0; }
 .att-date-person b { font-size: 11px; }
 .att-date-person small, .att-date-person strong { color: var(--att-muted); font-size: 10px; }
 .att-month-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
