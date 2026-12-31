@@ -139,7 +139,7 @@ $$;
 
 create or replace function public.attendance_work_date(
   p_timestamp timestamptz,p_timezone text,p_start_time time,p_end_time time
-) returns date language sql stable security definer set search_path=public as $
+) returns date language sql stable security definer set search_path=public as $$
   select case
     when p_end_time<=p_start_time and (p_timestamp at time zone p_timezone)::time<p_end_time
       then (p_timestamp at time zone p_timezone)::date-1
@@ -193,7 +193,7 @@ begin
 end $$;
 
 create or replace function public.attendance_revoke_kiosk(p_kiosk_id uuid)
-returns void language plpgsql security definer set search_path=public as $$
+returns void language plpgsql security definer set search_path=public as $$$
 declare cid uuid; kiosk_label text;
 begin
   cid := public.attendance_owner_clinic();
@@ -206,7 +206,7 @@ begin
       jsonb_build_object('id',p_kiosk_id,'label',kiosk_label,'revoked_at',null),
       jsonb_build_object('id',p_kiosk_id,'label',kiosk_label,'revoked_at',now()),auth.uid());
   end if;
-end $;
+end $$;
 
 create or replace function public.attendance_list_kiosks()
 returns table(id uuid,label text,created_at timestamptz,revoked_at timestamptz)
