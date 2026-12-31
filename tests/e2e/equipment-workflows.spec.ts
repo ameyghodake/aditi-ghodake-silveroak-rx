@@ -163,7 +163,7 @@ async function signInAsOwner(page: Page) {
   const featurePhoto = page.locator(".equipment-photo-feature img");
   await expect(featurePhoto).toBeVisible();
   await expect(featurePhoto).toHaveAttribute("loading", "lazy");
-  await expect(featurePhoto).toHaveAttribute("src", /images\\.unsplash\\.com/);
+  await expect(featurePhoto).toHaveAttribute("src", /images\.unsplash\.com/);
   await expect.poll(() => featurePhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
   const iconSprite = await page.request.get("/icons.svg");
   expect(await iconSprite.text()).toContain('id="armchair"');
