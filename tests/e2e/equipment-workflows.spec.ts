@@ -167,6 +167,18 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await installMockClinicBackend(page);
   await signInAsOwner(page);
 
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(layout.document, layout.body), "equipment overview overflow: " + JSON.stringify(layout))
+      .toBeLessThanOrEqual(layout.viewport);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   await page.getByRole("button", { name: /Register equipment/ }).first().click();
   await page.getByLabel("Asset ID *").fill("SO-AUT-001");
   await page.getByLabel("Equipment name *").fill("Class B Autoclave");
@@ -226,7 +238,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
 
-  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 820 });
     const layout = await page.evaluate(() => ({
       viewport: window.innerWidth,
@@ -243,7 +255,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
 test("long equipment registration drawer remains scrollable on narrow and desktop viewports", async ({ page }) => {
   await installMockClinicBackend(page);
   await signInAsOwner(page);
-  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 820 });
     await page.getByRole("button", { name: /Register equipment/ }).first().click();
     const drawer = page.locator(".equipment-form-drawer");
