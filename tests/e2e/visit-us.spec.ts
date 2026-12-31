@@ -57,7 +57,7 @@ test("homepage navigation and calls to action all point to valid destinations", 
   for (let i = 0; i < await externalLinks.count(); i += 1) {
     await expect(externalLinks.nth(i)).toHaveAttribute("rel", /noopener/);
   }
-  for (const [label, fragment] of [["Our approach", "approach"], ["Dental care", "services"], ["Patient guide", "patient-guide"], ["Find us", "visit-us"]]) {
+  for (const [label, fragment] of [["Dental care", "services"], ["Your visit", "your-visit"], ["Prepare", "patient-guide"], ["Find us", "visit-us"]]) {
     const link = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: label });
     await link.click();
     await expect(page).toHaveURL(new RegExp("#" + fragment + "$"));
