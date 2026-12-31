@@ -111,7 +111,7 @@ test("production attendance entry is built as a private noindex workspace", asyn
   await page.goto("/attendance.html", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveTitle(/Attendance Workspace/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
-  await expect(page.getByRole("heading", { name: "Attendance workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
   await expect(page.locator(".att-sidebar")).toHaveCount(0);
 });
 
