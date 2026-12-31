@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { EquipmentAsset } from "./types";
+import EquipmentIcon from "./EquipmentIcon";
 import type { EquipmentSupabaseClient } from "./EquipmentWorkspace";
 
 type Row = Record<string, unknown>;
@@ -43,6 +44,7 @@ interface Props {
   assets: EquipmentAsset[];
   onRefreshAssets: () => Promise<void>;
   onRegisterEquipment: () => void;
+  onBrowseEquipment: (searchTerm: string) => void;
 }
 
 const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", usage_metric: "", usage_threshold: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
@@ -55,7 +57,7 @@ const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
 const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
-export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment }: Props) {
+export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment, onBrowseEquipment }: Props) {
   const [section, setSection] = useState<Section>("overview");
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
@@ -616,10 +618,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     </div>
     <nav className="equipment-ops-nav" aria-label="Equipment operations sections">
       {([
-        ["overview", "Summary"], ["maintenance", "Maintenance"], ["breakdowns", "Breakdowns"],
-        ["assurance", "Warranty & calibration"], ["costs", "Costs & reports"],
-      ] as [Section, string][]).map(([value, title]) =>
-        <button type="button" key={value} className={section === value ? "is-active" : ""} aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}>{title}</button>
+        ["overview", "Summary", "chart-column"], ["maintenance", "Maintenance", "calendar-check"], ["breakdowns", "Breakdowns", "wrench"],
+        ["assurance", "Warranty & calibration", "shield-check"], ["costs", "Costs & reports", "gauge"],
+      ] as [Section, string, import("./EquipmentIcon").EquipmentIconName][]).map(([value, title, icon]) =>
+        <button type="button" key={value} className={section === value ? "is-active" : ""} aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}><EquipmentIcon name={icon} />{title}</button>
       )}
     </nav>
     {error && <div className="equipment-error equipment-error-with-action" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" disabled={loading} onClick={() => void load()}>Try again</button></div>}
@@ -639,9 +641,33 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
           <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
         </div>
+        <section className="equipment-visual-feature" aria-label="Clinical equipment care and readiness">
+          <div className="equipment-visual-copy">
+            <span>CLINICAL EQUIPMENT · CARE &amp; READINESS</span>
+            <p>Everything that keeps your clinic running, in one place.</p>
+          </div>
+          <div className="equipment-visual-shortcuts" role="group" aria-label="Quick equipment shortcuts">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Browse dental chair equipment">
+              <EquipmentIcon name="armchair" size={23} />
+              <span>Dental chairs</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Browse imaging equipment">
+              <EquipmentIcon name="scan" size={23} />
+              <span>Imaging</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Browse air system equipment">
+              <EquipmentIcon name="wind" size={23} />
+              <span>Air systems</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Open equipment maintenance">
+              <EquipmentIcon name="wrench" size={23} />
+              <span>Maintenance</span>
+            </button>
+          </div>
+        </section>
         <div className="equipment-ops-grid">
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="gauge" />Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="activity" />Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
             {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
             {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
             {overdueOrders.length > 0 && <button onClick={() => setSection("maintenance")}><b>{overdueOrders.length} overdue work order(s)</b><small>Reschedule or complete overdue maintenance</small></button>}
@@ -651,15 +677,15 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
             {dueCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>{dueCalibrations.length} calibration(s) due</b><small>Check records and certificate evidence</small></button>}
             {overdueOrders.length === 0 && outOfServiceAssets.length === 0 && openIncidents.length === 0 && failedCalibrations.length === 0 && expiringContracts.length === 0 && expiringWarranties.length === 0 && dueCalibrations.length === 0 && <p className="equipment-muted">No recorded operational alerts at this time.</p>}
           </div></article>
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Upcoming work</h3><p>Next scheduled work orders</p></div><button className="equipment-link-button" onClick={() => setSection("maintenance")}>View all</button></div>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="calendar-check" />Upcoming work</h3><p>Next scheduled work orders</p></div><button className="equipment-link-button" onClick={() => setSection("maintenance")}>View all</button></div>
             {dueOrders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={workOrderStatus(row)} /></div>)}
             {dueOrders.length === 0 && <p className="equipment-muted">No upcoming work orders recorded.</p>}
           </article>
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Equipment activity</h3><p>Latest recorded lifecycle events</p></div></div>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="history" />Equipment activity</h3><p>Latest recorded lifecycle events</p></div></div>
             {activity.slice(0,6).map((row) => <div className="equipment-mini-row" key={String(row.id)}><div><b>{labelCase(text(row,"action"))}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(String(row.occurred_at ?? ""))}</small></div><StatusPill value={text(row,"action")} /></div>)}
             {activity.length === 0 && <p className="equipment-muted">No equipment activity has been recorded.</p>}
           </article>
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>In-app notifications</h3><p>Refresh alerts to detect due services, warranty and calibration events.</p></div>{canManage && <button type="button" className="equipment-link-button" disabled={saving} onClick={() => void refreshOperationalNotifications()}>Refresh alerts</button>}</div>
+          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="shield-check" />In-app notifications</h3><p>Refresh alerts to detect due services, warranty and calibration events.</p></div>{canManage && <button type="button" className="equipment-link-button" disabled={saving} onClick={() => void refreshOperationalNotifications()}>Refresh alerts</button>}</div>
             {notifications.slice().sort((a,b)=>text(b,"created_at").localeCompare(text(a,"created_at"))).slice(0,6).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{text(row,"message")} · {dateLabel(text(row,"created_at"))}</small></div>{!text(row,"read_at") && <button className="equipment-link-button" onClick={() => void markNotificationRead(row)}>Mark read</button>}</div>)}
             {notifications.length === 0 && <p className="equipment-muted">No alerts have been generated for your account.</p>}
           </article>

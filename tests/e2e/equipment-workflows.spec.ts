@@ -160,6 +160,23 @@ async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
+  const visualFeature = page.locator(".equipment-visual-feature");
+  await expect(visualFeature).toBeVisible();
+  await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
+  await expect(visualFeature.locator(".equipment-visual-shortcut svg")).toHaveCount(4);
+  await expect(visualFeature.getByRole("button", { name: "Browse dental chair equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Browse imaging equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Browse air system equipment" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Open equipment maintenance" })).toBeVisible();
+  await expect(page.locator(".equipment-photo-feature, .equipment-photo-feature img")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toHaveCount(0);
+  const iconSprite = await page.request.get("/icons.svg");
+  for (const icon of ["armchair", "scan", "wind", "wrench", "calendar-check"]) {
+    expect(await iconSprite.text()).toContain(`id="${icon}"`);
+  }
+  await expect(page.locator(".equipment-ops-nav svg")).toHaveCount(5);
+  const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(motionDuration).toContain("0.18s");
 }
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
@@ -305,4 +322,171 @@ test("equipment profile opens from a QR asset link only after clinic authenticat
   await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await page.locator(".equipment-panel-heading button").click();
   await expect(page.getByRole("heading", { name: "Dental Chair", level: 2 })).toBeVisible();
+});
+
+ 
+
+
+test("equipment search normalizes terms, understands dental synonyms and tolerates one-character typos", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_categories.push(
+      { id: "category-search-chair", clinic_id: testClinicId, name: "Dental Chairs" },
+      { id: "category-search-imaging", clinic_id: testClinicId, name: "Digital X-ray & Imaging" },
+      { id: "category-search-air", clinic_id: testClinicId, name: "Air Compressor Systems" },
+      { id: "category-search-sterilization", clinic_id: testClinicId, name: "Sterilization & Autoclaves" }
+    );
+    const now = new Date().toISOString();
+    tables.equipment_assets.push(
+      { id: "asset-search-chair", clinic_id: testClinicId, asset_code: "SO-CHAIR-001", name: "Treatment Unit 1", category_id: "category-search-chair", location_id: "location-1", manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "CHAIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-search-imaging", clinic_id: testClinicId, asset_code: "SO-XRAY-001", name: "Panoramic Scanner", category_id: "category-search-imaging", location_id: "location-1", manufacturer: "Imaging Co.", model: "P-1", serial_number: "XRAY-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-search-air", clinic_id: testClinicId, asset_code: "SO-AIR-001", name: "Central Utility Unit", category_id: "category-search-air", location_id: "location-1", manufacturer: "Air Systems Co.", model: "A-1", serial_number: "AIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-search-autoclave", clinic_id: testClinicId, asset_code: "SO-AUTO-001", name: "Class B Steam Sterilizer", category_id: "category-search-sterilization", location_id: "location-1", manufacturer: "Sterile Co.", model: "S-1", serial_number: "AUTO-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now }
+    );
+  }, clinicId);
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toBeVisible();
+  await expect(page.getByText(/Understands terms like xray/)).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search equipment" });
+  const expectOnlyAsset = async (term: string, assetCode: string, excludedCodes: string[]) => {
+    await search.fill(term);
+    await expect(page.getByRole("row", { name: new RegExp(assetCode) })).toBeVisible();
+    for (const excludedCode of excludedCodes) {
+      await expect(page.getByRole("row", { name: new RegExp(excludedCode) })).toHaveCount(0);
+    }
+  };
+
+  const otherCodes = ["SO-CHAIR-001", "SO-XRAY-001", "SO-AIR-001", "SO-AUTO-001"];
+  await expectOnlyAsset("xray", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("X-Ray", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("radiography", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("OPG", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("radiogaphy", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("xray radiography", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("chiar", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
+  await expectOnlyAsset("chair dental unit", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
+  await expectOnlyAsset("dental unit", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
+  await expectOnlyAsset("compressor", "SO-AIR-001", otherCodes.filter((code) => code !== "SO-AIR-001"));
+  await expectOnlyAsset("compressr", "SO-AIR-001", otherCodes.filter((code) => code !== "SO-AIR-001"));
+  await expectOnlyAsset("autoclave", "SO-AUTO-001", otherCodes.filter((code) => code !== "SO-AUTO-001"));
+  await search.fill("chain");
+  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
+  await expectOnlyAsset("xray panoramic", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+
+  await search.fill("xray chair");
+  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001|SO-XRAY-001|SO-AIR-001|SO-AUTO-001/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Clear equipment search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-AIR-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-AUTO-001/ })).toBeVisible();
+});
+
+test("overview equipment shortcuts open their matching registry results and maintenance", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_categories.push(
+      { id: "category-chair", clinic_id: testClinicId, name: "Dental Chairs" },
+      { id: "category-imaging", clinic_id: testClinicId, name: "Digital X-ray & Imaging" },
+      { id: "category-air", clinic_id: testClinicId, name: "Air Compressor Systems" }
+    );
+    const now = new Date().toISOString();
+    tables.equipment_assets.push(
+      { id: "asset-chair", clinic_id: testClinicId, asset_code: "SO-CHAIR-001", name: "Treatment Unit 1", category_id: "category-chair", location_id: "location-1", manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "CHAIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-imaging", clinic_id: testClinicId, asset_code: "SO-XRAY-001", name: "Panoramic Imaging Unit", category_id: "category-imaging", location_id: "location-1", manufacturer: "Imaging Co.", model: "X-1", serial_number: "XRAY-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now },
+      { id: "asset-air", clinic_id: testClinicId, asset_code: "SO-AIR-001", name: "Central Utility Unit", category_id: "category-air", location_id: "location-1", manufacturer: "Air Systems Co.", model: "A-1", serial_number: "AIR-001", condition: "GOOD", status: "ACTIVE", notes: "", deleted_at: null, created_at: now, updated_at: now }
+    );
+  }, clinicId);
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#armchair"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("chair");
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toHaveCount(0);
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#scan"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("x-ray");
+  await expect(page.getByRole("row", { name: /SO-XRAY-001/ })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#wind"]') }).locator("svg").click();
+  await expect(page.getByLabel("Search equipment")).toHaveValue("compressor");
+  await expect(page.getByRole("row", { name: /SO-AIR-001/ })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#wrench"]') }).locator("svg").click();
+  const maintenanceTab = page.locator(".equipment-ops-nav button").filter({ hasText: "Maintenance" });
+  await expect(maintenanceTab).toHaveAttribute("aria-current", "page");
+});
+
+test("equipment icon controls execute their parent actions across workspace, operations and asset profile", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.locator(".equipment-heading-actions button").filter({ has: page.locator('use[href$="#scan"]') }).locator("svg").click();
+  await expect(page.getByRole("dialog", { name: "Scan equipment QR" })).toBeVisible();
+  await page.getByRole("button", { name: "Close QR scanner" }).click();
+
+  await page.locator(".equipment-main-nav button").filter({ has: page.locator('use[href$="#package"]') }).locator("svg").click();
+  await expect(page.getByRole("heading", { name: "All equipment" })).toBeVisible();
+  await page.locator(".equipment-add svg").click();
+  await expect(page.getByRole("dialog", { name: "Register equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Close equipment form" }).click();
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_assets.push({
+      id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
+      asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: "category-1", location_id: "location-1",
+      manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "", deleted_at: null,
+      purchase_date: null, purchase_cost: null, commissioned_on: null, status: "ACTIVE",
+      notes: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    });
+  }, clinicId);
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await page.getByLabel("Search equipment").fill("not-present");
+  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+
+  const assetButton = page.getByRole("button", { name: /Dental Chair/ });
+  await expect(assetButton).toBeVisible();
+  await assetButton.locator("svg").click();
+  await expect(page.getByRole("dialog", { name: /Dental Chair/ })).toBeVisible();
+
+  const profileTabs = page.locator(".equipment-profile-tabs button");
+  await expect(profileTabs).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
+    const tab = profileTabs.nth(index);
+    await tab.locator("svg").click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+  }
+  await page.getByRole("button", { name: "Close equipment details" }).click();
+
+  await page.locator(".equipment-main-nav button").filter({ has: page.locator('use[href$="#chart-column"]') }).locator("svg").click();
+  const operationTabs = page.locator(".equipment-ops-nav button");
+  await expect(operationTabs).toHaveCount(5);
+  for (let index = 0; index < 5; index += 1) {
+    const tab = operationTabs.nth(index);
+    await tab.locator("svg").click();
+    await expect(tab).toHaveAttribute("aria-current", "page");
+  }
 });

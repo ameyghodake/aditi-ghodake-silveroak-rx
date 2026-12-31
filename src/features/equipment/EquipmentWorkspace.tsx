@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import QRCode from "qrcode";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import EquipmentOperations from "./EquipmentOperations";
+import EquipmentIcon, { type EquipmentIconName } from "./EquipmentIcon";
+import { scoreEquipmentSearch } from "./utils/search";
 import { parseCsv, serializeCsv } from "./utils/csv";
 import "./equipment.css";
 
@@ -62,6 +64,19 @@ type EquipmentProfileData = {
   activity: Record<string, unknown>[];
 };
 const emptyProfile: EquipmentProfileData = { workOrders: [], incidents: [], warranties: [], calibrations: [], expenses: [], activity: [] };
+
+function equipmentCategoryIcon(categoryName: string): EquipmentIconName {
+  const category = categoryName.toLowerCase();
+  if (category.includes("steril") || category.includes("autoclave")) return "shield-check";
+  if (category.includes("x-ray") || category.includes("xray") || category.includes("radiograph")) return "scan";
+  if (category.includes("chair") || category.includes("dental unit")) return "armchair";
+  if (category.includes("compress") || category.includes("air")) return "wind";
+  if (category.includes("suction")) return "activity";
+  if (category.includes("instrument") || category.includes("handpiece")) return "wrench";
+  return "package";
+}
+
+
 
 const statusLabels: Record<EquipmentStatus, string> = {
   ACTIVE: "In service", OUT_OF_SERVICE: "Out of service",
@@ -188,18 +203,48 @@ export default function EquipmentWorkspace() {
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [load]);
 
-  const visibleAssets = useMemo(() => assets.filter((asset) => {
-    const term = query.trim().toLowerCase();
-    const matchesTerm = !term || [asset.name, asset.asset_code, asset.manufacturer, asset.model, asset.serial_number]
-      .some((value) => value?.toLowerCase().includes(term));
-    const matchesCategory = categoryFilter === "ALL" || asset.category_id === categoryFilter;
-    const matchesLocation = locationFilter === "ALL" || asset.location_id === locationFilter;
-    return matchesTerm && (statusFilter === "ALL" || asset.status === statusFilter) && matchesCategory && matchesLocation;
-  }).sort((a, b) => {
-    if (sortBy === "asset_code") return a.asset_code.localeCompare(b.asset_code);
-    if (sortBy === "purchase_date") return (b.purchase_date ?? "").localeCompare(a.purchase_date ?? "");
-    return a.name.localeCompare(b.name);
-  }), [assets, query, statusFilter, categoryFilter, locationFilter, sortBy]);
+  const visibleAssets = useMemo(() => {
+    const normalizedQuery = query.trim();
+    const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
+    const locationNames = new Map(locations.map((item) => [item.id, item.name]));
+
+    return assets
+      .map((asset) => ({
+        asset,
+        relevance: scoreEquipmentSearch({
+          name: asset.name,
+          assetCode: asset.asset_code,
+          manufacturer: asset.manufacturer,
+          model: asset.model,
+          serialNumber: asset.serial_number,
+          assetTag: asset.asset_tag,
+          category: categoryNames.get(asset.category_id ?? "") ?? "",
+          location: locationNames.get(asset.location_id ?? "") ?? "",
+          description: asset.description,
+          department: asset.department,
+          room: asset.room,
+          floor: asset.floor,
+          workstation: asset.workstation,
+          supplier: asset.supplier_name,
+          notes: asset.notes,
+        }, normalizedQuery),
+      }))
+      .filter(({ asset, relevance }) =>
+        relevance !== null
+        && (statusFilter === "ALL" || asset.status === statusFilter)
+        && (categoryFilter === "ALL" || asset.category_id === categoryFilter)
+        && (locationFilter === "ALL" || asset.location_id === locationFilter)
+      )
+      .sort((a, b) => {
+        if (normalizedQuery && a.relevance !== b.relevance) {
+          return (b.relevance ?? 0) - (a.relevance ?? 0);
+        }
+        if (sortBy === "asset_code") return a.asset.asset_code.localeCompare(b.asset.asset_code);
+        if (sortBy === "purchase_date") return (b.asset.purchase_date ?? "").localeCompare(a.asset.purchase_date ?? "");
+        return a.asset.name.localeCompare(b.asset.name);
+      })
+      .map(({ asset }) => asset);
+  }, [assets, categories, locations, query, statusFilter, categoryFilter, locationFilter, sortBy]);
 
   useEffect(() => {
     if (!client || !clinicId || !selected) {
@@ -411,6 +456,17 @@ export default function EquipmentWorkspace() {
     setBusy(false);
     if (authError) setError(authError.message);
     setPassword("");
+  }
+
+  function browseEquipment(searchTerm: string) {
+    setWorkspaceView("registry");
+    setShowForm(false);
+    setSelected(null);
+    setQuery(searchTerm);
+    setStatusFilter("ALL");
+    setCategoryFilter("ALL");
+    setLocationFilter("ALL");
+    setSortBy("name");
   }
 
   function openCreate() {
@@ -699,17 +755,17 @@ export default function EquipmentWorkspace() {
       <div className="equipment-heading">
         <div><span className="equipment-kicker">SILVER OAK · EQUIPMENT MANAGEMENT</span><h1>Equipment &amp; assets</h1><p>Monitor clinic equipment, maintenance and service readiness in one place.</p></div>
         <div className="equipment-heading-actions">
-          <button type="button" className="equipment-quiet" onClick={() => { setShowScanner(true); setScanError(""); }}>Scan QR</button>
+          <button type="button" className="equipment-quiet" onClick={() => { setShowScanner(true); setScanError(""); }}><EquipmentIcon name="scan" />Scan QR</button>
           {workspaceView === "registry" && (userRole === "owner" || userRole === "admin") && <>
             <label className="equipment-quiet equipment-import-label">{importing ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => void importAssetsCsv(event)} /></label>
             <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
           </>}
-          {workspaceView === "registry" && (userRole === "owner" || userRole === "admin") && <button className="equipment-primary equipment-add" onClick={() => { setWorkspaceView("registry"); openCreate(); }}>＋ Register equipment</button>}
+          {workspaceView === "registry" && (userRole === "owner" || userRole === "admin") && <button className="equipment-primary equipment-add" onClick={() => { setWorkspaceView("registry"); openCreate(); }}><EquipmentIcon name="plus" />Register equipment</button>}
         </div>
       </div>
       <nav className="equipment-main-nav" aria-label="Equipment workspace">
-        <button type="button" className={workspaceView === "overview" ? "is-active" : ""} aria-current={workspaceView === "overview" ? "page" : undefined} onClick={() => setWorkspaceView("overview")}>Overview</button>
-        <button type="button" className={workspaceView === "registry" ? "is-active" : ""} aria-current={workspaceView === "registry" ? "page" : undefined} onClick={() => setWorkspaceView("registry")}>Equipment registry <span>{assets.length}</span></button>
+        <button type="button" className={workspaceView === "overview" ? "is-active" : ""} aria-current={workspaceView === "overview" ? "page" : undefined} onClick={() => setWorkspaceView("overview")}><EquipmentIcon name="chart-column" />Overview</button>
+        <button type="button" className={workspaceView === "registry" ? "is-active" : ""} aria-current={workspaceView === "registry" ? "page" : undefined} onClick={() => setWorkspaceView("registry")}><EquipmentIcon name="package" />Equipment registry <span>{assets.length}</span></button>
       </nav>
       {error && <div className="equipment-error equipment-error-with-action equipment-global-feedback" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}>Try again</button></div>}
       {message && <p className="equipment-success equipment-global-feedback" role="status">{message}</p>}
@@ -721,9 +777,16 @@ export default function EquipmentWorkspace() {
         <article><span>Under maintenance</span><strong>{count("UNDER_MAINTENANCE")}</strong><small>Service in progress</small></article>
       </section>
       <section className="equipment-panel">
-        <div className="equipment-panel-heading"><div><h2>All equipment</h2><p>Search by name, asset ID, manufacturer or serial number.</p></div><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}>↻ Refresh</button></div>
+        <div className="equipment-panel-heading"><div><h2>All equipment</h2><p>{query.trim() ? `Showing ${visibleAssets.length} matching ${visibleAssets.length === 1 ? "asset" : "assets"} out of ${assets.length}.` : "Search by equipment name, category, asset ID, model or serial number."}</p></div><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}><EquipmentIcon name="history" />Refresh</button></div>
         <div className="equipment-filters equipment-filters-expanded">
-          <label className="equipment-search"><span aria-hidden="true">⌕</span><input aria-label="Search equipment" placeholder="Search by name, asset ID, serial or manufacturer" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <div className="equipment-search-control">
+            <div className="equipment-search">
+              <EquipmentIcon name="search" />
+              <input type="search" aria-label="Search equipment" aria-describedby="equipment-search-hint" placeholder="Search equipment, category, ID or model…" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+              {query && <button type="button" className="equipment-search-clear" aria-label="Clear equipment search" onClick={() => setQuery("")}>×</button>}
+            </div>
+            <small className="equipment-search-hint" id="equipment-search-hint">Understands terms like xray, X-ray, radiography, OPG and autoclave.</small>
+          </div>
           <select aria-label="Filter by equipment status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">All statuses</option><option value="ACTIVE">In service</option><option value="OUT_OF_SERVICE">Out of service</option><option value="UNDER_MAINTENANCE">Under maintenance</option><option value="RETIRED">Retired</option></select>
           <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           <select aria-label="Filter by location" value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}><option value="ALL">All locations</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -731,8 +794,8 @@ export default function EquipmentWorkspace() {
           <button type="button" className="equipment-quiet equipment-clear-filters" onClick={() => { setQuery(""); setStatusFilter("ALL"); setCategoryFilter("ALL"); setLocationFilter("ALL"); setSortBy("name"); }}>Clear filters</button>
         </div>
         {busy && <div className="equipment-registry-skeleton" role="status" aria-label="Loading equipment records"><span /><span /><span /></div>}
-        {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span aria-hidden="true">◇</span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
-        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Category</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td data-label="Equipment"><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td data-label="Asset ID">{asset.asset_code}</td><td data-label="Category">{categories.find((item) => item.id === asset.category_id)?.name ?? "Not assigned"}</td><td data-label="Location">{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td data-label="Condition">{(asset.condition || "UNKNOWN").toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</td><td data-label="Status"><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td data-label="Actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
+        {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span className="equipment-empty-icon" aria-hidden="true"><EquipmentIcon name="package" size={30} /></span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
+        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Category</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td data-label="Equipment"><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}><EquipmentIcon name={equipmentCategoryIcon(categories.find((item) => item.id === asset.category_id)?.name ?? "")} />{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td data-label="Asset ID">{asset.asset_code}</td><td data-label="Category">{categories.find((item) => item.id === asset.category_id)?.name ?? "Not assigned"}</td><td data-label="Location">{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td data-label="Condition">{(asset.condition || "UNKNOWN").toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</td><td data-label="Status"><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td data-label="Actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
       </section>
       {(userRole === "owner" || userRole === "admin") && <section className="equipment-master-data">
         <div><span className="equipment-kicker">INVENTORY CONFIGURATION</span><h2>Categories &amp; locations</h2><p>Maintain the clinic-specific values used by inventory filters and CSV imports.</p></div>
@@ -749,10 +812,10 @@ export default function EquipmentWorkspace() {
         <div className="equipment-master-list"><span>{categories.length} categories</span><span>{locations.length} locations</span></div>
       </section>}
       </>}
-      {client && workspaceView === "overview" && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={() => { setWorkspaceView("registry"); openCreate(); }} />}
+      {client && workspaceView === "overview" && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={() => { setWorkspaceView("registry"); openCreate(); }} onBrowseEquipment={browseEquipment} />}
       {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · ASSET PROFILE</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><div className="equipment-profile-identity"><span>{[activeAsset.manufacturer, activeAsset.model].filter(Boolean).join(" · ") || "Manufacturer details not recorded"}</span><span>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Location not assigned"}</span><span>{(activeAsset.condition || "UNKNOWN").replaceAll("_", " ")}</span></div>{qrDataUrl && <div className="equipment-qr-label"><div><span className="equipment-kicker">SILVER OAK DENTISTRY</span><h3>{activeAsset.name}</h3><b>{activeAsset.asset_code}</b><small>Scan after signing in to open this equipment profile.</small></div><img src={qrDataUrl} alt={"QR code for " + activeAsset.name} /><button type="button" className="equipment-quiet" onClick={() => window.print()}>Print QR label</button></div>}<span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span>
       <nav className="equipment-profile-tabs" aria-label="Equipment 360 sections">
-        {([["overview","Overview"],["maintenance","Maintenance"],["service","Breakdowns"],["assurance","Warranty & calibration"],["documents","Documents"],["costs","Costs"],["activity","Activity"]] as [EquipmentProfileTab,string][]).map(([value,title]) => <button key={value} type="button" className={profileTab===value?"is-active":""} aria-current={profileTab===value?"page":undefined} onClick={() => setProfileTab(value)}>{title}</button>)}
+        {([["overview","Overview","chart-column"],["maintenance","Maintenance","calendar-check"],["service","Breakdowns","wrench"],["assurance","Warranty & calibration","shield-check"],["documents","Documents","clipboard-check"],["costs","Costs","gauge"],["activity","Activity","activity"]] as [EquipmentProfileTab,string,import("./EquipmentIcon").EquipmentIconName][]).map(([value,title,icon]) => <button key={value} type="button" className={profileTab===value?"is-active":""} aria-current={profileTab===value?"page":undefined} onClick={() => setProfileTab(value)}><EquipmentIcon name={icon} />{title}</button>)}
       </nav>
       {profileTab === "overview" && <><dl className="equipment-details"><div><dt>Manufacturer</dt><dd>{activeAsset.manufacturer || "Not recorded"}</dd></div><div><dt>Model</dt><dd>{activeAsset.model || "Not recorded"}</dd></div><div><dt>Serial number</dt><dd>{activeAsset.serial_number || "Not recorded"}</dd></div><div><dt>Asset tag</dt><dd>{activeAsset.asset_tag || "Not recorded"}</dd></div><div><dt>Condition</dt><dd>{activeAsset.condition || "Not recorded"}</dd></div><div><dt>Room / floor</dt><dd>{[activeAsset.room, activeAsset.floor].filter(Boolean).join(" · ") || "Not assigned"}</dd></div><div><dt>Workstation</dt><dd>{activeAsset.workstation || "Not assigned"}</dd></div><div><dt>Department</dt><dd>{activeAsset.department || "Not assigned"}</dd></div><div><dt>Supplier</dt><dd>{activeAsset.supplier_name || "Not recorded"}</dd></div><div><dt>Invoice reference</dt><dd>{activeAsset.invoice_number || "Not recorded"}</dd></div><div><dt>Installed on</dt><dd>{activeAsset.installed_on || "Not recorded"}</dd></div><div><dt>Installation technician</dt><dd>{activeAsset.installation_technician || "Not recorded"}</dd></div><div><dt>Expected replacement</dt><dd>{activeAsset.expected_replacement_date || "Not recorded"}</dd></div><div><dt>Location</dt><dd>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Not assigned"}</dd></div><div><dt>Category</dt><dd>{categories.find((item) => item.id === activeAsset.category_id)?.name ?? "Not assigned"}</dd></div><div><dt>Purchase cost</dt><dd>{money(activeAsset.purchase_cost)}</dd></div><div><dt>Purchase date</dt><dd>{activeAsset.purchase_date || "Not recorded"}</dd></div><div><dt>Commissioned</dt><dd>{activeAsset.commissioned_on || "Not recorded"}</dd></div></dl>{activeAsset.description && <div className="equipment-notes"><b>Description</b><p>{activeAsset.description}</p></div>}{activeAsset.notes && <div className="equipment-notes"><b>Notes</b><p>{activeAsset.notes}</p></div>}</>}
 

@@ -1,6 +1,10 @@
 type BrandProps = { compact?: boolean; onHome?: () => void };
 
 export default function Brand({ compact = false, onHome }: BrandProps) {
+  const logoSource = compact
+    ? "./silver-oak-dentistry-logo-reversed.svg"
+    : "./silver-oak-dentistry-logo.svg";
+
   return (
     <a
       className={`brand-lockup${compact ? " compact" : ""}`}
@@ -13,11 +17,14 @@ export default function Brand({ compact = false, onHome }: BrandProps) {
       }}
       aria-label="Silver Oak Dentistry home"
     >
-      <span className="brand-mark"><img src="./tooth.svg" alt="" /></span>
-      <span className="brand-copy">
-        <strong>Silver Oak</strong>
-        <small>Dentistry</small>
-      </span>
+      <img
+        className="brand-logo"
+        src={logoSource}
+        alt=""
+        width="1320"
+        height="400"
+        decoding="async"
+      />
     </a>
   );
 }
