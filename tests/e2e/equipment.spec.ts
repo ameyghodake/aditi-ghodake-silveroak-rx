@@ -26,10 +26,9 @@ test("equipment workspace is linked from the private clinical workspace, not the
   await expect(equipmentLink).toHaveAttribute("href", "equipment.html");
   await expect(equipmentLink.locator("xpath=..")).toHaveClass(/sidebar-modules/);
   await expect(page.locator("#nav .equipment-nav-link")).toHaveCount(0);
-  await expect(page.getByText("CLINIC MODULES")).toBeVisible();
-  await expect(equipmentLink.locator(".equipment-nav-icon")).toBeVisible();
-  await expect(equipmentLink.locator(".equipment-nav-description")).toHaveText("Maintenance & inventory");
-  await expect(equipmentLink.locator(".equipment-nav-arrow")).toBeVisible();
+  await expect(page.getByText("CLINIC TOOLS")).toBeVisible();
+  await expect(equipmentLink.locator("svg.ic")).toBeVisible();
+  await expect(equipmentLink).toHaveAccessibleName("Equipment and Assets");
   await page.goto("/equipment.html");
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
 
