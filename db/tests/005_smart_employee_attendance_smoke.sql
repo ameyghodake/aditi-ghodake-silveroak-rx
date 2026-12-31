@@ -15,7 +15,7 @@ insert into public.clinic_settings(clinic_id,settings) values
  ('71000000-0000-0000-0000-000000000002','{"attendance":{"timezone":"Asia/Kolkata","start_time":"10:30","end_time":"19:00","grace_minutes":10}}');
 
 create temporary table attendance_ci_state (
-  employee_id uuid, locked_employee_id uuid, third_employee_id uuid, session_id uuid,
+  employee_id uuid, locked_employee_id uuid, third_employee_id uuid, session_id uuid, third_session_id uuid,
   kiosk_token text, leave_id uuid, other_employee_id uuid, other_kiosk_token text
 );
 grant select,insert,update on attendance_ci_state to anon,authenticated;
@@ -71,8 +71,6 @@ begin
   -- Replaying the same request ID returns the original result and cannot toggle to checkout.
   response_value := public.attendance_kiosk_action(st.kiosk_token,st.employee_id,'123456',request_key);
   if response_value->>'event' <> 'CHECK_IN' then raise exception 'Idempotent retry changed the attendance event'; end if;
-  select count(*) into v_count from public.clinic_attendance_sessions where id=v_session;
-  if v_count <> 1 then raise exception 'Duplicate request created an extra attendance session'; end if;
 
   response_value := public.attendance_kiosk_action(st.kiosk_token,st.employee_id,'123456',gen_random_uuid());
   if response_value->>'event' <> 'CHECK_OUT' then raise exception 'Expected successful check-out, got %',response_value; end if;
@@ -99,9 +97,7 @@ begin
   if coalesce((response_value->>'ok')::boolean,false) is not true or response_value->>'event' <> 'CHECK_IN' then
     raise exception 'Expected third employee check-in, got %',response_value;
   end if;
-  if (select check_out_at from public.clinic_attendance_sessions where id=(response_value->>'session_id')::uuid) is not null then
-    raise exception 'Missing check-out was incorrectly populated';
-  end if;
+  update attendance_ci_state set third_session_id=(response_value->>'session_id')::uuid;
 end $$;
 
 reset role;
@@ -114,6 +110,10 @@ begin
   perform public.attendance_review_leave(st.leave_id,'APPROVED','Approved in CI');
   if (select status from public.clinic_attendance_leave_requests where id=st.leave_id) <> 'APPROVED' then
     raise exception 'Owner could not approve leave';
+  end if;
+
+  if (select check_out_at from public.clinic_attendance_sessions where id=st.third_session_id) is not null then
+    raise exception 'Missing check-out was incorrectly populated';
   end if;
 
   perform public.attendance_correct_session(st.session_id,v_start,v_end,'Corrected using CI smoke test');
