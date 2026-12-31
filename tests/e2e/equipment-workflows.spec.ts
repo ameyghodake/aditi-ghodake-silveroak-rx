@@ -222,6 +222,19 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByText("BD-TEST-001")).toBeVisible();
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
+
+  for (const width of [320, 375, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    const layout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      rowDisplay: getComputedStyle(document.querySelector(".equipment-table tbody tr")!).display,
+    }));
+    expect(Math.max(layout.document, layout.body), "equipment registry overflow: " + JSON.stringify(layout))
+      .toBeLessThanOrEqual(layout.viewport);
+    if (width <= 760) expect(layout.rowDisplay).toBe("grid");
+  }
 });
 
 test("long equipment registration drawer remains scrollable on narrow and desktop viewports", async ({ page }) => {
