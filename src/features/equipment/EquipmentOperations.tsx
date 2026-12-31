@@ -42,6 +42,7 @@ interface Props {
   client: EquipmentSupabaseClient;
   assets: EquipmentAsset[];
   onRefreshAssets: () => Promise<void>;
+  onRegisterEquipment: () => void;
 }
 
 const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", usage_metric: "", usage_threshold: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
@@ -54,7 +55,7 @@ const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
 const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
-export default function EquipmentOperations({ client, assets, onRefreshAssets }: Props) {
+export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment }: Props) {
   const [section, setSection] = useState<Section>("overview");
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
@@ -191,7 +192,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       setContracts(list(contractResult.data));
       setActivity(list(activityResult.data));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Equipment operations could not be loaded. Confirm migration 004 is applied.");
+      const backendMessage = cause && typeof cause === "object" && "message" in cause && typeof cause.message === "string"
+        ? cause.message
+        : cause instanceof Error ? cause.message : "";
+      setError(backendMessage || "Equipment operations could not be loaded. Please retry. If the problem continues, share the error details with the clinic administrator.");
     } finally {
       setLoading(false);
     }
@@ -590,8 +594,13 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
 
   return <section className="equipment-operations">
     <div className="equipment-ops-heading">
-      <div><span className="equipment-kicker">OPERATIONS &amp; LIFECYCLE</span><h2>Equipment command center</h2><p>Maintenance, service incidents, assurance records and ownership costs from clinic data.</p></div>
-      <button type="button" className="equipment-quiet" onClick={exportAll}>Export data</button>
+      <div><span className="equipment-kicker">CLINIC OPERATIONS</span><h2>Equipment command center</h2><p>See what needs attention and manage the next action.</p></div>
+      <div className="equipment-ops-heading-actions">
+        <button type="button" className="equipment-quiet" onClick={exportAll}>Export data</button>
+        <button type="button" className="equipment-quiet" onClick={() => setSection("breakdowns")}>Report breakdown</button>
+        <button type="button" className="equipment-quiet" onClick={() => setSection("maintenance")}>Create work order</button>
+        <button type="button" className="equipment-primary" onClick={onRegisterEquipment}>Register equipment</button>
+      </div>
     </div>
     <nav className="equipment-ops-nav" aria-label="Equipment operations sections">
       {([
@@ -601,12 +610,15 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
         <button type="button" key={value} className={section === value ? "is-active" : ""} aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}>{title}</button>
       )}
     </nav>
-    {error && <p className="equipment-error" role="alert">{error}</p>}
+    {error && <div className="equipment-error equipment-error-with-action" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" disabled={loading} onClick={() => void load()}>Try again</button></div>}
     {success && <p className="equipment-success" role="status">{success}</p>}
     {loading && <p className="equipment-loading" role="status">Loading operational records…</p>}
     {!loading && <>
       {section === "overview" && <div className="equipment-ops-section">
         <div className="equipment-ops-kpis">
+          <article className="equipment-ops-kpi-static"><span>Total equipment</span><strong>{assets.length}</strong><small>Registered in this clinic</small></article>
+          <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>Available for use</small></article>
+          <article className="equipment-ops-kpi-static"><span>Out of service</span><strong>{outOfServiceAssets.length}</strong><small>Not available for use</small></article>
           <button onClick={() => setSection("maintenance")}><span>Upcoming service</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Next 30 days</small></button>
           <button onClick={() => setSection("maintenance")}><span>Overdue work orders</span><strong>{dueOrders.filter((item) => new Date(text(item, "scheduled_at")).getTime() < Date.now()).length}</strong><small>Requires scheduling attention</small></button>
           <button onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
@@ -673,7 +685,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             <label>Checklist review date<input type="date" value={planForm.review_date} onChange={(e) => setPlanForm({...planForm,review_date:e.target.value})} /></label>
             <button className="equipment-primary" disabled={saving || !clinicId}>Save maintenance plan</button>
           </form>
-          <form className="equipment-ops-card equipment-ops-form" onSubmit={saveWorkOrder}>
+          <form id="equipment-create-work-order" className="equipment-ops-card equipment-ops-form" onSubmit={saveWorkOrder}>
             <h3>Create one-time work order</h3>
             <label>Equipment<select required value={orderForm.equipment_id} onChange={(e) => setOrderForm({...orderForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
             <label>Work description<input required maxLength={160} value={orderForm.title} onChange={(e) => setOrderForm({...orderForm,title:e.target.value})} /></label>
@@ -695,7 +707,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
             const canUpdate = canManage || assignedTo === userId;
             return <article className="equipment-work-row" key={id}>
               <div className="equipment-work-main"><div><b>{text(row,"title")}</b><small>{text(row,"work_order_code")} · {assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={text(row,"status")} /></div>
-              <div className="equipment-work-meta"><span>Priority: <b>{labelCase(text(row,"priority"))}</b></span><span>Checklist: <b>{completed}/{items.length}</b></span><span>{assignedTo ? "Assigned · " + assignedTo.slice(0,8) : "Unassigned"}</span></div>
+              <div className="equipment-work-meta"><span>Priority: <b>{labelCase(text(row,"priority"))}</b></span><span>Checklist: <b>{completed}/{items.length} complete</b></span><span>{assignedTo ? "Assigned · " + assignedTo.slice(0,8) : "Unassigned"}</span></div>{items.length > 0 && <progress className="equipment-checklist-progress" value={completed} max={items.length} aria-label={completed + " of " + items.length + " checklist items complete"} />}
               <div className="equipment-work-actions">
                 <button type="button" className="equipment-quiet" onClick={() => setActiveOrder(activeOrder === id ? null : id)}>{activeOrder === id ? "Hide checklist" : "Checklist"}</button>
                 {canUpdate && text(row,"status") === "SCHEDULED" && <button type="button" className="equipment-quiet" disabled={saving} onClick={() => void setWorkOrderStatus(row,"IN_PROGRESS")}>Start work</button>}
@@ -723,7 +735,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets }:
       {section === "breakdowns" && <div className="equipment-ops-section">
         <div className="equipment-section-toolbar"><div><h3>Breakdown &amp; incident management</h3><p>Report operational issues quickly. Unsafe equipment is marked out of service immediately.</p></div></div>
         <div className="equipment-ops-grid equipment-forms-grid">
-          <form className="equipment-ops-card equipment-ops-form" onSubmit={reportBreakdown}>
+          <form id="equipment-breakdown-form" className="equipment-ops-card equipment-ops-form" onSubmit={reportBreakdown}>
             <h3>Report a breakdown</h3>
             <label>Equipment<select required value={incidentForm.equipment_id} onChange={(e) => setIncidentForm({...incidentForm,equipment_id:e.target.value})}><option value="">Select equipment</option>{assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.asset_code} · {asset.name}</option>)}</select></label>
             <label>Problem category<select value={incidentForm.category} onChange={(e) => setIncidentForm({...incidentForm,category:e.target.value})}><option>MECHANICAL</option><option>ELECTRICAL</option><option>PERFORMANCE</option><option>LEAK</option><option>NOISE</option><option>SOFTWARE</option><option>SAFETY</option><option>OTHER</option></select></label>
