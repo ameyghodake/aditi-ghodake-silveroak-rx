@@ -1,6 +1,10 @@
 type BrandProps = { compact?: boolean; onHome?: () => void };
 
 export default function Brand({ compact = false, onHome }: BrandProps) {
+  const logoSource = compact
+    ? "./silver-oak-dentistry-logo-reversed.svg"
+    : "./silver-oak-dentistry-logo.svg";
+
   return (
     <a
       className={`brand-lockup${compact ? " compact" : ""}`}
@@ -15,10 +19,10 @@ export default function Brand({ compact = false, onHome }: BrandProps) {
     >
       <img
         className="brand-logo"
-        src="./silver-oak-dentistry-logo.svg"
+        src={logoSource}
         alt=""
-        width="800"
-        height="800"
+        width="1320"
+        height="400"
         decoding="async"
       />
     </a>
