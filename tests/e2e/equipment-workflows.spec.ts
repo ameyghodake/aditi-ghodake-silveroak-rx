@@ -369,7 +369,9 @@ test("equipment search normalizes terms, understands dental synonyms and tolerat
   await expectOnlyAsset("radiography", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
   await expectOnlyAsset("OPG", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
   await expectOnlyAsset("radiogaphy", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
+  await expectOnlyAsset("xray radiography", "SO-XRAY-001", otherCodes.filter((code) => code !== "SO-XRAY-001"));
   await expectOnlyAsset("chiar", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
+  await expectOnlyAsset("chair dental unit", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
   await expectOnlyAsset("dental unit", "SO-CHAIR-001", otherCodes.filter((code) => code !== "SO-CHAIR-001"));
   await expectOnlyAsset("compressor", "SO-AIR-001", otherCodes.filter((code) => code !== "SO-AIR-001"));
   await expectOnlyAsset("autoclave", "SO-AUTO-001", otherCodes.filter((code) => code !== "SO-AUTO-001"));
