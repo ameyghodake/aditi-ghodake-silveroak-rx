@@ -20,6 +20,7 @@ test("Our approach communicates the three care principles clearly", async ({ pag
   const illustrations = section.locator(".approach-artwork img");
   await expect(illustrations).toHaveCount(3);
   for (const illustration of await illustrations.all()) {
+    await illustration.scrollIntoViewIfNeeded();
     await expect(illustration).toBeVisible();
     await expect.poll(() => illustration.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await expect.poll(() => illustration.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeGreaterThan(0);
