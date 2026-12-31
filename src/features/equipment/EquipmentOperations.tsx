@@ -44,6 +44,7 @@ interface Props {
   assets: EquipmentAsset[];
   onRefreshAssets: () => Promise<void>;
   onRegisterEquipment: () => void;
+  onBrowseEquipment: (searchTerm: string) => void;
 }
 
 const initialPlan = { equipment_id: "", title: "", maintenance_type: "PREVENTIVE", recurrence_unit: "MONTH", recurrence_interval: "3", next_due_at: "", usage_metric: "", usage_threshold: "", timezone: "Asia/Kolkata", instructions: "", checklist_name: "", checklist_items: "", source_document_path: "", review_date: "" };
@@ -56,7 +57,7 @@ const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
 const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
-export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment }: Props) {
+export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment, onBrowseEquipment }: Props) {
   const [section, setSection] = useState<Section>("overview");
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date();
@@ -645,11 +646,23 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
             <span>CLINICAL EQUIPMENT · CARE &amp; READINESS</span>
             <p>Everything that keeps your clinic running, in one place.</p>
           </div>
-          <div className="equipment-visual-icons" aria-hidden="true">
-            <span><EquipmentIcon name="armchair" size={27} /></span>
-            <span><EquipmentIcon name="scan" size={25} /></span>
-            <span><EquipmentIcon name="wind" size={25} /></span>
-            <span><EquipmentIcon name="wrench" size={25} /></span>
+          <div className="equipment-visual-shortcuts" role="group" aria-label="Quick equipment shortcuts">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Browse dental chair equipment">
+              <EquipmentIcon name="armchair" size={23} />
+              <span>Dental chairs</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Browse imaging equipment">
+              <EquipmentIcon name="scan" size={23} />
+              <span>Imaging</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Browse air system equipment">
+              <EquipmentIcon name="wind" size={23} />
+              <span>Air systems</span>
+            </button>
+            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Open equipment maintenance">
+              <EquipmentIcon name="wrench" size={23} />
+              <span>Maintenance</span>
+            </button>
           </div>
         </section>
         <div className="equipment-ops-grid">
