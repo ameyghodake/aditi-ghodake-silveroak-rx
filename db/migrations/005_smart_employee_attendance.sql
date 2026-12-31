@@ -137,6 +137,16 @@ language sql stable security definer set search_path=public as $$
   where k.token_hash=encode(digest(coalesce(p_token,''),'sha256'),'hex') and k.revoked_at is null
 $$;
 
+create or replace function public.attendance_work_date(
+  p_timestamp timestamptz,p_timezone text,p_start_time time,p_end_time time
+) returns date language sql stable security definer set search_path=public as $
+  select case
+    when p_end_time<=p_start_time and (p_timestamp at time zone p_timezone)::time<p_end_time
+      then (p_timestamp at time zone p_timezone)::date-1
+    else (p_timestamp at time zone p_timezone)::date
+  end
+$;
+
 create or replace function public.attendance_save_employee(
   p_employee_id uuid,p_full_name text,p_role text,p_pin text default null,p_active boolean default true
 ) returns uuid language plpgsql security definer set search_path=public as $$
@@ -224,7 +234,8 @@ create or replace function public.attendance_kiosk_action(
 declare
   kid uuid; cid uuid; emp public.clinic_employees%rowtype; stored_hash text;
   attempt public.clinic_attendance_attempts%rowtype; sess public.clinic_attendance_sessions%rowtype;
-  v_now timestamptz := clock_timestamp(); v_timezone text := 'Asia/Kolkata'; response_value jsonb;
+  v_now timestamptz := clock_timestamp(); v_timezone text := 'Asia/Kolkata';
+  v_start_time time := '10:30'; v_end_time time := '19:00'; response_value jsonb;
 begin
   select x.kiosk_id,x.clinic_id into kid,cid from public.attendance_kiosk_lookup(p_token) x;
   if kid is null then return jsonb_build_object('ok',false,'message','This kiosk is not authorised. Ask the clinic owner to reconnect it.'); end if;
@@ -252,8 +263,10 @@ begin
   end if;
   delete from public.clinic_attendance_attempts where kiosk_id=kid and employee_id=emp.id;
 
-  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone
-  from public.clinic_settings where clinic_id=cid;
+  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata'),
+         coalesce((settings->'attendance'->>'start_time')::time,time '10:30'),
+         coalesce((settings->'attendance'->>'end_time')::time,time '19:00')
+  into v_timezone,v_start_time,v_end_time from public.clinic_settings where clinic_id=cid;
   v_timezone := coalesce(nullif(v_timezone,''),'Asia/Kolkata');
   select * into sess from public.clinic_attendance_sessions
   where clinic_id=cid and employee_id=emp.id and check_out_at is null
@@ -261,7 +274,7 @@ begin
 
   if sess.id is null then
     insert into public.clinic_attendance_sessions(clinic_id,employee_id,work_date,check_in_at,check_in_source)
-    values(cid,emp.id,(v_now at time zone v_timezone)::date,v_now,'KIOSK') returning * into sess;
+    values(cid,emp.id,public.attendance_work_date(v_now,v_timezone,v_start_time,v_end_time),v_now,'KIOSK') returning * into sess;
     response_value := jsonb_build_object('ok',true,'event','CHECK_IN','employee',emp.full_name,'timestamp',v_now,'session_id',sess.id);
   else
     update public.clinic_attendance_sessions set check_out_at=v_now,check_out_source='KIOSK'
@@ -341,7 +354,7 @@ end $$;
 create or replace function public.attendance_correct_session(
   p_session_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
 ) returns void language plpgsql security definer set search_path=public as $$
-declare cid uuid; old_row public.clinic_attendance_sessions%rowtype; v_timezone text := 'Asia/Kolkata';
+declare cid uuid; old_row public.clinic_attendance_sessions%rowtype; v_timezone text := 'Asia/Kolkata'; v_start_time time := '10:30'; v_end_time time := '19:00';
 begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can correct attendance'; end if;
@@ -349,12 +362,15 @@ begin
   if p_check_in_at is null or p_check_in_at>now() or (p_check_out_at is not null and (p_check_out_at<=p_check_in_at or p_check_out_at>now())) then raise exception 'Enter valid attendance times'; end if;
   select * into old_row from public.clinic_attendance_sessions where id=p_session_id and clinic_id=cid for update;
   if old_row.id is null then raise exception 'Attendance record not found'; end if;
-  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone from public.clinic_settings where clinic_id=cid;
+  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata'),
+         coalesce((settings->'attendance'->>'start_time')::time,time '10:30'),
+         coalesce((settings->'attendance'->>'end_time')::time,time '19:00')
+  into v_timezone,v_start_time,v_end_time from public.clinic_settings where clinic_id=cid;
   v_timezone := coalesce(nullif(v_timezone,''),'Asia/Kolkata');
   insert into public.clinic_attendance_corrections(clinic_id,session_id,employee_id,reason,old_check_in_at,old_check_out_at,new_check_in_at,new_check_out_at,corrected_by)
   values(cid,old_row.id,old_row.employee_id,btrim(p_reason),old_row.check_in_at,old_row.check_out_at,p_check_in_at,p_check_out_at,auth.uid());
   update public.clinic_attendance_sessions
-  set work_date=(p_check_in_at at time zone v_timezone)::date,check_in_at=p_check_in_at,check_out_at=p_check_out_at,
+  set work_date=public.attendance_work_date(p_check_in_at,v_timezone,v_start_time,v_end_time),check_in_at=p_check_in_at,check_out_at=p_check_out_at,
       check_in_source='ADMIN',check_out_source=case when p_check_out_at is null then null else 'ADMIN' end
   where id=p_session_id;
 end $$;
@@ -362,7 +378,7 @@ end $$;
 create or replace function public.attendance_add_manual_session(
   p_employee_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
 ) returns uuid language plpgsql security definer set search_path=public as $$
-declare cid uuid; emp public.clinic_employees%rowtype; sid uuid; v_timezone text := 'Asia/Kolkata';
+declare cid uuid; emp public.clinic_employees%rowtype; sid uuid; v_timezone text := 'Asia/Kolkata'; v_start_time time := '10:30'; v_end_time time := '19:00';
 begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can add attendance'; end if;
@@ -370,10 +386,13 @@ begin
   if p_check_in_at is null or p_check_in_at>now() or (p_check_out_at is not null and (p_check_out_at<=p_check_in_at or p_check_out_at>now())) then raise exception 'Enter valid attendance times'; end if;
   select * into emp from public.clinic_employees where id=p_employee_id and clinic_id=cid for update;
   if emp.id is null then raise exception 'Employee not found'; end if;
-  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata') into v_timezone from public.clinic_settings where clinic_id=cid;
+  select coalesce(settings->'attendance'->>'timezone','Asia/Kolkata'),
+         coalesce((settings->'attendance'->>'start_time')::time,time '10:30'),
+         coalesce((settings->'attendance'->>'end_time')::time,time '19:00')
+  into v_timezone,v_start_time,v_end_time from public.clinic_settings where clinic_id=cid;
   v_timezone := coalesce(nullif(v_timezone,''),'Asia/Kolkata');
   insert into public.clinic_attendance_sessions(clinic_id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source)
-  values(cid,emp.id,(p_check_in_at at time zone v_timezone)::date,p_check_in_at,p_check_out_at,'ADMIN',case when p_check_out_at is null then null else 'ADMIN' end)
+  values(cid,emp.id,public.attendance_work_date(p_check_in_at,v_timezone,v_start_time,v_end_time),p_check_in_at,p_check_out_at,'ADMIN',case when p_check_out_at is null then null else 'ADMIN' end)
   returning id into sid;
   insert into public.clinic_attendance_corrections(clinic_id,session_id,employee_id,reason,old_check_in_at,old_check_out_at,new_check_in_at,new_check_out_at,corrected_by)
   values(cid,sid,emp.id,btrim(p_reason),null,null,p_check_in_at,p_check_out_at,auth.uid());
@@ -431,6 +450,7 @@ grant select on public.clinic_employees,public.clinic_attendance_sessions,public
 revoke all on function public.attendance_touch_updated_at() from public,anon,authenticated;
 revoke all on function public.attendance_owner_clinic() from public,anon,authenticated;
 revoke all on function public.attendance_kiosk_lookup(text) from public,anon,authenticated;
+revoke all on function public.attendance_work_date(timestamptz,text,time,time) from public,anon,authenticated;
 revoke all on function public.attendance_save_employee(uuid,text,text,text,boolean) from public,anon,authenticated;
 revoke all on function public.attendance_create_kiosk(text) from public,anon,authenticated;
 revoke all on function public.attendance_revoke_kiosk(uuid) from public,anon,authenticated;
