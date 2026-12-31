@@ -364,6 +364,7 @@ test("equipment icon controls execute their parent actions across workspace, ope
   }
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
+  await page.locator(".equipment-main-nav button").filter({ has: page.locator('use[href$="#chart-column"]') }).locator("svg").click();
   const operationTabs = page.locator(".equipment-ops-nav button");
   await expect(operationTabs).toHaveCount(5);
   for (let index = 0; index < 5; index += 1) {
