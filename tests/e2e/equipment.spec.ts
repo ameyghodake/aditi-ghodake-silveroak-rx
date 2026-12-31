@@ -13,6 +13,7 @@ test("equipment workspace is a separate private noindex entry", async ({ page })
   await page.goto("/equipment.html");
   await expect(page).toHaveTitle(/Equipment Workspace/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", /images\\.unsplash\\.com/);
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
