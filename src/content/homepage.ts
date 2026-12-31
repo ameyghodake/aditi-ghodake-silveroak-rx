@@ -18,6 +18,13 @@ export const clinicDetails = {
   mapsUrl: "https://www.google.com/maps/place/Silver+oak+dentistry/@17.0470721,74.2582289,17.8z/data=!4m8!3m7!1s0x3bc175381c07dcab:0x2ea167d7d1be4ac2!8m2!3d17.0470169!4d74.2596296!9m1!1b1!16s%2Fg%2F11y3v14f99?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
 };
 
+export const visitSteps = [
+  { number: "01", title: "Tell us what matters", description: "Share what brought you in and the questions you would like answered." },
+  { number: "02", title: "Understand your oral health", description: "Discuss the assessment with your dental professional." },
+  { number: "03", title: "Review your options", description: "Talk through next steps, expected costs and alternatives." },
+  { number: "04", title: "Know what happens next", description: "Understand home care instructions and whether follow-up is needed." },
+];
+
 export const patientChecklist = [
   "Bring a list of current medicines and known allergies.",
   "Note your symptoms and when they started.",
