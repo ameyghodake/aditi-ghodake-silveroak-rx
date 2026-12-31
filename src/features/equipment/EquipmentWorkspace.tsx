@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import QRCode from "qrcode";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import EquipmentOperations from "./EquipmentOperations";
-import EquipmentIcon from "./EquipmentIcon";
+import EquipmentIcon, { type EquipmentIconName } from "./EquipmentIcon";
 import { parseCsv, serializeCsv } from "./utils/csv";
 import "./equipment.css";
 
@@ -63,6 +63,19 @@ type EquipmentProfileData = {
   activity: Record<string, unknown>[];
 };
 const emptyProfile: EquipmentProfileData = { workOrders: [], incidents: [], warranties: [], calibrations: [], expenses: [], activity: [] };
+
+function equipmentCategoryIcon(categoryName: string): EquipmentIconName {
+  const category = categoryName.toLowerCase();
+  if (category.includes("steril") || category.includes("autoclave")) return "shield-check";
+  if (category.includes("x-ray") || category.includes("xray") || category.includes("radiograph")) return "scan";
+  if (category.includes("chair") || category.includes("dental unit")) return "armchair";
+  if (category.includes("compress") || category.includes("air")) return "wind";
+  if (category.includes("suction")) return "activity";
+  if (category.includes("instrument") || category.includes("handpiece")) return "wrench";
+  return "package";
+}
+
+
 
 const statusLabels: Record<EquipmentStatus, string> = {
   ACTIVE: "In service", OUT_OF_SERVICE: "Out of service",
@@ -733,7 +746,7 @@ export default function EquipmentWorkspace() {
         </div>
         {busy && <div className="equipment-registry-skeleton" role="status" aria-label="Loading equipment records"><span /><span /><span /></div>}
         {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span className="equipment-empty-icon" aria-hidden="true"><EquipmentIcon name="package" size={30} /></span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
-        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Category</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td data-label="Equipment"><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td data-label="Asset ID">{asset.asset_code}</td><td data-label="Category">{categories.find((item) => item.id === asset.category_id)?.name ?? "Not assigned"}</td><td data-label="Location">{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td data-label="Condition">{(asset.condition || "UNKNOWN").toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</td><td data-label="Status"><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td data-label="Actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
+        {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Category</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td data-label="Equipment"><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}><EquipmentIcon name={equipmentCategoryIcon(categories.find((item) => item.id === asset.category_id)?.name ?? "")} />{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td data-label="Asset ID">{asset.asset_code}</td><td data-label="Category">{categories.find((item) => item.id === asset.category_id)?.name ?? "Not assigned"}</td><td data-label="Location">{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td data-label="Condition">{(asset.condition || "UNKNOWN").toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</td><td data-label="Status"><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td data-label="Actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
       </section>
       {(userRole === "owner" || userRole === "admin") && <section className="equipment-master-data">
         <div><span className="equipment-kicker">INVENTORY CONFIGURATION</span><h2>Categories &amp; locations</h2><p>Maintain the clinic-specific values used by inventory filters and CSV imports.</p></div>
