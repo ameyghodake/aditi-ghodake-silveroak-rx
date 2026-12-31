@@ -336,7 +336,7 @@ end $$;
 
 create or replace function public.attendance_add_manual_session(
   p_employee_id uuid,p_check_in_at timestamptz,p_check_out_at timestamptz,p_reason text
- ) returns uuid language plpgsql security definer set search_path = public as $
+ ) returns uuid language plpgsql security definer set search_path = public as $$
 declare
   cid uuid; emp public.clinic_employees%rowtype; sid uuid; v_timezone text := 'Asia/Kolkata';
 begin
@@ -354,7 +354,7 @@ begin
   insert into public.clinic_attendance_corrections(clinic_id,session_id,employee_id,reason,old_check_in_at,old_check_out_at,new_check_in_at,new_check_out_at,corrected_by)
   values(cid,sid,emp.id,btrim(p_reason),null,null,p_check_in_at,p_check_out_at,auth.uid());
   return sid;
-end $;
+end $$;
 
 -- Row-level security: owner-only dashboard access; kiosk writes happen only through the narrow RPCs above.
 alter table public.clinic_employees enable row level security;
