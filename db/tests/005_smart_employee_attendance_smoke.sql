@@ -59,6 +59,9 @@ begin
   select * into st from attendance_ci_state limit 1;
   select count(*) into v_count from public.attendance_kiosk_employees(st.kiosk_token);
   if v_count <> 3 then raise exception 'Kiosk should list only the three active employees in its clinic'; end if;
+  if not exists(select 1 from public.attendance_kiosk_employees(st.kiosk_token) where id=st.employee_id) then
+    raise exception 'Kiosk employee response must expose the employee id expected by the client';
+  end if;
 
   -- Missing and incorrect PINs must never authenticate.
   response_value := public.attendance_kiosk_action(st.kiosk_token,st.employee_id,null,gen_random_uuid());
