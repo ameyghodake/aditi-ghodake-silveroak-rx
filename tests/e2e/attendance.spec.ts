@@ -61,7 +61,7 @@ test("kiosk completes check-in and check-out with one automatic action", async (
   }));
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", route => route.abort());
   await page.addInitScript(() => {
-    localStorage.setItem("silveroak.attendance.kiosk-token", "test-kiosk-token-which-is-long-enough-for-the-kiosk");
+    localStorage.removeItem("silveroak.attendance.kiosk-token");
     let actionCount = 0;
     const browserWindow = window as Window & {
       SUPABASE_CONFIG?: { url: string; anon: string };
@@ -96,8 +96,12 @@ test("kiosk completes check-in and check-out with one automatic action", async (
     };
   });
 
-  await page.goto("/attendance.html?mode=kiosk");
+  await page.goto("/attendance.html?mode=kiosk#setup=test-kiosk-token-which-is-long-enough-for-the-kiosk");
+  await expect(page).toHaveURL(/attendance\.html\?mode=kiosk$/);
   await expect(page.getByLabel("Your name")).toBeVisible();
+  await expect(page.locator(".att-logo-kiosk")).toBeVisible();
+  await expect(page.getByLabel("Kiosk connection code")).toHaveCount(0);
+  await expect(page.evaluate(() => localStorage.getItem("silveroak.attendance.kiosk-token"))).resolves.toBe("test-kiosk-token-which-is-long-enough-for-the-kiosk");
   await page.getByLabel("Your name").selectOption("employee-1");
   await page.getByLabel("Personal PIN").fill("123456");
   await page.getByRole("button", { name: "Record attendance" }).click();
@@ -152,6 +156,7 @@ test("owner dashboard shows the five-second attendance summary and remains respo
         rpc: async (name: string) => {
           if (name === "attendance_owner_clinic") return { data: "clinic-1", error: null };
           if (name === "attendance_list_kiosks") return { data: [], error: null };
+          if (name === "attendance_create_kiosk") return { data: { kiosk_id: "tablet-1", token: "test-kiosk-token-which-is-long-enough-for-the-kiosk", label: "Reception tablet" }, error: null };
           return { data: null, error: null };
         },
         from: (table: string) => {
@@ -182,6 +187,9 @@ test("owner dashboard shows the five-second attendance summary and remains respo
 
   await page.goto("/attendance.html");
   await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
+  await expect(page.locator(".att-brand img")).toBeVisible();
+  await expect(page.locator(".att-sidebar nav svg.att-icon")).toHaveCount(5);
+  await expect(page.locator(".att-sidebar nav svg.att-icon").first()).toHaveAttribute("stroke", "currentColor");
   await expect(page.getByText("Present today")).toBeVisible();
   await expect(page.getByText("Currently working")).toBeVisible();
   await expect(page.locator(".att-metrics article")).toHaveCount(5);
@@ -216,6 +224,12 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Add missed attendance" })).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Team" }).click();
+  await page.getByRole("button", { name: "Set up tablet" }).click();
+  await expect(page.getByText("Tablet setup link created")).toBeVisible();
+  await expect(page.locator(".att-token-reveal code")).toContainText("#setup=");
+  await expect(page.getByRole("link", { name: "Open on this device" })).toHaveAttribute("href", /attendance\.html\?mode=kiosk#setup=/);
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
