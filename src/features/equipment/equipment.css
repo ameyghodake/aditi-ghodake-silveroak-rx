@@ -821,5 +821,6 @@
 @keyframes equipment-drawer-in{from{opacity:.8;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
 @keyframes equipment-feedback-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @keyframes equipment-skeleton-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@media(max-width:900px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px}.equipment-visual-shortcuts{width:min(100%,440px)}}
 @media(max-width:600px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px;min-height:0;padding:18px}.equipment-visual-shortcuts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-visual-shortcut{min-height:72px}}
 @media(prefers-reduced-motion:reduce){.equipment-shell *,.equipment-shell *::before,.equipment-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
