@@ -56,9 +56,9 @@
 .att-text-button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 0; border: 0; color: var(--att-forest); background: transparent; font: 700 11px "Open Sans", sans-serif; cursor: pointer; }
 .att-text-button:hover { color: #926e3e; }
 .att-text-button.danger { color: #a64b40; }
-.att-team-list { display: grid; }
-.att-team-row { display: grid; grid-template-columns: 38px minmax(130px,1fr) minmax(100px,.8fr) 70px 70px 70px 48px; align-items: center; gap: 13px; min-height: 67px; border-top: 1px solid #edf0e9; }
-.att-team-row:first-child { border-top: 0; }
+.att-team-list { display: grid; gap: 8px; }
+.att-team-row { display: grid; grid-template-columns: 38px minmax(130px,1fr) minmax(100px,.8fr) 70px 70px 70px 48px; align-items: center; gap: 13px; min-height: 67px; padding: 9px 12px; border: 1px solid #edf0e9; border-radius: 10px; background: #fff; }
+.att-team-row:first-child { border-top: 1px solid #edf0e9; }
 .att-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--att-forest); background: var(--att-sage); font-size: 11px; font-weight: 700; }
 .att-person { display: grid; gap: 3px; min-width: 0; }
 .att-person b { overflow: hidden; color: #283c33; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
