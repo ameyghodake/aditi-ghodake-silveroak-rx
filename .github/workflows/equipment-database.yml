@@ -53,12 +53,17 @@ jobs:
             db/migrations/001_initial_schema.sql \
             db/migrations/002_hardening.sql \
             db/migrations/003_equipment_asset_management.sql \
-            db/migrations/004_equipment_operations.sql
+            db/migrations/004_equipment_operations.sql \
+            db/migrations/005_smart_employee_attendance.sql
           do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Verify migration 004 is rerunnable
+      - name: Verify migration 005 is rerunnable
+        run: psql -v ON_ERROR_STOP=1 -f db/migrations/005_smart_employee_attendance.sql
         run: psql -v ON_ERROR_STOP=1 -f db/migrations/004_equipment_operations.sql
       - name: Exercise equipment RLS, recurrence, maintenance, breakdown and return-to-service
         run: psql -v ON_ERROR_STOP=1 -f db/tests/004_equipment_operations_smoke.sql
+      - name: Exercise attendance kiosk security, leave, corrections and tenant isolation
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/005_smart_employee_attendance_smoke.sql
