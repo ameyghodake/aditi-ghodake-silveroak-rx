@@ -52,3 +52,59 @@ test("attendance sign-in layout has no horizontal overflow on mobile, tablet or 
       "attendance workspace overflow: " + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport);
   }
 });
+
+test("kiosk completes check-in and check-out with one automatic action", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: 'https://clinic-test.supabase.co', anon: 'test-anon', allowSignup: false };",
+  }));
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", route => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem("silveroak.attendance.kiosk-token", "test-kiosk-token-which-is-long-enough-for-the-kiosk");
+    let actionCount = 0;
+    const browserWindow = window as Window & {
+      SUPABASE_CONFIG?: { url: string; anon: string };
+      supabase?: unknown;
+    };
+    browserWindow.supabase = {
+      createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session: null }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
+        },
+        rpc: async (name: string) => {
+          if (name === "attendance_kiosk_employees") {
+            return { data: [{ id: "employee-1", full_name: "Aarav", role: "Assistant" }], error: null };
+          }
+          if (name === "attendance_kiosk_action") {
+            actionCount += 1;
+            return {
+              data: {
+                ok: true,
+                event: actionCount === 1 ? "CHECK_IN" : "CHECK_OUT",
+                employee: "Aarav",
+                timestamp: "2026-12-31T12:00:00.000Z",
+                session_id: "session-1",
+              },
+              error: null,
+            };
+          }
+          return { data: null, error: null };
+        },
+      }),
+    };
+  });
+
+  await page.goto("/attendance.html?mode=kiosk");
+  await expect(page.getByLabel("Your name")).toBeVisible();
+  await page.getByLabel("Your name").selectOption("employee-1");
+  await page.getByLabel("Personal PIN").fill("123456");
+  await page.getByRole("button", { name: "Record attendance" }).click();
+  await expect(page.getByRole("status")).toContainText("Aarav · Checked in at 17:30");
+
+  await page.getByLabel("Your name").selectOption("employee-1");
+  await page.getByLabel("Personal PIN").fill("123456");
+  await page.getByRole("button", { name: "Record attendance" }).click();
+  await expect(page.getByRole("status")).toContainText("Aarav · Checked out at 17:30");
+});
