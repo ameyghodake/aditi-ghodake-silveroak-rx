@@ -86,6 +86,7 @@ function money(value: number | null) {
 export default function EquipmentWorkspace() {
   const [client, setClient] = useState<EquipmentSupabaseClient | null>(null);
   const [userEmail, setUserEmail] = useState("");
+  const [workspaceView, setWorkspaceView] = useState<"overview" | "registry">("overview");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [assets, setAssets] = useState<EquipmentAsset[]>([]);
@@ -696,16 +697,23 @@ export default function EquipmentWorkspace() {
     </header>
     <div className="equipment-content">
       <div className="equipment-heading">
-        <div><span className="equipment-kicker">ASSET INTELLIGENCE</span><h1>Equipment registry</h1><p>A clear view of the equipment your clinic depends on.</p></div>
+        <div><span className="equipment-kicker">SILVER OAK · EQUIPMENT MANAGEMENT</span><h1>Equipment &amp; assets</h1><p>Monitor clinic equipment, maintenance and service readiness in one place.</p></div>
         <div className="equipment-heading-actions">
           <button type="button" className="equipment-quiet" onClick={() => { setShowScanner(true); setScanError(""); }}>Scan QR</button>
-          {(userRole === "owner" || userRole === "admin") && <>
-          <label className="equipment-quiet equipment-import-label">{importing ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => void importAssetsCsv(event)} /></label>
-          <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
-          <button className="equipment-primary equipment-add" onClick={openCreate}>＋ Register equipment</button>
+          {workspaceView === "registry" && (userRole === "owner" || userRole === "admin") && <>
+            <label className="equipment-quiet equipment-import-label">{importing ? "Importing…" : "Import CSV"}<input type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => void importAssetsCsv(event)} /></label>
+            <button type="button" className="equipment-quiet" onClick={exportInventory}>Export CSV</button>
           </>}
+          {(userRole === "owner" || userRole === "admin") && <button className="equipment-primary equipment-add" onClick={() => { setWorkspaceView("registry"); openCreate(); }}>＋ Register equipment</button>}
         </div>
       </div>
+      <nav className="equipment-main-nav" aria-label="Equipment workspace">
+        <button type="button" className={workspaceView === "overview" ? "is-active" : ""} aria-current={workspaceView === "overview" ? "page" : undefined} onClick={() => setWorkspaceView("overview")}>Overview</button>
+        <button type="button" className={workspaceView === "registry" ? "is-active" : ""} aria-current={workspaceView === "registry" ? "page" : undefined} onClick={() => setWorkspaceView("registry")}>Equipment registry <span>{assets.length}</span></button>
+      </nav>
+      {error && <div className="equipment-error equipment-error-with-action equipment-global-feedback" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}>Try again</button></div>}
+      {message && <p className="equipment-success equipment-global-feedback" role="status">{message}</p>}
+      {workspaceView === "registry" && <>
       <section className="equipment-metrics" aria-label="Equipment summary">
         <article><span>Total assets</span><strong>{assets.length}</strong><small>Registered equipment</small></article>
         <article><span>In service</span><strong>{count("ACTIVE")}</strong><small>Available for clinical use</small></article>
@@ -722,8 +730,6 @@ export default function EquipmentWorkspace() {
           <select aria-label="Sort equipment" value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="name">Sort: Name</option><option value="asset_code">Sort: Asset ID</option><option value="purchase_date">Sort: Newest purchase</option></select>
           <button type="button" className="equipment-quiet equipment-clear-filters" onClick={() => { setQuery(""); setStatusFilter("ALL"); setCategoryFilter("ALL"); setLocationFilter("ALL"); setSortBy("name"); }}>Clear filters</button>
         </div>
-        {message && <p className="equipment-success" role="status">{message}</p>}
-        {error && <div className="equipment-error equipment-error-with-action" role="alert"><span>{error}</span><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}>Try again</button></div>}
         {busy && <div className="equipment-registry-skeleton" role="status" aria-label="Loading equipment records"><span /><span /><span /></div>}
         {!busy && visibleAssets.length === 0 && <div className="equipment-empty"><span aria-hidden="true">◇</span><h3>{assets.length ? "No matching equipment" : "Your equipment register starts here"}</h3><p>{assets.length ? "Try another search or status filter." : "Register your first asset to start tracking its service life, location and maintenance history."}</p>{!assets.length && <button className="equipment-primary" onClick={openCreate}>Register first asset</button>}</div>}
         {visibleAssets.length > 0 && <div className="equipment-table-wrap"><table className="equipment-table"><thead><tr><th>Equipment</th><th>Asset ID</th><th>Category</th><th>Location</th><th>Condition</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAssets.map((asset) => <tr key={asset.id}><td data-label="Equipment"><button className="equipment-name-link" onClick={() => { setSelected(asset.id); setShowForm(false); }}>{asset.name}</button><small>{asset.serial_number || "Serial number not recorded"}</small></td><td data-label="Asset ID">{asset.asset_code}</td><td data-label="Category">{categories.find((item) => item.id === asset.category_id)?.name ?? "Not assigned"}</td><td data-label="Location">{locations.find((item) => item.id === asset.location_id)?.name ?? "Not assigned"}</td><td data-label="Condition">{(asset.condition || "UNKNOWN").replaceAll("_", " ")}</td><td data-label="Status"><span className={"equipment-status status-" + asset.status.toLowerCase()}>{statusLabels[asset.status]}</span></td><td data-label="Actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => openEdit(asset)}>Edit</button>}</td></tr>)}</tbody></table></div>}
@@ -742,7 +748,8 @@ export default function EquipmentWorkspace() {
         </div>
         <div className="equipment-master-list"><span>{categories.length} categories</span><span>{locations.length} locations</span></div>
       </section>}
-      {client && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={openCreate} />}
+      </>}
+      {client && workspaceView === "overview" && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={() => { setWorkspaceView("registry"); openCreate(); }} />}
       {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · ASSET PROFILE</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><div className="equipment-profile-identity"><span>{[activeAsset.manufacturer, activeAsset.model].filter(Boolean).join(" · ") || "Manufacturer details not recorded"}</span><span>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Location not assigned"}</span><span>{(activeAsset.condition || "UNKNOWN").replaceAll("_", " ")}</span></div>{qrDataUrl && <div className="equipment-qr-label"><div><span className="equipment-kicker">SILVER OAK DENTISTRY</span><h3>{activeAsset.name}</h3><b>{activeAsset.asset_code}</b><small>Scan after signing in to open this equipment profile.</small></div><img src={qrDataUrl} alt={"QR code for " + activeAsset.name} /><button type="button" className="equipment-quiet" onClick={() => window.print()}>Print QR label</button></div>}<span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span>
       <nav className="equipment-profile-tabs" aria-label="Equipment 360 sections">
         {([["overview","Overview"],["maintenance","Maintenance"],["service","Breakdowns"],["assurance","Warranty & calibration"],["documents","Documents"],["costs","Costs"],["activity","Activity"]] as [EquipmentProfileTab,string][]).map(([value,title]) => <button key={value} type="button" className={profileTab===value?"is-active":""} aria-current={profileTab===value?"page":undefined} onClick={() => setProfileTab(value)}>{title}</button>)}
