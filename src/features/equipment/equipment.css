@@ -782,3 +782,59 @@
   .equipment-operations-skeleton { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .equipment-operations-skeleton div:last-child { grid-column: span 2; }
 }
+
+/* Equipment workspace microinteractions — existing palette and geometry retained. */
+.equipment-shell button,.equipment-shell a,.equipment-shell select,.equipment-shell input,.equipment-shell textarea{ -webkit-tap-highlight-color:transparent; }
+.equipment-shell button,.equipment-shell a,.equipment-shell select{transition:color 180ms ease,background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
+.equipment-shell button:focus-visible,.equipment-shell a:focus-visible,.equipment-shell select:focus-visible,.equipment-shell input:focus-visible,.equipment-shell textarea:focus-visible{outline:2px solid #789c87;outline-offset:3px}
+.equipment-shell button:not(:disabled){cursor:pointer}.equipment-shell button:active:not(:disabled){transform:translateY(1px)}.equipment-shell button:disabled{cursor:not-allowed}
+.equipment-icon-button,.equipment-main-nav button,.equipment-ops-nav button,.equipment-profile-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.equipment-icon-button svg,.equipment-main-nav svg,.equipment-ops-nav svg,.equipment-profile-tabs svg,.equipment-ops-card h3 svg,.equipment-search svg,.equipment-name-link svg{flex:0 0 auto;width:16px;height:16px;stroke:currentColor;transition:transform 180ms ease,opacity 180ms ease}
+.equipment-icon-button:hover svg,.equipment-main-nav button:hover svg,.equipment-ops-nav button:hover svg,.equipment-profile-tabs button:hover svg,.equipment-name-link:hover svg{transform:translateY(-1px)}
+.equipment-main-nav button,.equipment-ops-nav button,.equipment-profile-tabs button{position:relative}
+.equipment-main-nav button::after,.equipment-ops-nav button::after,.equipment-profile-tabs button::after{content:"";position:absolute;left:13px;right:13px;bottom:-1px;height:2px;background:#557c68;transform:scaleX(0);transform-origin:center;transition:transform 200ms ease}
+.equipment-main-nav button.is-active::after,.equipment-ops-nav button.is-active::after,.equipment-profile-tabs button.is-active::after{transform:scaleX(1)}
+.equipment-ops-card,.equipment-metrics article,.equipment-panel,.equipment-ops-kpis>button{transition:border-color 180ms ease,box-shadow 180ms ease,transform 180ms ease}
+.equipment-ops-card:hover,.equipment-metrics article:hover,.equipment-ops-kpis>button:hover{border-color:#cbd9cc;box-shadow:0 5px 16px rgba(23,61,53,.055)}
+.equipment-primary:hover,.equipment-quiet:hover,.equipment-backlink:hover,.equipment-danger:hover{box-shadow:0 3px 10px rgba(23,61,53,.09)}
+.equipment-shell input,.equipment-shell select,.equipment-shell textarea{transition:border-color 160ms ease,box-shadow 160ms ease,background-color 160ms ease}
+.equipment-shell input:focus,.equipment-shell select:focus,.equipment-shell textarea:focus{border-color:#8ba996;box-shadow:0 0 0 3px rgba(121,156,135,.14)}
+.equipment-status{transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+.equipment-overlay{animation:equipment-overlay-in 180ms ease both}
+.equipment-drawer{will-change:transform;animation:equipment-drawer-in 220ms cubic-bezier(.2,.75,.25,1) both}
+.equipment-success{animation:equipment-feedback-in 220ms ease both}
+.equipment-registry-skeleton span,.equipment-operations-skeleton span,.equipment-operations-skeleton div{background-image:linear-gradient(90deg,transparent,rgba(255,255,255,.72),transparent);background-size:200% 100%;animation:equipment-skeleton-shimmer 1.5s ease-in-out infinite}
+.equipment-name-link{display:inline-flex;align-items:center;gap:8px}.equipment-name-link svg{color:#779382}
+.equipment-empty-icon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#edf2e9;color:#6d8c78}
+.equipment-ops-card h3{display:flex;align-items:center;gap:8px}.equipment-ops-card h3 svg{color:#789783}
+.equipment-visual-feature{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:148px;margin:0 0 4px;padding:22px 26px;overflow:hidden;background:#e8ede5;border:1px solid #e5e7df;border-radius:var(--so-eq-radius-md)}
+.equipment-visual-copy{display:grid;gap:9px;max-width:420px}
+.equipment-visual-copy>span{color:#557361;font-size:9px;font-weight:700;letter-spacing:1.2px}
+.equipment-visual-copy p{margin:0;color:#294a3b;font-size:15px;font-weight:600;line-height:1.45}
+.equipment-visual-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(78px,1fr));gap:8px;flex-shrink:0}
+.equipment-visual-shortcut{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:76px;padding:10px 8px;border:1px solid #d7e0d5;border-radius:13px;background:#f7f7f0;color:#557361;font:inherit;font-size:11px;font-weight:700;text-align:center;cursor:pointer;transition:transform 180ms ease,border-color 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
+.equipment-visual-shortcut:hover{transform:translateY(-2px);border-color:#a9bdab;background:#fff;box-shadow:0 5px 14px rgba(30,66,49,.08)}
+.equipment-visual-shortcut:focus-visible{outline:3px solid #91ad98;outline-offset:3px}
+.equipment-visual-shortcut svg{display:block;flex-shrink:0}
+.equipment-visual-shortcut span{max-width:100%;line-height:1.25}
+@keyframes equipment-overlay-in{from{opacity:0}to{opacity:1}}
+@keyframes equipment-drawer-in{from{opacity:.8;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes equipment-feedback-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes equipment-skeleton-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@media(max-width:900px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px}.equipment-visual-shortcuts{width:min(100%,440px)}}
+@media(max-width:600px){.equipment-visual-feature{align-items:flex-start;flex-direction:column;gap:18px;min-height:0;padding:18px}.equipment-visual-shortcuts{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-visual-shortcut{min-height:72px}}
+@media(prefers-reduced-motion:reduce){.equipment-shell *,.equipment-shell *::before,.equipment-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Accessible, typo-tolerant equipment search controls */
+.equipment-search-control{display:grid;gap:5px;min-width:0;width:100%}
+.equipment-search-control .equipment-search{box-sizing:border-box;width:100%;max-width:none;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--so-eq-border-strong);border-radius:var(--so-eq-radius-sm);transition:border-color 160ms ease,box-shadow 160ms ease}
+.equipment-search-control .equipment-search:focus-within{border-color:#789a84;box-shadow:0 0 0 3px rgba(91,129,101,.13)}
+.equipment-search-control .equipment-search input{flex:1;width:100%;min-width:0;height:40px;padding:0;border:0;outline:0;background:transparent;color:var(--so-eq-text);font:400 12px/1.4 "Open Sans","Segoe UI",sans-serif}
+.equipment-search-control .equipment-search input::placeholder{color:#98a39a;opacity:1}
+.equipment-search-control .equipment-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.equipment-search-control .equipment-search-clear{display:grid;flex:0 0 25px;place-items:center;width:25px;height:25px;padding:0;border:0;border-radius:50%;background:transparent;color:#77887d;font:400 20px/1 "Open Sans",sans-serif;cursor:pointer;transition:background-color 150ms ease,color 150ms ease}
+.equipment-search-control .equipment-search-clear:hover{background:#edf2eb;color:#244c42}
+.equipment-search-control .equipment-search-clear:focus-visible{outline:2px solid #789a84;outline-offset:2px}
+.equipment-search-hint{display:block;min-width:0;color:#87948a;font-size:9px;line-height:1.4}
+@media(max-width:900px){.equipment-search-control{grid-column:1/-1}}
+@media(max-width:600px){.equipment-search-control{grid-column:auto}.equipment-search-hint{font-size:9px}}
