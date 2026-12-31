@@ -157,8 +157,9 @@ async function signInAsOwner(page: Page) {
   await page.getByLabel("Email address").fill("owner@silveroak.test");
   await page.getByLabel("Password").fill("test-only-password");
   await page.getByRole("button", { name: "Sign in securely" }).click();
-  await expect(page.getByRole("heading", { name: "Equipment registry" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
 }
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
@@ -190,6 +191,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
+  await page.getByRole("button", { name: "Overview", exact: true }).click();
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
   const workOrderForm = page.locator("form.equipment-ops-form").filter({
     has: page.getByRole("heading", { name: "Create one-time work order" }),
@@ -221,6 +223,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await breakdownForm.getByRole("button", { name: "Submit breakdown report" }).click();
   await expect(page.getByText("BD-TEST-001")).toBeVisible();
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
+  await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
 
   for (const width of [320, 375, 390, 768, 1024, 1440]) {
