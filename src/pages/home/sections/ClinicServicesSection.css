@@ -1,1 +1,302 @@
-.clinic-services-section{padding:108px clamp(28px,8vw,120px) 94px;background:#f5f3ec}.clinic-services-heading{max-width:760px;margin:0 auto 54px;text-align:center}.clinic-services-heading .eyebrow{justify-content:center}.clinic-services-heading h2{margin:0;color:var(--deep);font:500 clamp(36px,4.3vw,56px)/1.12 var(--serif);letter-spacing:-.8px}.clinic-services-heading h2 em{color:#78948f;font-weight:500}.clinic-services-heading>p:last-child{max-width:590px;margin:20px auto 0;color:#718087;font-size:12px;line-height:1.9}.clinic-services-grid{max-width:1120px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #dce2dc}.clinic-service-card{min-height:270px;padding:30px;border-right:1px solid #dce2dc;background:#fbfaf6}.clinic-service-card:last-child{border-right:0}.clinic-service-number{color:#8c9b99;font-size:9px;letter-spacing:1.5px}.clinic-service-mark{display:block;margin:25px 0 16px;color:#6c8c86;font-size:25px}.clinic-service-card h3{margin:0 0 12px;color:var(--deep);font:600 23px var(--serif)}.clinic-service-card p{margin:0;color:#718087;font-size:11px;line-height:1.9}.clinic-services-note{max-width:1120px;margin:18px auto 0;color:#7c8989;font-size:10px;text-align:right}@media(max-width:760px){.clinic-services-section{padding:76px 22px}.clinic-services-heading{margin-bottom:36px}.clinic-services-heading h2{font-size:39px}.clinic-services-grid{grid-template-columns:1fr}.clinic-service-card{min-height:0;border-right:0;border-bottom:1px solid #dce2dc;padding:24px}.clinic-service-card:last-child{border-bottom:0}.clinic-service-mark{margin:15px 0 10px}.clinic-services-note{text-align:left;line-height:1.7}}
+.clinic-services-section {
+  --care-ink: #0c232f;
+  --care-muted: #697c82;
+  --care-paper: #f5f3ec;
+  --care-green: #78948f;
+  --care-gold: #b89156;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(82px, 9vw, 126px) clamp(22px, 6.5vw, 96px) clamp(70px, 8vw, 108px);
+  color: var(--care-ink);
+  background:
+    radial-gradient(ellipse at 92% 12%, rgba(184, 145, 86, 0.10), transparent 29rem),
+    var(--care-paper);
+  isolation: isolate;
+}
+
+.clinic-services-section::before {
+  position: absolute;
+  z-index: -1;
+  top: -18rem;
+  left: -19rem;
+  width: 38rem;
+  height: 38rem;
+  border: 1px solid rgba(12, 35, 47, 0.06);
+  border-radius: 50%;
+  content: "";
+  box-shadow: 0 0 0 4rem rgba(12, 35, 47, 0.018), 0 0 0 8rem rgba(12, 35, 47, 0.012);
+  pointer-events: none;
+}
+
+.dental-care-shell {
+  width: min(100%, 1240px);
+  margin-inline: auto;
+}
+
+.dental-care-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.68fr);
+  align-items: end;
+  gap: clamp(36px, 7vw, 108px);
+  margin-bottom: clamp(38px, 5vw, 62px);
+}
+
+.dental-care-heading { max-width: 760px; }
+
+.dental-care-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 23px;
+  color: #71848a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2.1px;
+}
+
+.dental-care-eyebrow span {
+  width: 27px;
+  height: 1px;
+  background: var(--care-gold);
+}
+
+.dental-care-heading h2 {
+  max-width: 780px;
+  margin: 0;
+  color: var(--care-ink);
+  font: 500 clamp(39px, 5vw, 66px)/1.08 var(--serif, Georgia, serif);
+  letter-spacing: -1.5px;
+}
+
+.dental-care-heading h2 em {
+  display: block;
+  margin-top: 7px;
+  color: var(--care-green);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.dental-care-intro-copy {
+  max-width: 365px;
+  padding: 0 0 5px 23px;
+  border-left: 1px solid rgba(12, 35, 47, 0.2);
+}
+
+.dental-care-intro-copy p {
+  margin: 0;
+  color: var(--care-muted);
+  font-size: 13px;
+  line-height: 1.95;
+}
+
+.dental-care-call-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 17px;
+  margin-top: 19px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(12, 35, 47, 0.35);
+  color: var(--care-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: gap 180ms ease, border-color 180ms ease;
+}
+
+.dental-care-call-link:hover { gap: 23px; border-color: var(--care-gold); }
+.dental-care-call-link:focus-visible,
+.dental-care-footer-link:focus-visible {
+  outline: 2px solid #8c6b3e;
+  outline-offset: 5px;
+}
+
+.dental-care-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dental-care-option {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(205px, 1fr) auto;
+  min-width: 0;
+  min-height: 430px;
+  overflow: hidden;
+  padding: 25px 29px 27px;
+  border: 1px solid rgba(12, 35, 47, 0.13);
+  background: rgba(255, 255, 255, 0.54);
+  transition: transform 240ms ease, border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.dental-care-option:hover {
+  transform: translateY(-5px);
+  border-color: rgba(12, 35, 47, 0.28);
+  box-shadow: 0 22px 48px rgba(12, 35, 47, 0.075);
+}
+
+.dental-care-option-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dental-care-number {
+  color: #899b98;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.dental-care-category {
+  color: #84938e;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  text-align: right;
+}
+
+.dental-care-artwork {
+  display: grid;
+  min-height: 205px;
+  place-items: center;
+  margin: 9px -8px 8px;
+}
+
+.dental-care-artwork img {
+  display: block;
+  width: min(100%, 310px);
+  max-height: 225px;
+  object-fit: contain;
+  transition: transform 320ms ease;
+}
+
+.dental-care-option:hover .dental-care-artwork img {
+  transform: translateY(-4px) scale(1.025);
+}
+
+.dental-care-option-copy {
+  max-width: 480px;
+  padding-top: 19px;
+  border-top: 1px solid rgba(12, 35, 47, 0.13);
+}
+
+.dental-care-option-copy h3 {
+  margin: 0 0 10px;
+  color: var(--care-ink);
+  font: 600 clamp(25px, 2.5vw, 32px)/1.15 var(--serif, Georgia, serif);
+  letter-spacing: -0.55px;
+}
+
+.dental-care-option-copy p {
+  max-width: 55ch;
+  margin: 0;
+  color: var(--care-muted);
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.dental-care-detail {
+  display: inline-block;
+  margin-top: 15px;
+  color: #71877b;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.65px;
+}
+
+.dental-care-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 27px;
+  padding: 22px 25px;
+  border: 1px solid rgba(12, 35, 47, 0.12);
+  background: rgba(231, 236, 229, 0.66);
+}
+
+.dental-care-footer-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid rgba(184, 145, 86, 0.55);
+  border-radius: 50%;
+  color: var(--care-gold);
+  font-size: 18px;
+}
+
+.dental-care-footer-copy { min-width: 0; }
+.dental-care-footer-copy strong {
+  color: var(--care-ink);
+  font: 600 18px/1.3 var(--serif, Georgia, serif);
+}
+.dental-care-footer-copy p {
+  margin: 4px 0 0;
+  color: var(--care-muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.dental-care-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--care-ink);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: gap 180ms ease;
+}
+.dental-care-footer-link:hover { gap: 20px; }
+
+.dental-care-note {
+  margin: 14px 0 0;
+  color: #7c8989;
+  font-size: 9px;
+  line-height: 1.7;
+  text-align: right;
+}
+
+@media (min-width: 1500px) {
+  .clinic-services-section { padding-inline: max(96px, calc((100vw - 1420px) / 2)); }
+}
+
+@media (max-width: 900px) {
+  .clinic-services-section { padding-inline: 32px; }
+  .dental-care-intro { grid-template-columns: minmax(0, 1fr) minmax(220px, 0.72fr); gap: 34px; }
+  .dental-care-heading h2 { font-size: clamp(39px, 5.5vw, 54px); }
+  .dental-care-option { min-height: 420px; padding-inline: 23px; }
+}
+
+@media (max-width: 620px) {
+  .clinic-services-section { padding: 76px 20px 68px; }
+  .dental-care-intro { grid-template-columns: 1fr; gap: 22px; margin-bottom: 32px; }
+  .dental-care-eyebrow { margin-bottom: 18px; font-size: 9px; }
+  .dental-care-heading h2 { font-size: clamp(37px, 10vw, 48px); letter-spacing: -1.1px; }
+  .dental-care-intro-copy { max-width: 540px; padding-left: 17px; }
+  .dental-care-intro-copy p { font-size: 12px; }
+  .dental-care-options { grid-template-columns: 1fr; gap: 12px; }
+  .dental-care-option { min-height: 0; grid-template-rows: auto 170px auto; padding: 21px 21px 22px; }
+  .dental-care-artwork { min-height: 170px; margin-block: 3px 7px; }
+  .dental-care-artwork img { max-height: 175px; width: min(100%, 250px); }
+  .dental-care-option-copy { padding-top: 15px; }
+  .dental-care-option-copy h3 { font-size: 26px; }
+  .dental-care-footer { align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 19px; }
+  .dental-care-footer-copy { flex: 1 1 calc(100% - 54px); }
+  .dental-care-footer-link { margin: 7px 0 0 50px; }
+  .dental-care-note { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dental-care-option,
+  .dental-care-artwork img,
+  .dental-care-call-link,
+  .dental-care-footer-link { transition: none; }
+  .dental-care-option:hover,
+  .dental-care-option:hover .dental-care-artwork img { transform: none; }
+}
