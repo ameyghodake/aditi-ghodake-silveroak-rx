@@ -599,19 +599,21 @@
     background: #fff;
   }
   .equipment-table td {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-content: start;
+    justify-content: start;
+    gap: 4px;
     min-width: 0;
     padding: 8px 2px;
     border: 0;
     font-size: 11px;
-    text-align: right;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
   .equipment-table td::before {
     content: attr(data-label);
-    flex: 0 0 auto;
+    display: block;
     color: #819087;
     font-size: 10px;
     font-weight: 600;
