@@ -640,10 +640,18 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
           <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
         </div>
-        <figure className="equipment-photo-feature">
-          <img src="https://images.unsplash.com/photo-1770321119305-f191c09c5801?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=1200" alt="Dental treatment equipment and instruments in a modern clinic" width="1200" height="480" loading="lazy" decoding="async" />
-          <figcaption><span>CLINICAL EQUIPMENT · CARE &amp; READINESS</span><a href="https://unsplash.com/photos/dental-equipment-with-monitor-and-tools-u-z6s-gnYDQ" target="_blank" rel="noopener noreferrer">Photo by Werapinthorn Jaijan on Unsplash</a></figcaption>
-        </figure>
+        <section className="equipment-visual-feature" aria-label="Clinical equipment care and readiness">
+          <div className="equipment-visual-copy">
+            <span>CLINICAL EQUIPMENT · CARE &amp; READINESS</span>
+            <p>Everything that keeps your clinic running, in one place.</p>
+          </div>
+          <div className="equipment-visual-icons" aria-hidden="true">
+            <span><EquipmentIcon name="armchair" size={27} /></span>
+            <span><EquipmentIcon name="scan" size={25} /></span>
+            <span><EquipmentIcon name="wind" size={25} /></span>
+            <span><EquipmentIcon name="wrench" size={25} /></span>
+          </div>
+        </section>
         <div className="equipment-ops-grid">
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="gauge" />Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="activity" />Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
