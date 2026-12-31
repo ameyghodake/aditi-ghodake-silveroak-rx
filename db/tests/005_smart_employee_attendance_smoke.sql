@@ -121,6 +121,11 @@ begin
     raise exception 'Correction audit record was not retained';
   end if;
 
+  perform public.attendance_add_manual_session(st.locked_employee_id,v_start-interval '2 hours',v_end-interval '2 hours','Missed check-in entered by owner in CI');
+  if (select count(*) from public.clinic_attendance_corrections where employee_id=st.locked_employee_id and reason='Missed check-in entered by owner in CI' and old_check_in_at is null) <> 1 then
+    raise exception 'Manual attendance correction did not preserve its audit reason';
+  end if;
+
   select count(*) into v_count from public.clinic_employees;
   if v_count <> 3 then raise exception 'Owner one RLS scope is incorrect: % rows',v_count; end if;
   if (select count(*) from public.clinic_attendance_sessions where clinic_id='71000000-0000-0000-0000-000000000002') <> 0 then
