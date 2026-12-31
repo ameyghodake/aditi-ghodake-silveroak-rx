@@ -57,6 +57,6 @@ test("Our approach respects reduced-motion preferences", async ({ page }) => {
   await page.goto("/#approach");
   const card = page.locator(".approach-principle").first();
   await expect(card).toBeVisible();
-  const transitionDuration = await card.evaluate((element) => getComputedStyle(element).transitionDuration);
-  expect(transitionDuration.split(",").every((duration) => ["0s", "0.0s"].includes(duration.trim()))).toBe(true);
+  const transitionProperty = await card.evaluate((element) => getComputedStyle(element).transitionProperty);
+  expect(transitionProperty).toBe("none");
 });
