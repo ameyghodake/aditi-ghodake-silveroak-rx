@@ -26,7 +26,7 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.getByRole("heading", { name: /Your healthier smile/i })).toBeAttached();
   await expect(page.getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
   const phoneLinks = page.locator('a[href="tel:+917798363387"]');
-  await expect(phoneLinks).toHaveCount(2);
+  await expect(phoneLinks).toHaveCount(4);
   await expect(phoneLinks.first()).toBeVisible();
   await expect(phoneLinks.last()).toBeVisible();
   await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
