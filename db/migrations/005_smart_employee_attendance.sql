@@ -145,7 +145,7 @@ create or replace function public.attendance_work_date(
       then (p_timestamp at time zone p_timezone)::date-1
     else (p_timestamp at time zone p_timezone)::date
   end
-$;
+$$;
 
 create or replace function public.attendance_save_employee(
   p_employee_id uuid,p_full_name text,p_role text,p_pin text default null,p_active boolean default true
