@@ -29,8 +29,36 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/accessibility.css">
   <link rel="stylesheet" href="css/interactions.css">
-  <link rel="stylesheet" href="css/brand-theme.css">
+  <link rel="stylesheet" href="css/brand-theme.css?v=equipment-nav-2">
   <meta name="legacy-entry" content="true">
+  <style id="clinic-tools-navigation-fix">
+    /* Keep this tiny component skin beside its markup so it cannot be lost
+       through a stale stylesheet asset or an outdated CSS deployment. */
+    #clinicToolsNav { margin: 20px 0 0; padding: 17px 0 0; border-top: 1px solid rgba(255,255,255,.10); }
+    #clinicToolsNav > .sidebar-label { margin: 0 0 8px; padding: 0 12px; color: #86aa9b; font-size: 10px; font-weight: 700; letter-spacing: .17em; }
+    #clinicToolsNav > .equipment-nav-link {
+      display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px;
+      box-sizing: border-box; padding: 0 13px; border: 0; border-radius: 11px;
+      color: #b9d1c5; background: transparent; text-decoration: none;
+      font: 600 13px/1.2 'Open Sans', system-ui, sans-serif;
+      transition: background .2s ease, color .2s ease;
+    }
+    #clinicToolsNav > .equipment-nav-link:visited { color: #b9d1c5; }
+    #clinicToolsNav > .equipment-nav-link:hover { color: #fff; background: #214438; text-decoration: none; }
+    #clinicToolsNav > .equipment-nav-link:focus-visible { outline: 3px solid #78b99b; outline-offset: 2px; }
+    #clinicToolsNav > .equipment-nav-link .ic { display: block; flex: 0 0 18px; width: 18px; height: 18px; color: currentColor; }
+    @media (max-width: 820px) {
+      #clinicToolsNav { order: 1; flex: 0 0 auto; margin: 0 0 0 2px; padding: 0; border: 0; }
+      #clinicToolsNav > .sidebar-label, #clinicToolsNav > .equipment-nav-link span { display: none; }
+      #clinicToolsNav > .equipment-nav-link { width: 40px; min-height: 40px; justify-content: center; padding: 0; }
+    }
+    @media (max-width: 560px) {
+      #clinicToolsNav { order: 2; flex: 0 0 42px; margin: 0; }
+      .app-sidebar nav { width: calc(100% - 52px); max-width: none; }
+      #clinicToolsNav > .equipment-nav-link { width: 42px; min-height: 42px; }
+    }
+    @media (prefers-reduced-motion: reduce) { #clinicToolsNav > .equipment-nav-link { transition: none; } }
+  </style>
 </head>
 
 <body>
@@ -77,6 +105,13 @@
         </svg><span>Settings</span>
       </button>
     </nav>
+    <section class="sidebar-modules" id="clinicToolsNav" aria-labelledby="modulesNavLabel">
+      <div class="sidebar-label" id="modulesNavLabel">CLINIC TOOLS</div>
+      <a class="equipment-nav-link" href="equipment.html" title="Equipment &amp; Assets" aria-label="Equipment and Assets">
+        <svg class="ic" aria-hidden="true"><use href="icons.svg#clipboard-list" /></svg>
+        <span>Equipment &amp; Assets</span>
+      </a>
+    </section>
     <div class="sidebar-foot">
       <div id="acct" class="hide">
         <span class="pill" id="syncPill" role="status" aria-live="polite">● Synced</span>

@@ -1,0 +1,308 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const clinicId = "b8a2c7d0-2d1c-4ea0-bf5a-a93a8e12f010";
+
+async function installMockClinicBackend(page: Page) {
+  await page.route("**/equipment.html**", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/ integrity="sha384-[^"]+"/, "");
+    await route.fulfill({ response, body });
+  });
+  const mockScript = `
+    (() => {
+      const clinicId = "${clinicId}";
+      const currentUser = "owner-test-user";
+      const tables = {
+        clinic_members: [
+          { clinic_id: clinicId, user_id: currentUser, role: "owner" },
+          { clinic_id: clinicId, user_id: "technician-test-user", role: "technician" },
+          { clinic_id: clinicId, user_id: "staff-test-user", role: "staff" }
+        ],
+        equipment_assets: [],
+        equipment_categories: [{ id: "category-1", clinic_id: clinicId, name: "Sterilization" }],
+        equipment_locations: [{ id: "location-1", clinic_id: clinicId, name: "Surgery Room 1" }],
+        equipment_maintenance_plans: [],
+        equipment_work_orders: [],
+        equipment_breakdown_incidents: [],
+        equipment_calibration_records: [],
+        equipment_warranties: [],
+        equipment_expenses: [],
+        equipment_service_providers: [],
+        equipment_work_order_checklist_items: [],
+        equipment_notifications: [],
+        equipment_warranty_claims: [],
+        equipment_service_contracts: [],
+        equipment_activity_log: [],
+        equipment_documents: [],
+        equipment_usage_readings: [],
+        equipment_maintenance_checklist_templates: [],
+        equipment_maintenance_checklist_template_items: [],
+        equipment_status_history: [],
+        equipment_return_to_service_approvals: []
+      };
+      let session = null;
+      let authListener = null;
+      const makeId = () => crypto.randomUUID();
+      class Query {
+        constructor(table) {
+          this.table = table;
+          this.filters = [];
+          this.operation = "select";
+          this.values = null;
+          this.sort = null;
+          this.maxRows = 1000;
+          this.returnRows = false;
+        }
+        select() { this.returnRows = true; return this; }
+        eq(key, value) { this.filters.push((row) => row[key] === value); return this; }
+        is(key, value) { this.filters.push((row) => row[key] === value); return this; }
+        order(key, options = {}) { this.sort = { key, ascending: options.ascending !== false }; return this; }
+        limit(count) { this.maxRows = count; return this; }
+        insert(values) { this.operation = "insert"; this.values = values; return this; }
+        update(values) { this.operation = "update"; this.values = values; return this; }
+        single() { return this.execute(true); }
+        then(resolve, reject) { return this.execute(false).then(resolve, reject); }
+        async execute(single) {
+          const rows = tables[this.table] || (tables[this.table] = []);
+          let result = [];
+          if (this.operation === "insert") {
+            const values = Array.isArray(this.values) ? this.values : [this.values];
+            result = values.map((value) => ({
+              id: makeId(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+              deleted_at: null, ...value
+            }));
+            rows.push(...result);
+          } else if (this.operation === "update") {
+            result = rows.filter((row) => this.filters.every((filter) => filter(row)));
+            result.forEach((row) => Object.assign(row, this.values, { updated_at: new Date().toISOString() }));
+          } else {
+            result = rows.filter((row) => this.filters.every((filter) => filter(row)));
+          }
+          if (this.sort) {
+            const { key, ascending } = this.sort;
+            result = result.slice().sort((a, b) => String(a[key] ?? "").localeCompare(String(b[key] ?? "")) * (ascending ? 1 : -1));
+          }
+          result = result.slice(0, this.maxRows);
+          return { data: single ? (result[0] ?? null) : result, error: null };
+        }
+      }
+      const client = {
+        auth: {
+          getSession: async () => ({ data: { session }, error: null }),
+          onAuthStateChange: (callback) => {
+            authListener = callback;
+            return { data: { subscription: { unsubscribe: () => { authListener = null; } } } };
+          },
+          signInWithPassword: async ({ email }) => {
+            session = { user: { id: currentUser, email } };
+            authListener?.("SIGNED_IN", session);
+            return { error: null };
+          },
+          signOut: async () => {
+            session = null;
+            authListener?.("SIGNED_OUT", null);
+            return { error: null };
+          }
+        },
+        from: (table) => new Query(table),
+        rpc: async (name, args = {}) => {
+          if (name === "report_equipment_breakdown") {
+            const asset = tables.equipment_assets.find((row) => row.id === args.p_equipment_id);
+            if (args.p_usability === "OUT_OF_SERVICE" && asset) asset.status = "OUT_OF_SERVICE";
+            const incident = {
+              id: makeId(), clinic_id: clinicId, equipment_id: args.p_equipment_id,
+              ticket_code: "BD-TEST-001", category: args.p_category, description: args.p_description,
+              severity: args.p_severity, usability: args.p_usability, status: "REPORTED",
+              reported_by: currentUser, discovered_at: new Date().toISOString()
+            };
+            tables.equipment_breakdown_incidents.push(incident);
+            return { data: incident.id, error: null };
+          }
+          if (name === "approve_equipment_return_to_service") {
+            const asset = tables.equipment_assets.find((row) => row.id === args.p_equipment_id);
+            if (asset) asset.status = "ACTIVE";
+            return { data: null, error: null };
+          }
+          if (name === "generate_equipment_due_work_orders" || name === "record_equipment_usage_reading" || name === "refresh_equipment_notifications") {
+            return { data: 0, error: null };
+          }
+          return { data: null, error: { message: "Unexpected RPC: " + name } };
+        },
+        storage: {
+          from: () => ({
+            upload: async (path) => ({ data: { path }, error: null }),
+            createSignedUrl: async (path) => ({ data: { signedUrl: "https://storage.test/" + encodeURIComponent(path) }, error: null }),
+            remove: async () => ({ data: [], error: null })
+          })
+        }
+      };
+      window.supabase = { createClient: () => client };
+      window.__equipmentTestTables = tables;
+    })();
+  `;
+  await page.route("**/config.js", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: 'https://clinic.test.supabase.co', anon: 'test-publishable-key', allowSignup: false };"
+  }));
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: mockScript
+  }));
+}
+
+async function signInAsOwner(page: Page) {
+  await page.goto("/equipment.html");
+  await page.getByLabel("Email address").fill("owner@silveroak.test");
+  await page.getByLabel("Password").fill("test-only-password");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
+}
+
+test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
+  test.setTimeout(60_000);
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  await expect(page.locator(".equipment-operations-skeleton")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: "test-results/equipment-overview-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/equipment-overview-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(layout.document, layout.body), "equipment overview overflow: " + JSON.stringify(layout))
+      .toBeLessThanOrEqual(layout.viewport);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await page.getByRole("button", { name: /Register equipment/ }).first().click();
+  await page.getByLabel("Asset ID *").fill("SO-AUT-001");
+  await page.getByLabel("Equipment name *").fill("Class B Autoclave");
+  await page.getByLabel("Asset category").selectOption("category-1");
+  await page.getByLabel("Asset location").selectOption("location-1");
+  await page.getByLabel("Manufacturer").fill("Dental Systems");
+  await page.getByLabel("Model").fill("DS-100");
+  const assetDrawer = page.locator(".equipment-form-drawer");
+  const drawerMetrics = await assetDrawer.evaluate((element) => ({
+    clientHeight: element.clientHeight,
+    scrollHeight: element.scrollHeight,
+    overflowY: getComputedStyle(element).overflowY,
+  }));
+  expect(drawerMetrics.clientHeight).toBeGreaterThan(0);
+  expect(drawerMetrics.scrollHeight).toBeGreaterThan(drawerMetrics.clientHeight);
+  expect(["auto", "scroll"]).toContain(drawerMetrics.overflowY);
+  const registerButton = page.getByRole("button", { name: "Register equipment" }).last();
+  await registerButton.scrollIntoViewIfNeeded();
+  await registerButton.click();
+  await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
+  await page.getByRole("button", { name: "Close equipment details" }).click();
+
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+  const workOrderForm = page.locator("form.equipment-ops-form").filter({
+    has: page.getByRole("heading", { name: "Create one-time work order" }),
+  });
+  await workOrderForm.locator("select").first().selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
+  await workOrderForm.getByLabel("Work description").fill("Quarterly preventive service");
+  await workOrderForm.getByLabel("Scheduled at").fill("2026-12-31T10:00");
+  await workOrderForm.getByLabel("Assign technician / staff").selectOption("technician-test-user");
+  await workOrderForm.getByLabel("Required checklist items").fill("Verify safety cut-off\nInspect door seal");
+  await page.getByRole("button", { name: "Create work order" }).click();
+  await expect(
+    page.locator(".equipment-work-row").filter({ hasText: "Quarterly preventive service" }).getByText("Quarterly preventive service"),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Checklist" }).click();
+  await page.getByLabel("Checklist result: Verify safety cut-off").selectOption("PASS");
+  await page.getByLabel("Checklist result: Inspect door seal").selectOption("PASS");
+  await page.getByRole("button", { name: "Start work" }).click();
+  await page.getByRole("button", { name: "Complete work" }).click();
+  await expect(page.getByText("COMPLETED")).toBeVisible();
+
+  await page.getByRole("button", { name: "Breakdowns", exact: true }).click();
+  const breakdownForm = page.locator("form.equipment-ops-form").filter({
+    has: page.getByRole("heading", { name: "Report a breakdown" }),
+  });
+  await breakdownForm.locator("select").first().selectOption({ label: "SO-AUT-001 · Class B Autoclave" });
+  await breakdownForm.getByLabel("What happened? *").fill("Cycle failed and the chamber did not reach the configured operating pressure.");
+  await breakdownForm.getByLabel("Usability").selectOption("OUT_OF_SERVICE");
+  await breakdownForm.getByRole("button", { name: "Submit breakdown report" }).click();
+  await expect(page.getByText("BD-TEST-001")).toBeVisible();
+  await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
+  await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "test-results/equipment-registry-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/equipment-registry-mobile.png", fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 820 });
+    const layout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      rowDisplay: getComputedStyle(document.querySelector(".equipment-table tbody tr")!).display,
+    }));
+    expect(Math.max(layout.document, layout.body), "equipment registry overflow: " + JSON.stringify(layout))
+      .toBeLessThanOrEqual(layout.viewport);
+    if (width <= 760) expect(layout.rowDisplay).toBe("grid");
+  }
+});
+
+test("long equipment registration drawer remains scrollable on narrow and desktop viewports", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.getByRole("button", { name: /Register equipment/ }).first().click();
+    const drawer = page.locator(".equipment-form-drawer");
+    const metrics = await drawer.evaluate((element) => ({
+      clientHeight: element.clientHeight,
+      scrollHeight: element.scrollHeight,
+      overflowY: getComputedStyle(element).overflowY,
+    }));
+    expect(metrics.clientHeight).toBeGreaterThan(0);
+    expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight);
+    expect(["auto", "scroll"]).toContain(metrics.overflowY);
+    const submit = drawer.getByRole("button", { name: "Register equipment" });
+    await submit.scrollIntoViewIfNeeded();
+    const bounds = await submit.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(820);
+    await page.getByRole("button", { name: "Close equipment form" }).click();
+  }
+});
+
+test("equipment profile opens from a QR asset link only after clinic authentication", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+
+  await page.evaluate((testClinicId) => {
+    const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
+    tables.equipment_assets.push({
+      id: "2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70", clinic_id: testClinicId,
+      asset_code: "SO-CHAIR-001", name: "Dental Chair", category_id: null, location_id: null,
+      manufacturer: "Clinic Equipment Co.", model: "C-1", serial_number: "", deleted_at: null,
+      purchase_date: null, purchase_cost: null, commissioned_on: null, status: "ACTIVE",
+      notes: "", created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    });
+    window.history.pushState({}, "", "/equipment.html?asset=2b532d03-7ef5-4ae3-8d3e-0b4fd8ac3f70");
+  }, clinicId);
+  await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await page.locator(".equipment-panel-heading button").click();
+  await expect(page.getByRole("heading", { name: "Dental Chair", level: 2 })).toBeVisible();
+});

@@ -1,0 +1,64 @@
+name: Equipment database migrations
+
+on:
+  pull_request:
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/equipment-database.yml"
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/equipment-database.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: silver_oak_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d silver_oak_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: silver_oak_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Bootstrap minimal Supabase auth and storage schemas
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/supabase_test_bootstrap.sql
+      - name: Apply the complete database migration chain
+        run: |
+          for migration in \
+            db/migrations/001_initial_schema.sql \
+            db/migrations/002_hardening.sql \
+            db/migrations/003_equipment_asset_management.sql \
+            db/migrations/004_equipment_operations.sql
+          do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify migration 004 is rerunnable
+        run: psql -v ON_ERROR_STOP=1 -f db/migrations/004_equipment_operations.sql
+      - name: Exercise equipment RLS, recurrence, maintenance, breakdown and return-to-service
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/004_equipment_operations_smoke.sql
