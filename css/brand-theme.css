@@ -473,7 +473,7 @@ button:disabled,
     padding: 0;
     border-radius: 10px;
   }
-  .app-sidebar .app-sidebar .sidebar-modules .equipment-nav-link .ic {
+  .app-sidebar .sidebar-modules .equipment-nav-link .ic {
     width: 18px;
     height: 18px;
   }
@@ -481,7 +481,12 @@ button:disabled,
 @media (max-width: 560px) {
   .app-sidebar .sidebar-modules {
     order: 2;
+    flex: 0 0 42px;
     margin: 0;
+  }
+  .app-sidebar nav {
+    width: calc(100% - 52px);
+    max-width: none;
   }
   .app-sidebar .sidebar-modules .equipment-nav-link {
     width: 42px;
