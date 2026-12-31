@@ -125,6 +125,8 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
 
   const canManage = role === "owner" || role === "admin";
   const dueOrders = useMemo(() => orders.filter((row) => ["SCHEDULED", "DUE_SOON", "OVERDUE"].includes(text(row, "status"))), [orders]);
+  const overdueOrders = dueOrders.filter((row) => workOrderStatus(row) === "OVERDUE");
+  const failedCalibrations = calibrations.filter((row) => text(row, "result") === "FAIL" || text(row, "approval_status") === "REJECTED");
   const openIncidents = useMemo(() => incidents.filter((row) => !["RESOLVED", "CLOSED"].includes(text(row, "status"))), [incidents]);
   const outOfServiceAssets = assets.filter((asset) => asset.status === "OUT_OF_SERVICE");
   const monthlySpend = expenses.filter((row) => text(row, "incurred_on").slice(0, 7) === todayIso().slice(0, 7)).reduce((sum, row) => sum + number(row, "amount"), 0);
@@ -631,9 +633,13 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
             {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
-            {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity incident(s) open</b><small>Prioritize assessment and assignment</small></button>}
-            {dueCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>Calibration requires review</b><small>Check records and certificate evidence</small></button>}
-            {dueOrders.length === 0 && openIncidents.length === 0 && dueCalibrations.length === 0 && <p className="equipment-muted">No recorded operational alerts at this time.</p>}
+            {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
+            {overdueOrders.length > 0 && <button onClick={() => setSection("maintenance")}><b>{overdueOrders.length} overdue work order(s)</b><small>Reschedule or complete overdue maintenance</small></button>}
+            {failedCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>{failedCalibrations.length} failed or rejected check(s)</b><small>Review inspection results and evidence</small></button>}
+            {expiringContracts.length > 0 && <button onClick={() => setSection("assurance")}><b>{expiringContracts.length} service contract(s) expiring</b><small>Review coverage and renewal dates</small></button>}
+            {expiringWarranties.length > 0 && <button onClick={() => setSection("assurance")}><b>{expiringWarranties.length} warranty(ies) expiring</b><small>Review coverage before expiry</small></button>}
+            {dueCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>{dueCalibrations.length} calibration(s) due</b><small>Check records and certificate evidence</small></button>}
+            {overdueOrders.length === 0 && outOfServiceAssets.length === 0 && openIncidents.length === 0 && failedCalibrations.length === 0 && expiringContracts.length === 0 && expiringWarranties.length === 0 && dueCalibrations.length === 0 && <p className="equipment-muted">No recorded operational alerts at this time.</p>}
           </div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3>Upcoming work</h3><p>Next scheduled work orders</p></div><button className="equipment-link-button" onClick={() => setSection("maintenance")}>View all</button></div>
             {dueOrders.slice().sort((a,b)=>text(a,"scheduled_at").localeCompare(text(b,"scheduled_at"))).slice(0,5).map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"title")}</b><small>{assetName(text(row,"equipment_id"))} · {dateLabel(text(row,"scheduled_at"))}</small></div><StatusPill value={workOrderStatus(row)} /></div>)}
