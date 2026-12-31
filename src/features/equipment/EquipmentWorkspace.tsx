@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import type { EquipmentAsset, EquipmentDraft, EquipmentStatus } from "./types";
 import EquipmentOperations from "./EquipmentOperations";
 import EquipmentIcon, { type EquipmentIconName } from "./EquipmentIcon";
+import { scoreEquipmentSearch } from "./utils/search";
 import { parseCsv, serializeCsv } from "./utils/csv";
 import "./equipment.css";
 
@@ -202,19 +203,48 @@ export default function EquipmentWorkspace() {
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [load]);
 
-  const visibleAssets = useMemo(() => assets.filter((asset) => {
-    const term = query.trim().toLowerCase();
-    const categoryName = categories.find((item) => item.id === asset.category_id)?.name ?? "";
-    const matchesTerm = !term || [asset.name, asset.asset_code, asset.manufacturer, asset.model, asset.serial_number, categoryName]
-      .some((value) => value?.toLowerCase().includes(term));
-    const matchesCategory = categoryFilter === "ALL" || asset.category_id === categoryFilter;
-    const matchesLocation = locationFilter === "ALL" || asset.location_id === locationFilter;
-    return matchesTerm && (statusFilter === "ALL" || asset.status === statusFilter) && matchesCategory && matchesLocation;
-  }).sort((a, b) => {
-    if (sortBy === "asset_code") return a.asset_code.localeCompare(b.asset_code);
-    if (sortBy === "purchase_date") return (b.purchase_date ?? "").localeCompare(a.purchase_date ?? "");
-    return a.name.localeCompare(b.name);
-  }), [assets, categories, query, statusFilter, categoryFilter, locationFilter, sortBy]);
+  const visibleAssets = useMemo(() => {
+    const normalizedQuery = query.trim();
+    const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
+    const locationNames = new Map(locations.map((item) => [item.id, item.name]));
+
+    return assets
+      .map((asset) => ({
+        asset,
+        relevance: scoreEquipmentSearch({
+          name: asset.name,
+          assetCode: asset.asset_code,
+          manufacturer: asset.manufacturer,
+          model: asset.model,
+          serialNumber: asset.serial_number,
+          assetTag: asset.asset_tag,
+          category: categoryNames.get(asset.category_id ?? "") ?? "",
+          location: locationNames.get(asset.location_id ?? "") ?? "",
+          description: asset.description,
+          department: asset.department,
+          room: asset.room,
+          floor: asset.floor,
+          workstation: asset.workstation,
+          supplier: asset.supplier_name,
+          notes: asset.notes,
+        }, normalizedQuery),
+      }))
+      .filter(({ asset, relevance }) =>
+        relevance !== null
+        && (statusFilter === "ALL" || asset.status === statusFilter)
+        && (categoryFilter === "ALL" || asset.category_id === categoryFilter)
+        && (locationFilter === "ALL" || asset.location_id === locationFilter)
+      )
+      .sort((a, b) => {
+        if (normalizedQuery && a.relevance !== b.relevance) {
+          return (b.relevance ?? 0) - (a.relevance ?? 0);
+        }
+        if (sortBy === "asset_code") return a.asset.asset_code.localeCompare(b.asset.asset_code);
+        if (sortBy === "purchase_date") return (b.asset.purchase_date ?? "").localeCompare(a.asset.purchase_date ?? "");
+        return a.asset.name.localeCompare(b.asset.name);
+      })
+      .map(({ asset }) => asset);
+  }, [assets, categories, locations, query, statusFilter, categoryFilter, locationFilter, sortBy]);
 
   useEffect(() => {
     if (!client || !clinicId || !selected) {
@@ -747,9 +777,16 @@ export default function EquipmentWorkspace() {
         <article><span>Under maintenance</span><strong>{count("UNDER_MAINTENANCE")}</strong><small>Service in progress</small></article>
       </section>
       <section className="equipment-panel">
-        <div className="equipment-panel-heading"><div><h2>All equipment</h2><p>Search by name, asset ID, manufacturer or serial number.</p></div><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}><EquipmentIcon name="history" />Refresh</button></div>
+        <div className="equipment-panel-heading"><div><h2>All equipment</h2><p>{query.trim() ? `Showing ${visibleAssets.length} matching ${visibleAssets.length === 1 ? "asset" : "assets"} out of ${assets.length}.` : "Search by equipment name, category, asset ID, model or serial number."}</p></div><button type="button" className="equipment-quiet" onClick={() => client && void load(client)}><EquipmentIcon name="history" />Refresh</button></div>
         <div className="equipment-filters equipment-filters-expanded">
-          <label className="equipment-search"><EquipmentIcon name="search" /><input aria-label="Search equipment" placeholder="Search by name, asset ID, serial or manufacturer" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+          <div className="equipment-search-control">
+            <div className="equipment-search">
+              <EquipmentIcon name="search" />
+              <input type="search" aria-label="Search equipment" aria-describedby="equipment-search-hint" placeholder="Search equipment, category, ID or model…" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+              {query && <button type="button" className="equipment-search-clear" aria-label="Clear equipment search" onClick={() => setQuery("")}>×</button>}
+            </div>
+            <small className="equipment-search-hint" id="equipment-search-hint">Understands terms like xray, X-ray, radiography, OPG and autoclave.</small>
+          </div>
           <select aria-label="Filter by equipment status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="ALL">All statuses</option><option value="ACTIVE">In service</option><option value="OUT_OF_SERVICE">Out of service</option><option value="UNDER_MAINTENANCE">Under maintenance</option><option value="RETIRED">Retired</option></select>
           <select aria-label="Filter by category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           <select aria-label="Filter by location" value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}><option value="ALL">All locations</option>{locations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
