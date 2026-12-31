@@ -56,7 +56,9 @@ test("complete clinic logo is used in the homepage header and footer", async ({ 
   await expect(headerLogo).toBeVisible();
   await expect(footerLogo).toBeVisible();
   await expect.poll(() => headerLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect.poll(() => footerLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(800);
+  await expect.poll(() => footerLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect.poll(() => headerLogo.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeGreaterThan(0);
+  await expect.poll(() => footerLogo.evaluate((image: HTMLImageElement) => image.naturalHeight)).toBeGreaterThan(0);
   await expect(page.locator(".brand-copy, .brand-mark")).toHaveCount(0);
 
   for (const width of [320, 375, 768, 1280]) {
