@@ -56,18 +56,12 @@ const callRpc = async <T,>(db: AttendanceClient, name: string, args?: Record<str
 };
 
 function Icon({ name }: { name: "clock" | "users" | "calendar" | "check" | "settings" | "shield" | "logout" | "plus" | "arrow" }) {
-  const paths: Record<string, string> = {
-    clock: "M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
-    users: "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M14 3.13a4 4 0 0 1 0 7.75M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
-    calendar: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z",
-    check: "m5 12 4 4L19 6",
-    settings: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0-6v2m0 16v2m10-10h-2M4 12H2m17.07-7.07-1.41 1.41M6.34 17.66l-1.41 1.41m14.14 0-1.41-1.41M6.34 6.34 4.93 4.93",
-    shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-11 2 2 4-4",
-    logout: "M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6",
-    plus: "M12 5v14m-7-7h14",
-    arrow: "M5 12h14m-7-7 7 7-7 7",
-  };
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="att-icon" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+  const symbols = {
+    clock: "calendar-clock", users: "users", calendar: "calendar-check",
+    check: "circle-check", settings: "settings", shield: "shield-check",
+    logout: "log-out", plus: "plus", arrow: "send",
+  } as const;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="att-icon"><use href={"./icons.svg#" + symbols[name]} /></svg>;
 }
 
 export default function AttendanceWorkspace() {
