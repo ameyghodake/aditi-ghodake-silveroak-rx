@@ -48,7 +48,7 @@ export default function VisitUsSection() {
               <span><strong>Get directions</strong><small>Open Google Maps</small></span>
               <span className="visit-action-arrow" aria-hidden="true">↗</span>
             </a>
-            <a className="visit-call-button" href={`tel:${clinicDetails.phoneInternational}`}>
+            <a className="visit-call-button" href="tel:+917798363387" aria-label="Call Silver Oak Dentistry at +91 77983 63387" title="Call Silver Oak Dentistry">
               <span className="visit-call-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 16.5v3a1.5 1.5 0 0 1-1.65 1.5A18.5 18.5 0 0 1 3 4.65 1.5 1.5 0 0 1 4.5 3h3a1.5 1.5 0 0 1 1.5 1.3l.45 2.7a1.5 1.5 0 0 1-.43 1.3L7.7 9.6a15 15 0 0 0 6.7 6.7l1.3-1.32a1.5 1.5 0 0 1 1.3-.43l2.7.45a1.5 1.5 0 0 1 1.3 1.5Z" />
@@ -56,6 +56,7 @@ export default function VisitUsSection() {
               </span>
               <span><strong>Call the clinic</strong><small>{clinicDetails.phoneDisplay}</small></span>
             </a>
+            <a className="visit-message-button" href="https://wa.me/917798363387" target="_blank" rel="noopener noreferrer" aria-label="Message Silver Oak Dentistry on WhatsApp (opens in a new tab)">Message on WhatsApp <span aria-hidden="true">↗</span></a>
           </motion.div>
           <motion.p className="visit-us-note" variants={reveal}>
             <span aria-hidden="true">✳</span> Call ahead to confirm availability and timings.
