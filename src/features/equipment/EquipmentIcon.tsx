@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 export type EquipmentIconName =
   | "armchair" | "scan" | "wind" | "wrench" | "calendar-check"
   | "gauge" | "package" | "shield-check" | "clipboard-check"
-  | "activity" | "history" | "chart-column" | "building-2";
+  | "activity" | "history" | "chart-column" | "building-2" | "plus" | "search";
 
 interface EquipmentIconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
   name: EquipmentIconName;
