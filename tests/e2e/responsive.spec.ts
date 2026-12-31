@@ -45,3 +45,26 @@ test("clinic homepage remains usable without horizontal overflow across viewport
     await page.screenshot({ path: testInfo.outputPath("homepage-" + width + ".png"), fullPage: true, animations: "disabled" });
   }
 });
+
+test("complete clinic logo is used in the homepage header and footer", async ({ page }) => {
+  await page.goto("/");
+  const headerLogo = page.locator("header.site-header .brand-logo");
+  const footerLogo = page.locator("footer.site-footer .brand-logo");
+
+  await expect(headerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\\.svg/);
+  await expect(footerLogo).toHaveAttribute("src", /silver-oak-dentistry-logo\\.svg/);
+  await expect(headerLogo).toBeVisible();
+  await expect(footerLogo).toBeVisible();
+  await expect(page.locator(".brand-copy, .brand-mark")).toHaveCount(0);
+
+  for (const width of [320, 375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(headerLogo).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+    }));
+    expect(Math.max(dimensions.document, dimensions.body)).toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
