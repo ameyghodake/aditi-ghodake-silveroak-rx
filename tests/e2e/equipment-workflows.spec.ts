@@ -335,10 +335,6 @@ test("equipment icon controls execute their parent actions across workspace, ope
   await expect(page.getByRole("dialog", { name: "Register equipment" })).toBeVisible();
   await page.getByRole("button", { name: "Close equipment form" }).click();
 
-  await page.getByLabel("Search equipment").fill("not-present");
-  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
-
   await page.evaluate((testClinicId) => {
     const tables = (window as unknown as Window & { __equipmentTestTables: Record<string, Record<string, unknown>[]> }).__equipmentTestTables;
     tables.equipment_assets.push({
@@ -350,6 +346,11 @@ test("equipment icon controls execute their parent actions across workspace, ope
     });
   }, clinicId);
   await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await page.getByLabel("Search equipment").fill("not-present");
+  await expect(page.getByRole("heading", { name: "No matching equipment" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+
   const assetButton = page.getByRole("button", { name: /Dental Chair/ });
   await expect(assetButton).toBeVisible();
   await assetButton.locator("svg").click();
