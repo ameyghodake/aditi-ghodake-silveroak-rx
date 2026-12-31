@@ -749,7 +749,7 @@ export default function EquipmentWorkspace() {
   return <main className="equipment-shell">
     <header className="equipment-topbar">
       <a className="equipment-wordmark" href="./" aria-label="Silver Oak Dentistry homepage"><span>SO</span><b>Silver Oak <small>DENTISTRY</small></b></a>
-      <div className="equipment-top-actions"><span className="equipment-secure">Private clinic workspace</span><span>{userEmail}</span><a className="equipment-backlink" href="./prescription-runtime.html">Prescription desk</a><button type="button" onClick={() => void client?.auth.signOut()}>Sign out</button></div>
+      <div className="equipment-top-actions"><span className="equipment-secure">Private clinic workspace</span><span>{userEmail}</span><a className="equipment-backlink" href="./prescription-runtime.html">Prescription desk</a><a className="equipment-backlink" href="./attendance.html">Attendance</a><button type="button" onClick={() => void client?.auth.signOut()}>Sign out</button></div>
     </header>
     <div className="equipment-content">
       <div className="equipment-heading">
