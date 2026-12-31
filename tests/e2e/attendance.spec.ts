@@ -14,7 +14,8 @@ test("attendance is a private noindex workspace and reuses the clinic sign-in en
   await expect(page).toHaveTitle(/Attendance Workspace/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
   await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", /connect-src 'self' https:\/\/\*\.supabase\.co/);
-  await expect(page.getByRole("heading", { name: "Attendance workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
+  await expect(page.locator(".att-login-card .att-logo")).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
 });
@@ -193,6 +194,7 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-sidebar nav svg.att-icon").first()).toHaveAttribute("stroke", "currentColor");
   await expect(page.getByText("Present today")).toBeVisible();
   await expect(page.getByText("Currently working")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Connect the reception tablet" })).toBeVisible();
   await expect(page.locator(".att-metrics article")).toHaveCount(5);
   await expect(page.locator(".att-team-row")).toContainText("Aarav");
   await expect(page.locator(".att-status.working")).toContainText("Working");
