@@ -9,7 +9,7 @@ type AttendanceSettings = { start_time: string; end_time: string; grace_minutes:
 type DbResult<T> = { data: T | null; error: Error | null };
 type Query = PromiseLike<DbResult<unknown>> & {
   select: (columns?: string) => Query; eq: (column: string, value: string | boolean) => Query;
-  gte: (column: string, value: string) => Query; lte: (column: string, value: string) => Query;
+  gte: (column: string, value: string) => Query; lte: (column: string, value: string) => Query; is: (column: string, value: null) => Query;
   order: (column: string, options?: { ascending?: boolean }) => Query; maybeSingle: () => Promise<DbResult<unknown>>;
 };
 type AttendanceClient = {
@@ -104,17 +104,18 @@ export default function AttendanceWorkspace() {
       if (!cid) throw new Error("This account is not registered as the clinic owner.");
       const todayQuery = todayIn("Asia/Kolkata");
       const todayRangeStart = new Date(Date.parse(todayQuery + "T00:00:00+05:30") - 2 * 86400000).toISOString().slice(0, 10);
-      const [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
+      const [employeeResult, sessionResult, currentSessionsResult, openSessionsResult, leaveResult, kioskResult, settingResult] = await Promise.all([
         db.from("clinic_employees").select("id,full_name,role,active,created_at").eq("clinic_id", cid).order("full_name"),
         db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", month + "-01").lte("work_date", monthLastDay(month)).order("work_date", { ascending: false }),
         db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).gte("work_date", todayRangeStart).lte("work_date", todayQuery).order("work_date", { ascending: false }),
+        db.from("clinic_attendance_sessions").select("id,employee_id,work_date,check_in_at,check_out_at,check_in_source,check_out_source").eq("clinic_id", cid).is("check_out_at", null).order("work_date", { ascending: false }),
         db.from("clinic_attendance_leave_requests").select("*").eq("clinic_id", cid).order("created_at", { ascending: false }),
         db.rpc("attendance_list_kiosks"),
         db.from("clinic_settings").select("settings").eq("clinic_id", cid).maybeSingle(),
       ]);
-      for (const result of [employeeResult, sessionResult, currentSessionsResult, leaveResult, kioskResult, settingResult]) if (result.error) throw result.error;
+      for (const result of [employeeResult, sessionResult, currentSessionsResult, openSessionsResult, leaveResult, kioskResult, settingResult]) if (result.error) throw result.error;
       setEmployees((employeeResult.data || []) as Employee[]);
-      const mergedSessions = [...((sessionResult.data || []) as Session[]), ...((currentSessionsResult.data || []) as Session[])];
+      const mergedSessions = [...((sessionResult.data || []) as Session[]), ...((currentSessionsResult.data || []) as Session[]), ...((openSessionsResult.data || []) as Session[])];
       setSessions(Array.from(new Map(mergedSessions.map(row => [row.id, row])).values()));
       setLeaves((leaveResult.data || []) as Leave[]);
       setKiosks((kioskResult.data || []) as Kiosk[]);
