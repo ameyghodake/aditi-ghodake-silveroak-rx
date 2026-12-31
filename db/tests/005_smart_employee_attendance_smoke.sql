@@ -14,7 +14,7 @@ insert into public.clinic_settings(clinic_id,settings) values
  ('71000000-0000-0000-0000-000000000001','{"attendance":{"timezone":"Asia/Kolkata","start_time":"10:30","end_time":"19:00","grace_minutes":10}}'),
  ('71000000-0000-0000-0000-000000000002','{"attendance":{"timezone":"Asia/Kolkata","start_time":"10:30","end_time":"19:00","grace_minutes":10}}');
 
-do $
+do $$
 begin
   if public.attendance_work_date('2026-12-31 02:00:00+05:30','Asia/Kolkata','22:00','06:00') <> date '2026-12-30' then
     raise exception 'Overnight check-in must belong to the shift start date';
@@ -22,7 +22,7 @@ begin
   if public.attendance_work_date('2026-12-31 07:00:00+05:30','Asia/Kolkata','22:00','06:00') <> date '2026-12-31' then
     raise exception 'Check-in after overnight shift end must use the current date';
   end if;
-end $;
+end $$;
 
 create temporary table attendance_ci_state (
   employee_id uuid, locked_employee_id uuid, third_employee_id uuid, session_id uuid, third_session_id uuid,
