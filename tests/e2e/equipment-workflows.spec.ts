@@ -160,15 +160,16 @@ async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
-  const featurePhoto = page.locator(".equipment-photo-feature img");
-  await expect(featurePhoto).toBeVisible();
-  await expect(featurePhoto).toHaveAttribute("loading", "lazy");
-  await expect(featurePhoto).toHaveAttribute("src", /images\.unsplash\.com/);
-  await expect.poll(() => featurePhoto.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+  const visualFeature = page.locator(".equipment-visual-feature");
+  await expect(visualFeature).toBeVisible();
+  await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
+  await expect(visualFeature.locator(".equipment-visual-icons svg")).toHaveCount(4);
+  await expect(page.locator(".equipment-photo-feature, .equipment-photo-feature img")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toHaveCount(0);
   const iconSprite = await page.request.get("/icons.svg");
-  expect(await iconSprite.text()).toContain('id="armchair"');
-  expect(await iconSprite.text()).toContain('id="calendar-check"');
-  await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toBeVisible();
+  for (const icon of ["armchair", "scan", "wind", "wrench", "calendar-check"]) {
+    expect(await iconSprite.text()).toContain(`id="${icon}"`);
+  }
   await expect(page.locator(".equipment-ops-nav svg")).toHaveCount(5);
   const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(motionDuration).toContain("0.18s");
