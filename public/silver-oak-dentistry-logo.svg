@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 400" role="img" aria-labelledby="title desc">
+  <title id="title">Silver Oak Dentistry</title>
+  <desc id="desc">A refined oak leaf surrounding a tooth-shaped negative space, paired with the Silver Oak wordmark and Dentistry descriptor.</desc>
+  <g transform="translate(8 16)">
+    <path fill="#173f35" fill-rule="evenodd" d="M164 20 C137 20 123 43 118 68 C92 51 64 61 56 88 C49 111 65 130 42 149 C19 168 26 197 51 208 C37 233 47 260 75 268 C71 297 96 316 124 307 C139 333 164 340 184 319 C206 338 235 324 239 297 C269 294 282 269 265 245 C290 225 287 197 264 181 C285 154 275 128 250 117 C263 91 245 67 218 69 C209 42 187 22 164 20 Z M164 105 C145 105 134 94 118 97 C99 101 96 120 101 139 C107 163 119 185 133 204 C139 212 147 210 151 200 C157 184 160 167 164 167 C168 167 171 184 177 200 C181 210 189 212 195 204 C209 185 221 163 227 139 C232 120 229 101 210 97 C194 94 183 105 164 105 Z"/>
+    <path d="M164 29 C157 57 146 78 128 95 M143 72 C118 72 98 83 88 103 M133 94 C109 105 92 121 84 140 M186 71 C207 73 225 84 236 101 M195 94 C220 105 238 122 246 142" fill="none" stroke="#b89156" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <g fill="#173f35">
+    <text x="365" y="222" font-family="Georgia, 'Times New Roman', serif" font-size="160" font-weight="400" letter-spacing="-5">Silver Oak</text>
+    <text x="835" y="302" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="500" letter-spacing="15">DENTISTRY</text>
+  </g>
+  <g fill="none" stroke="#b89156" stroke-width="3"><path d="M390 288 H570"/><path d="M1100 288 H1280"/></g>
+</svg>
