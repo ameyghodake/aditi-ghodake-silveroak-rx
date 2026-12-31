@@ -606,7 +606,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     </div>
     <nav className="equipment-ops-nav" aria-label="Equipment operations sections">
       {([
-        ["overview", "Overview"], ["maintenance", "Maintenance"], ["breakdowns", "Breakdowns"],
+        ["overview", "Summary"], ["maintenance", "Maintenance"], ["breakdowns", "Breakdowns"],
         ["assurance", "Warranty & calibration"], ["costs", "Costs & reports"],
       ] as [Section, string][]).map(([value, title]) =>
         <button type="button" key={value} className={section === value ? "is-active" : ""} aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}>{title}</button>
