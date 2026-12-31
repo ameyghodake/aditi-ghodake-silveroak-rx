@@ -60,6 +60,12 @@ begin
   select count(*) into v_count from public.attendance_kiosk_employees(st.kiosk_token);
   if v_count <> 3 then raise exception 'Kiosk should list only the three active employees in its clinic'; end if;
 
+  -- Missing and incorrect PINs must never authenticate.
+  response_value := public.attendance_kiosk_action(st.kiosk_token,st.employee_id,null,gen_random_uuid());
+  if coalesce((response_value->>'ok')::boolean,true) then raise exception 'NULL PIN unexpectedly authenticated'; end if;
+  response_value := public.attendance_kiosk_leave_request(st.kiosk_token,st.employee_id,null,(now() at time zone 'Asia/Kolkata')::date+5,(now() at time zone 'Asia/Kolkata')::date+5,'SICK','FULL_DAY','');
+  if coalesce((response_value->>'ok')::boolean,true) then raise exception 'NULL PIN unexpectedly submitted leave'; end if;
+
   -- Anonymous kiosk check-in uses database time and a bcrypt-verified PIN.
   response_value := public.attendance_kiosk_action(st.kiosk_token,st.employee_id,'123456',request_key);
   if coalesce((response_value->>'ok')::boolean,false) is not true or response_value->>'event' <> 'CHECK_IN' then
