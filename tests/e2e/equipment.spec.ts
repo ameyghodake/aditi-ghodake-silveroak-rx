@@ -24,6 +24,9 @@ test("equipment workspace is linked from the private clinical workspace, not the
   const equipmentLink = page.locator(".equipment-nav-link");
   await expect(equipmentLink).toBeVisible();
   await expect(equipmentLink).toHaveAttribute("href", "equipment.html");
+  await expect(equipmentLink.locator("xpath=..")).toHaveClass(/sidebar-modules/);
+  await expect(page.locator("#nav .equipment-nav-link")).toHaveCount(0);
+  await expect(page.getByText("CLINIC MODULES")).toBeVisible();
   await page.goto("/equipment.html");
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
 
