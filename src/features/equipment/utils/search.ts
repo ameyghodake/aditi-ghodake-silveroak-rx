@@ -17,7 +17,6 @@ export interface EquipmentSearchRecord {
 }
 
 interface SearchField {
-  value: string;
   normalized: string;
   compact: string;
   tokens: string[];
@@ -170,7 +169,7 @@ function buildSearchClauses(query: string): SearchClause[] {
       }));
 
     if (fuzzyAlias) {
-      clauses.push({ alternatives: [...group], fuzzy: true });
+      clauses.push({ alternatives: [...group], fuzzy: false });
       remaining = remaining.filter((token) => token !== fuzzyAlias);
     }
   }
@@ -185,7 +184,6 @@ function buildSearchClauses(query: string): SearchClause[] {
 function createSearchFields(record: EquipmentSearchRecord): SearchField[] {
   return (Object.keys(FIELD_WEIGHTS) as (keyof EquipmentSearchRecord)[])
     .map((key) => ({
-      value: record[key] ?? "",
       normalized: normalizeEquipmentSearchText(record[key] ?? ""),
       compact: compact(record[key] ?? ""),
       tokens: normalizeEquipmentSearchText(record[key] ?? "").split(" ").filter(Boolean),
