@@ -641,7 +641,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
         </div>
         <figure className="equipment-photo-feature">
-          <img src="https://images.unsplash.com/photo-1770321119305-f191c09c5801?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=3000" alt="Dental treatment equipment and instruments in a modern clinic" width="1200" height="480" loading="lazy" decoding="async" />
+          <img src="https://images.unsplash.com/photo-1770321119305-f191c09c5801?auto=format&fit=crop&fm=jpg&ixid=NHwxMjA3fDA%3D&ixlib=rb-4.1.0&q=60&w=1200" alt="Dental treatment equipment and instruments in a modern clinic" width="1200" height="480" loading="lazy" decoding="async" />
           <figcaption><span>CLINICAL EQUIPMENT · CARE &amp; READINESS</span><a href="https://unsplash.com/photos/dental-equipment-with-monitor-and-tools-u-z6s-gnYDQ" target="_blank" rel="noopener noreferrer">Photo by Werapinthorn Jaijan on Unsplash</a></figcaption>
         </figure>
         <div className="equipment-ops-grid">
