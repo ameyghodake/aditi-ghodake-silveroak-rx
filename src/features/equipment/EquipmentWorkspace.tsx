@@ -204,7 +204,8 @@ export default function EquipmentWorkspace() {
 
   const visibleAssets = useMemo(() => assets.filter((asset) => {
     const term = query.trim().toLowerCase();
-    const matchesTerm = !term || [asset.name, asset.asset_code, asset.manufacturer, asset.model, asset.serial_number]
+    const categoryName = categories.find((item) => item.id === asset.category_id)?.name ?? "";
+    const matchesTerm = !term || [asset.name, asset.asset_code, asset.manufacturer, asset.model, asset.serial_number, categoryName]
       .some((value) => value?.toLowerCase().includes(term));
     const matchesCategory = categoryFilter === "ALL" || asset.category_id === categoryFilter;
     const matchesLocation = locationFilter === "ALL" || asset.location_id === locationFilter;
@@ -213,7 +214,7 @@ export default function EquipmentWorkspace() {
     if (sortBy === "asset_code") return a.asset_code.localeCompare(b.asset_code);
     if (sortBy === "purchase_date") return (b.purchase_date ?? "").localeCompare(a.purchase_date ?? "");
     return a.name.localeCompare(b.name);
-  }), [assets, query, statusFilter, categoryFilter, locationFilter, sortBy]);
+  }), [assets, categories, query, statusFilter, categoryFilter, locationFilter, sortBy]);
 
   useEffect(() => {
     if (!client || !clinicId || !selected) {
@@ -425,6 +426,17 @@ export default function EquipmentWorkspace() {
     setBusy(false);
     if (authError) setError(authError.message);
     setPassword("");
+  }
+
+  function browseEquipment(searchTerm: string) {
+    setWorkspaceView("registry");
+    setShowForm(false);
+    setSelected(null);
+    setQuery(searchTerm);
+    setStatusFilter("ALL");
+    setCategoryFilter("ALL");
+    setLocationFilter("ALL");
+    setSortBy("name");
   }
 
   function openCreate() {
@@ -763,7 +775,7 @@ export default function EquipmentWorkspace() {
         <div className="equipment-master-list"><span>{categories.length} categories</span><span>{locations.length} locations</span></div>
       </section>}
       </>}
-      {client && workspaceView === "overview" && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={() => { setWorkspaceView("registry"); openCreate(); }} />}
+      {client && workspaceView === "overview" && <EquipmentOperations client={client} assets={assets} onRefreshAssets={() => load(client)} onRegisterEquipment={() => { setWorkspaceView("registry"); openCreate(); }} onBrowseEquipment={browseEquipment} />}
       {activeAsset && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}><section className="equipment-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-detail-title"><button className="equipment-close" onClick={() => setSelected(null)} aria-label="Close equipment details">×</button><span className="equipment-kicker">EQUIPMENT 360 · ASSET PROFILE</span><h2 id="equipment-detail-title">{activeAsset.name}</h2><p className="equipment-asset-code">{activeAsset.asset_code}</p><div className="equipment-profile-identity"><span>{[activeAsset.manufacturer, activeAsset.model].filter(Boolean).join(" · ") || "Manufacturer details not recorded"}</span><span>{locations.find((item) => item.id === activeAsset.location_id)?.name ?? "Location not assigned"}</span><span>{(activeAsset.condition || "UNKNOWN").replaceAll("_", " ")}</span></div>{qrDataUrl && <div className="equipment-qr-label"><div><span className="equipment-kicker">SILVER OAK DENTISTRY</span><h3>{activeAsset.name}</h3><b>{activeAsset.asset_code}</b><small>Scan after signing in to open this equipment profile.</small></div><img src={qrDataUrl} alt={"QR code for " + activeAsset.name} /><button type="button" className="equipment-quiet" onClick={() => window.print()}>Print QR label</button></div>}<span className={"equipment-status status-" + activeAsset.status.toLowerCase()}>{statusLabels[activeAsset.status]}</span>
       <nav className="equipment-profile-tabs" aria-label="Equipment 360 sections">
         {([["overview","Overview","chart-column"],["maintenance","Maintenance","calendar-check"],["service","Breakdowns","wrench"],["assurance","Warranty & calibration","shield-check"],["documents","Documents","clipboard-check"],["costs","Costs","gauge"],["activity","Activity","activity"]] as [EquipmentProfileTab,string,import("./EquipmentIcon").EquipmentIconName][]).map(([value,title,icon]) => <button key={value} type="button" className={profileTab===value?"is-active":""} aria-current={profileTab===value?"page":undefined} onClick={() => setProfileTab(value)}><EquipmentIcon name={icon} />{title}</button>)}
