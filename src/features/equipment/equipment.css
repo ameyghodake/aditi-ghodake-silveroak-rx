@@ -807,7 +807,7 @@
 .equipment-name-link{display:inline-flex;align-items:center;gap:8px}.equipment-name-link svg{color:#779382}
 .equipment-empty-icon{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#edf2e9;color:#6d8c78}
 .equipment-ops-card h3{display:flex;align-items:center;gap:8px}.equipment-ops-card h3 svg{color:#789783}
-.equipment-photo-feature{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;min-height:180px;margin:0 0 4px;overflow:hidden;background:#e8ede5;border:1px solid #e5e7df}
+.equipment-photo-feature{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;min-height:180px;margin:0 0 4px;overflow:hidden;background:#e8ede5;border:1px solid #e5e7df;border-radius:var(--so-eq-radius-md)}
 .equipment-photo-feature img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 54%}
 .equipment-photo-feature::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(0deg,rgba(16,42,42,.68),transparent);pointer-events:none}
 .equipment-photo-feature figcaption{position:relative;z-index:1;display:flex;align-items:end;justify-content:space-between;gap:16px;width:100%;padding:20px 22px;color:#fff;font-size:9px;font-weight:700;letter-spacing:1.2px}
