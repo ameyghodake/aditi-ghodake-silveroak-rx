@@ -345,6 +345,11 @@ test("overview equipment shortcuts open their matching registry results and main
     );
   }, clinicId);
 
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await page.locator(".equipment-panel-heading button").locator("svg").click();
+  await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
+
   await page.locator(".equipment-visual-shortcut").filter({ has: page.locator('use[href$="#armchair"]') }).locator("svg").click();
   await expect(page.getByLabel("Search equipment")).toHaveValue("chair");
   await expect(page.getByRole("row", { name: /SO-CHAIR-001/ })).toBeVisible();
