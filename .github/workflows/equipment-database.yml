@@ -60,9 +60,9 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
       - name: Verify migration 004 is rerunnable
+        run: psql -v ON_ERROR_STOP=1 -f db/migrations/004_equipment_operations.sql
       - name: Verify migration 005 is rerunnable
         run: psql -v ON_ERROR_STOP=1 -f db/migrations/005_smart_employee_attendance.sql
-        run: psql -v ON_ERROR_STOP=1 -f db/migrations/004_equipment_operations.sql
       - name: Exercise equipment RLS, recurrence, maintenance, breakdown and return-to-service
         run: psql -v ON_ERROR_STOP=1 -f db/tests/004_equipment_operations_smoke.sql
       - name: Exercise attendance kiosk security, leave, corrections and tenant isolation
