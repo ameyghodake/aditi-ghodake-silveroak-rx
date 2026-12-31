@@ -160,6 +160,14 @@ async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
+  const featurePhoto = page.locator(".equipment-photo-feature img");
+  await expect(featurePhoto).toBeVisible();
+  await expect(featurePhoto).toHaveAttribute("loading", "lazy");
+  await expect(featurePhoto).toHaveAttribute("src", /images\\.unsplash\\.com/);
+  await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toBeVisible();
+  await expect(page.locator(".equipment-ops-nav svg")).toHaveCount(5);
+  const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
+  expect(motionDuration).toContain("0.18s");
 }
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
