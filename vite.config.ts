@@ -17,6 +17,7 @@ export default defineConfig({
         legacy: `${rootDir}legacy.html`,
         prescriptionRuntime: `${rootDir}prescription-runtime.html`,
         equipment: `${rootDir}equipment.html`,
+        attendance: `${rootDir}attendance.html`,
       },
     },
   },
