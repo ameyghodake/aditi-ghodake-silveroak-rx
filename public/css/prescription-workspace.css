@@ -555,10 +555,26 @@ body {
     padding: 8px 10px;
   }
 
+  .app-sidebar nav button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 2px;
+  }
+
   .app-sidebar nav button span:not(.ic),
-  .app-sidebar nav button .full,
-  .app-sidebar nav button .short {
+  .app-sidebar nav button .full {
     display: none;
+  }
+
+  .app-sidebar nav button span.short {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font-size: 8px;
+    line-height: 1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .app-sidebar nav button .ic {
