@@ -83,7 +83,7 @@ function paperHTML(r) {
    ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(rxAdviceText(r.advice)).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(doctor.name || s.doc)}</b><br><small>${esc(doctor.qualification || s.qual)}</small></div>
-   <div class="ft">${esc(window.SILVER_OAK_PROFILE?.identity?.trustBadge || "Silver Oak Dentistry")} · Patients by appointment only</div>`;
+   <div class="ft">Get well soon · ${esc(window.SILVER_OAK_PROFILE?.identity?.name || s.clinic)} · Patients by appointment only</div>`;
 }
 function renderPaper() {
   const r = curRx(), w = allergyWarnings();
