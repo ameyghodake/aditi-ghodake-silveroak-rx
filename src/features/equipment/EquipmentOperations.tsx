@@ -649,19 +649,19 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
             <p>Everything that keeps your clinic running, in one place.</p>
           </div>
           <div className="equipment-visual-shortcuts" role="group" aria-label="Quick equipment shortcuts">
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Browse dental chair equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Dental chairs">
               <EquipmentIcon name="armchair" size={23} />
               <span>Dental chairs</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Browse imaging equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Imaging">
               <EquipmentIcon name="scan" size={23} />
               <span>Imaging</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Browse air system equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Air systems">
               <EquipmentIcon name="wind" size={23} />
               <span>Air systems</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Open equipment maintenance">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Maintenance">
               <EquipmentIcon name="wrench" size={23} />
               <span>Maintenance</span>
             </button>
