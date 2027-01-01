@@ -7,8 +7,8 @@ function drawRx(ctx, W, H, r, paint) {
   const rect = (x, yy, w, h, c) => { if (paint) { ctx.fillStyle = c; ctx.fillRect(x, yy, w, h) } };
   rect(0, 0, W, H, '#fff'); rect(0, 0, W, 20, '#0c232f');
   y = 130;
-  ln(identity.name || s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);
-  ln(`${doctor.name || s.doc}${doctor.qualification ? ', ' + doctor.qualification : ''}${s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
+  ln(identity.name || s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);\n  if (identity.alternateName) ln(identity.alternateName, W / 2, `26px ${SANS}`, '#4d6370', 'center', 32);\n  if (identity.subtitle) ln(identity.subtitle, W / 2, `22px ${SANS}`, '#6b7f8a', 'center', 28);
+  ln(`${doctor.name || s.doc}${doctor.qualification ? ', ' + doctor.qualification : ''}${!r.doctor && s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
   ln(`${branch.address || s.addr}${branch.phone ? '   ·   ' + branch.phone : ''}`, W / 2, `26px ${SANS}`, '#6b7f8a', 'center', 32);
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
@@ -43,7 +43,7 @@ function drawRx(ctx, W, H, r, paint) {
   y = H - 235; ln(doctor.name || s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
   ln(doctor.qualification || s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
   if (paint) { ctx.fillStyle = '#dfe5e8'; for (let x = M; x < W - M; x += 18)ctx.fillRect(x, H - 135, 9, 2) }
-  y = H - 85; ln(`Get well soon  ·  ${identity.name || s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
+  y = H - 85; ln(`${identity.trustBadge || 'Get well soon'}  ·  ${identity.name || s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
   return end;
 }
 function rxCanvas(r) {
