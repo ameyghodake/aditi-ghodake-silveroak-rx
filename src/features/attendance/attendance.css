@@ -389,3 +389,372 @@
 .att-status.inactive {
   color: #626d65;
 }
+
+/* Silver Oak refined palette — shared visual language with prescription and equipment. */
+:root {
+  --att-forest: #286f72;
+  --att-forest-deep: #142d3a;
+  --att-blue: #23475b;
+  --att-cream: #f3f5f4;
+  --att-paper: #fffefc;
+  --att-sage: #e6f0ef;
+  --att-muted: #5e7178;
+  --att-ink: #203742;
+  --att-line: #dce6e5;
+  --att-gold: #b58b5c;
+  --att-shadow: 0 12px 36px rgba(20, 45, 58, .065);
+}
+
+.att-shell,
+.att-kiosk,
+.att-login,
+.att-loading {
+  color: var(--att-ink);
+}
+
+.att-shell,
+.att-main,
+.att-kiosk,
+.att-login {
+  background: var(--att-cream);
+}
+
+.att-sidebar {
+  color: #eff6f5;
+  background: #142d3a;
+  border-right: 1px solid rgba(255, 255, 255, .08);
+}
+
+.att-brand-mark {
+  color: #dcece9;
+  background: rgba(255, 255, 255, .09);
+  border-color: rgba(255, 255, 255, .2);
+}
+
+.att-brand small,
+.att-nav-label {
+  color: #a9c6c3;
+}
+
+.att-kicker {
+  color: #54757a;
+}
+
+.att-sidebar nav button,
+.att-sidebar-bottom button {
+  color: #c5d7d5;
+}
+
+.att-sidebar nav button:hover,
+.att-sidebar-bottom button:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .09);
+}
+
+.att-sidebar nav button.active {
+  color: #fff;
+  background: #24505c;
+  box-shadow: inset 3px 0 #8ac0b8;
+}
+
+.att-sidebar-bottom {
+  border-top-color: rgba(224, 239, 237, .16);
+}
+
+.att-sidebar-bottom > span,
+.att-sidebar-bottom a {
+  color: #c0d4d1;
+}
+
+.att-topbar {
+  border-bottom-color: var(--att-line);
+}
+
+.att-topbar h1,
+.att-section-heading h2,
+.att-login-card h1,
+.att-kiosk-head h1,
+.att-panel-head h3,
+.att-date-detail h3,
+.att-modal h2 {
+  color: var(--att-forest-deep);
+}
+
+.att-topbar p,
+.att-section-heading p,
+.att-panel-head p,
+.att-muted,
+.att-empty p,
+.att-login-card p,
+.att-kiosk-head p,
+.att-modal p {
+  color: var(--att-muted);
+}
+
+.att-metrics article,
+.att-panel,
+.att-login-card,
+.att-kiosk-panel,
+.att-modal {
+  background: var(--att-paper);
+  border-color: var(--att-line);
+  box-shadow: var(--att-shadow);
+}
+
+.att-metrics article span {
+  color: #50666d;
+}
+
+.att-metrics article strong {
+  color: var(--att-forest);
+}
+
+.att-metrics article small,
+.att-person small,
+.att-time-cell small,
+.att-calendar-grid > b,
+.att-kiosk-hint,
+.att-kiosk-foot {
+  color: #596e75;
+}
+
+.att-person b,
+.att-leave-mini b,
+.att-kiosk-row span,
+.att-time-cell b,
+.att-month-totals b {
+  color: #2d4650;
+}
+
+.att-avatar {
+  color: #1f5d60;
+  background: #e1efec;
+}
+
+.att-status.working,
+.att-status.approved {
+  color: #245f4e;
+  background: #e3f1eb;
+}
+
+.att-status.checked-out {
+  color: #285772;
+  background: #e5eff4;
+}
+
+.att-status.on-leave,
+.att-status.pending {
+  color: #815820;
+  background: #f7efdf;
+}
+
+.att-status.absent,
+.att-status.rejected {
+  color: #98483d;
+  background: #f8e9e5;
+}
+
+.att-status.not-yet-in {
+  color: #566c73;
+  background: #edf1f1;
+}
+
+.att-status.inactive {
+  color: #59696f;
+  background: #ecefef;
+}
+
+.att-primary,
+.att-approve,
+.att-kiosk-action {
+  color: #fff;
+  background: #286f72;
+}
+
+.att-primary:hover,
+.att-approve:hover,
+.att-kiosk-action:hover {
+  color: #fff;
+  background: #1e6063;
+}
+
+.att-secondary,
+.att-kiosk-link,
+.att-secondary-link {
+  color: #285f65;
+  background: #f9fbfa;
+  border-color: #cbdad8;
+}
+
+.att-secondary:hover,
+.att-kiosk-link:hover,
+.att-secondary-link:hover {
+  color: #174f55;
+  background: #eaf2f1;
+  border-color: #a9c7c3;
+}
+
+.att-text-button {
+  color: #286f72;
+}
+
+.att-text-button:hover {
+  color: #174f55;
+}
+
+.att-icon-button {
+  color: #285f65;
+  border-color: #cbdad8;
+  background: #fff;
+}
+
+.att-icon-button:hover {
+  border-color: #9dbfbb;
+  background: #edf5f3;
+}
+
+.att-shell label,
+.att-login label,
+.att-kiosk label,
+.att-modal label {
+  color: #3e5b63;
+}
+
+.att-shell input,
+.att-shell select,
+.att-shell textarea,
+.att-login input,
+.att-kiosk input,
+.att-kiosk select,
+.att-kiosk textarea,
+.att-modal input,
+.att-modal textarea {
+  color: #203742;
+  background: #fff;
+  border-color: #cbdad8;
+}
+
+.att-shell input::placeholder,
+.att-kiosk input::placeholder,
+.att-modal input::placeholder {
+  color: #6e8086;
+  opacity: 1;
+}
+
+.att-shell input:focus,
+.att-shell select:focus,
+.att-shell textarea:focus,
+.att-login input:focus,
+.att-kiosk input:focus,
+.att-kiosk select:focus,
+.att-kiosk textarea:focus,
+.att-modal input:focus,
+.att-modal textarea:focus {
+  border-color: #286f72;
+  box-shadow: 0 0 0 3px rgba(40, 111, 114, .14);
+}
+
+.att-check input {
+  accent-color: #286f72;
+}
+
+.att-token-reveal {
+  border-color: #c8ddda;
+  background: #e8f2f0;
+}
+
+.att-token-reveal b,
+.att-token-reveal p {
+  color: #285b62;
+}
+
+.att-token-reveal code {
+  color: #173d49;
+}
+
+.att-calendar-grid > b {
+  color: #5c7379;
+}
+
+.att-calendar-grid > button {
+  color: #2d4650;
+  background: #fff;
+  border-color: #e0e8e6;
+}
+
+.att-calendar-grid > button:hover,
+.att-calendar-grid > button.selected {
+  border-color: #87b5af;
+  background: #edf5f3;
+}
+
+.att-calendar-grid > button small {
+  color: #805e30;
+}
+
+.att-calendar-grid > button i {
+  color: #60757b;
+}
+
+.att-month-totals > div {
+  background: #f0f4f3;
+}
+
+.att-month-totals b {
+  color: #2d4650;
+}
+
+.att-month-totals span,
+.att-month-totals strong {
+  color: #596e75;
+}
+
+.att-first-run {
+  border-color: #cbdedb;
+  background: #e8f2f0;
+}
+
+.att-first-run h3 {
+  color: #173d49;
+}
+
+.att-first-run p,
+.att-device-steps p,
+.att-token-reveal p {
+  color: #4d6870;
+}
+
+.att-device-steps > span {
+  color: #1e5f63;
+  background: #d8eae6;
+}
+
+.att-modal-backdrop {
+  background: rgba(14, 37, 49, .58);
+  backdrop-filter: none;
+}
+
+.att-error,
+.att-alert,
+.att-feedback.error {
+  color: #923f36;
+}
+
+.att-shell button:focus-visible,
+.att-shell a:focus-visible,
+.att-kiosk button:focus-visible,
+.att-kiosk a:focus-visible,
+.att-login button:focus-visible {
+  outline: 3px solid #3d8280;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .att-content,
+  .att-modal,
+  .att-sidebar,
+  .att-shell button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
