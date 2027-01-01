@@ -55,7 +55,7 @@ test("production homepage is a customer-facing clinic website with working conta
   );
   expect(illustrationSources.every(source => !source.startsWith("/")),
     "homepage illustrations must use base-path-safe relative URLs").toBe(true);
-  await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
+  await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("By appointment");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
   await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
   await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(1);
