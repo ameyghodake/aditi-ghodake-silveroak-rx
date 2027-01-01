@@ -1,4 +1,4 @@
-import { clinicServices, clinicLocations } from "../../../content/homepage";
+import { clinicServices } from "../../../content/homepage";
 import "./ClinicServicesSection.css";
 
 export default function ClinicServicesSection() {
