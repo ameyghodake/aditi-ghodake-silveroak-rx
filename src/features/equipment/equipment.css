@@ -847,3 +847,17 @@
 .equipment-auth-card > small {
   color: #5e7065;
 }
+/* WCAG AA: strengthen secondary equipment text while retaining sage and cream surfaces. */
+.equipment-wordmark small,
+.equipment-top-actions,
+.equipment-main-nav button,
+.equipment-ops-card-title p,
+.equipment-muted,
+.equipment-ops-footnote,
+.equipment-footer {
+  color: #5e7065;
+}
+
+.equipment-visual-copy > span {
+  color: #526f5d;
+}
