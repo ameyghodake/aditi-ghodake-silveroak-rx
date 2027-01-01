@@ -877,3 +877,8 @@
 .equipment-qr-label small {
   color: #596c60;
 }
+.equipment-asset-code,
+.equipment-details dt,
+.equipment-profile-identity span {
+  color: #596c60;
+}
