@@ -838,3 +838,12 @@
 .equipment-search-hint{display:block;min-width:0;color:#87948a;font-size:9px;line-height:1.4}
 @media(max-width:900px){.equipment-search-control{grid-column:1/-1}}
 @media(max-width:600px){.equipment-search-control{grid-column:auto}.equipment-search-hint{font-size:9px}}
+/* WCAG AA: keep the private sign-in screen's secondary copy readable. */
+.equipment-kicker {
+  color: #5b7466;
+}
+
+.equipment-auth-card > p,
+.equipment-auth-card > small {
+  color: #5e7065;
+}
