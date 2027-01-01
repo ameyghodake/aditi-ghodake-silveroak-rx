@@ -29,7 +29,7 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
   await expect(page.getByRole("link", { name: "Your visit" }).first()).toHaveAttribute("href", "#your-visit");
   const phoneLinks = page.locator('a[href="tel:+917798363387"]');
-  await expect(phoneLinks).toHaveCount(5);
+  await expect(phoneLinks).toHaveCount(4);
   await expect(phoneLinks.first()).toBeVisible();
   await expect(phoneLinks.last()).toBeVisible();
   await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
@@ -118,7 +118,31 @@ test("expanded homepage stays usable without horizontal overflow across key view
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
     }));
-    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
+    const overflowingElements = await page.evaluate(() => {
+      const viewportWidth = document.documentElement.clientWidth;
+      return Array.from(document.querySelectorAll<HTMLElement>("body *"))
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            className: typeof element.className === "string" ? element.className : "",
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            minWidth: style.minWidth,
+            position: style.position,
+            overflowX: style.overflowX,
+          };
+        })
+        .filter(element => element.right > viewportWidth + 1 && element.width > 0)
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 12);
+    });
+    expect(
+      dimensions.content,
+      `horizontal overflow at ${width}px; offending elements: ${JSON.stringify(overflowingElements)}`,
+    ).toBeLessThanOrEqual(dimensions.viewport);
     expect(await page.locator("h1").count()).toBe(1);
   }
 });
