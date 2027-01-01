@@ -8,7 +8,8 @@ function drawRx(ctx, W, H, r, paint) {
   rect(0, 0, W, H, '#fff'); rect(0, 0, W, 20, '#0c232f');
   y = 130;
   ln(identity.name || s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);
-  if (identity.alternateName) ln(identity.alternateName, W / 2, `26px ${SANS}`, '#4d6370', 'center', 32);\n  if (identity.subtitle) ln(identity.subtitle, W / 2, `22px ${SANS}`, '#6b7f8a', 'center', 28);
+  if (identity.alternateName) ln(identity.alternateName, W / 2, `26px ${SANS}`, '#4d6370', 'center', 32);
+  if (identity.subtitle) ln(identity.subtitle, W / 2, `22px ${SANS}`, '#6b7f8a', 'center', 28);
   ln(`${doctor.name || s.doc}${doctor.qualification ? ', ' + doctor.qualification : ''}${!r.doctor && s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
   ln(`${branch.address || s.addr}${branch.phone ? '   ·   ' + branch.phone : ''}`, W / 2, `26px ${SANS}`, '#6b7f8a', 'center', 32);
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
