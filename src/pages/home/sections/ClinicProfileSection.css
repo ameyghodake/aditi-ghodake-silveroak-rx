@@ -1,20 +1,20 @@
 .clinic-profile-section{padding:clamp(64px,8vw,112px) 24px;background:#f2f1e9;color:#142b2b}
 .clinic-profile-shell{max-width:1180px;margin:0 auto}
 .clinic-profile-heading{max-width:680px;margin-bottom:36px}
-.clinic-profile-eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:#6a806f;text-transform:uppercase}
+.clinic-profile-eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;color:#52685a;text-transform:uppercase}
 .clinic-profile-heading h2{font:500 clamp(32px,4vw,52px)/1.08 Georgia,serif;margin:14px 0}
-.clinic-profile-heading h2 em{display:block;color:#66816d;font-weight:400}
+.clinic-profile-heading h2 em{display:block;color:#52685a;font-weight:400}
 .clinic-profile-heading>p:last-child{color:#596b61;line-height:1.7}
 .clinic-profile-team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .clinic-profile-doctor{display:flex;gap:16px;align-items:flex-start;padding:20px;background:#fff;border:1px solid #e1e5dc;border-radius:16px}
 .clinic-profile-doctor-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:50%;background:#e8eee6;color:#345746;font-weight:700}
 .clinic-profile-doctor h3{font-size:15px;margin:0 0 5px}
 .clinic-profile-doctor p{font-size:12px;line-height:1.55;margin:0 0 6px;color:#56675e}
-.clinic-profile-doctor small{font-size:11px;color:#718274}
+.clinic-profile-doctor small{font-size:11px;color:#52685a}
 .clinic-profile-locations{margin-top:64px}
 .clinic-profile-location-heading{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:18px}
 .clinic-profile-location-heading h3{font:500 clamp(25px,3vw,36px)/1.15 Georgia,serif;margin:8px 0}
-.clinic-profile-location-heading>span{font-size:12px;color:#647b67}
+.clinic-profile-location-heading>span{font-size:12px;color:#52685a}
 .clinic-profile-location-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .clinic-profile-location{padding:20px;border:1px solid #dfe4db;border-radius:14px;background:#fafaf6;min-width:0}
 .clinic-profile-location h4{font-size:15px;margin:0 0 10px}
@@ -24,4 +24,4 @@
 @media(max-width:720px){.clinic-profile-team{grid-template-columns:1fr}.clinic-profile-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.clinic-profile-location-heading{display:block}.clinic-profile-location-heading>span{display:block;margin-top:10px}}
 @media(max-width:480px){.clinic-profile-location-grid{grid-template-columns:1fr}.clinic-profile-section{padding-inline:18px}}
 
-.clinic-profile-wifi{font-size:12px;color:#667c6d;margin-top:10px}
+.clinic-profile-wifi{font-size:12px;color:#52685a;margin-top:10px}
