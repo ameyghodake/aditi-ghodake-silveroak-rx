@@ -58,7 +58,7 @@ function paperHTML(r) {
   const doctor = r.doctor || { name: s.doc, qualification: s.qual };
   const branch = r.branch || { address: s.addr, phone: s.phone };
   return `
-   <div class="hd"><div class="cn">${esc(s.clinic)}</div>
+   <div class="hd"><img src="tooth.svg" alt="" width="30" height="30"><div class="cn">${esc(window.SILVER_OAK_PROFILE?.identity?.name || s.clinic)}</div><div class="dn">${esc(window.SILVER_OAK_PROFILE?.identity?.alternateName || "Dr Kavathekar Dental")}</div><small>${esc(window.SILVER_OAK_PROFILE?.identity?.subtitle || "")}</small>
     <div class="dn"><b>${esc(doctor.name || s.doc)}</b>${doctor.qualification ? `, ${esc(doctor.qualification)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
     <small>${esc(branch.address || s.addr)}${branch.phone ? ' · ' + esc(branch.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || rxText('Patient name')}</b>${p.age ? `, ${esc(p.age)} ${esc(rxText('yrs'))}` : ''}${p.gender ? `, ${esc(rxText(p.gender))}` : ''}</span><span>${esc(r.date)}</span></div>
@@ -70,7 +70,7 @@ function paperHTML(r) {
    ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(rxAdviceText(r.advice)).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
    <div class="sig"><b>${esc(doctor.name || s.doc)}</b><br><small>${esc(doctor.qualification || s.qual)}</small></div>
-   <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
+   <div class="ft">${esc(window.SILVER_OAK_PROFILE?.identity?.trustBadge || "Silver Oak Dentistry")} · Patients by appointment only</div>`;
 }
 function renderPaper() {
   const r = curRx(), w = allergyWarnings();
