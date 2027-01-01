@@ -861,3 +861,6 @@
 .equipment-visual-copy > span {
   color: #526f5d;
 }
+.equipment-ops-card .equipment-muted {
+  color: #5e7065;
+}
