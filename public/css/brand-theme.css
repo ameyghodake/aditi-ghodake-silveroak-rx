@@ -601,3 +601,6 @@ label,
 #t-settings .btn.sec {
   color: #5e7065 !important;
 }
+#t-history #hList > p.note {
+  color: #5e7065 !important;
+}
