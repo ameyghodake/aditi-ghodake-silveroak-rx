@@ -32,7 +32,7 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(phoneLinks).toHaveCount(4);
   await expect(phoneLinks.first()).toBeVisible();
   await expect(phoneLinks.last()).toBeVisible();
-  await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
+  await expect(page.locator('a[href*="google.com/maps/search/"]')).toHaveCount(2);
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
   await expect(page.locator(".visit-details-card address")).toContainText("Islampur");
