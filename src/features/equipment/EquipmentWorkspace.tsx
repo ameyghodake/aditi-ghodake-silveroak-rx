@@ -619,7 +619,7 @@ export default function EquipmentWorkspace() {
         const parseDateField = (field: string) => {
           const value = (row[field] ?? "").trim();
           if (!value) return null;
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
             throw new Error("Row " + rowNumber + ": " + field + " must use YYYY-MM-DD format.");
           }
           const date = new Date(value + "T00:00:00.000Z");
@@ -677,7 +677,7 @@ export default function EquipmentWorkspace() {
       status: asset.status, condition: asset.condition ?? "UNKNOWN", notes: asset.notes,
     }));
     const csv = serializeCsv(rows);
-    const url = URL.createObjectURL(new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "silver-oak-equipment-inventory.csv";

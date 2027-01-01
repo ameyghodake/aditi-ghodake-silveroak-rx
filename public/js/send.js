@@ -22,6 +22,7 @@ function clinicReady() {
 }
 function validate(needPhone) {
   if (!clinicReady()) return null;
+  if (restoreAllergy()) return null;   // let the doctor review before anything is saved or sent
   const r = curRx();
   if (!r.patient.name) { toast('Enter the patient name'); return null }
   if (!r.meds.length) { toast('Add at least one medicine'); return null }
@@ -59,31 +60,27 @@ $('atShare').onclick = async () => {
   try { await navigator.share({ files: [new File([lastPDF.blob], lastPDF.name, { type: 'application/pdf' })], title: 'Prescription' }) } catch (e) { }
 };
 $('atAgain').onclick = () => { if (!lastPDF) return; const a = document.createElement('a'); a.href = URL.createObjectURL(lastPDF.blob); a.download = lastPDF.name; a.click() };
-async function sendPDF(r) {
-  const w = allergyWarnings();
-  if (w.length && !confirm('Allergy warning for: ' + w.join(', ') + '\nSend anyway?')) return;
-  if (await deliverPDF(r)) markSent(r);
-}
+const allergyOk = action => { const w = allergyWarnings(); return !w.length || confirm('Allergy warning for: ' + w.join(', ') + '\n' + action + ' anyway?') };
+async function sendPDF(r) { if (await deliverPDF(r)) markSent(r) }
 let busy = false;
 const guard = fn => async () => { if (busy) return; busy = true; try { await fn() } finally { busy = false } };
 const needConsent = () => { if ($('consent').checked) return false; toast('Tick the box to confirm the patient agrees to receive it on WhatsApp'); $('consent').focus(); return true };
-$('sendPDF').onclick = guard(async () => { const r = validate(true); if (!r || needConsent()) return; persist(r); $('consent').checked = false; await sendPDF(r) });
+$('sendPDF').onclick = guard(async () => { const r = validate(true); if (!r || needConsent() || !allergyOk('Send')) return; persist(r); $('consent').checked = false; await sendPDF(r) });
 $('sendTxt').onclick = guard(async () => {
   const r = validate(true); if (!r || needConsent()) return;
-  const w = allergyWarnings();
-  if (w.length && !confirm('Allergy warning for: ' + w.join(', ') + '\nSend anyway?')) return;
+  if (!allergyOk('Send')) return;
   await getFolder(true); persist(r);
   if (openWA(r, buildMessage(r))) { markSent(r); showDone('Chat opened') } else toast('Pop-up blocked — allow pop-ups for this page');
   $('consent').checked = false;
   storeFile(await makePDF(r), fileName(r), false);
 });
 $('saveOnly').onclick = guard(async () => {
-  const r = validate(false); if (!r) return;
+  const r = validate(false); if (!r || !allergyOk('Save')) return;
   await getFolder(true); persist(r);
   const where = await storeFile(await makePDF(r), fileName(r), true);
   showDone(where === 'folder' ? 'Saved to folder' : 'PDF downloaded');
 });
-$('print').onclick = () => { if (validate(false)) window.print() };
+$('print').onclick = () => { if (validate(false) && allergyOk('Print')) window.print() };
 $('clear').onclick = () => {
   ['pName', 'pPhone', 'pAge', 'pAll', 'dx', 'advice', 'follow'].forEach(i => $(i).value = '');
   $('pSel').value = ''; meds = []; renderMeds(); renderPaper();

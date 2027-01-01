@@ -72,7 +72,7 @@ async function makePDF(r) {
 }
 const fileName = r => {
   const d = new Date(r.id || Date.now()), p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${(r.patient.name.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') || 'patient')}.pdf`;
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${(r.patient.name.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'patient')}.pdf`;
 };
 
 // folder handle persisted in IndexedDB

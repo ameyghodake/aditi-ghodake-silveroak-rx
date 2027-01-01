@@ -41,6 +41,7 @@ Do not change Supabase RLS, schema, local-storage keys, or clinical data workflo
 - Employees select their name, enter their PIN and tap one button. A server-side RPC determines check-in versus check-out and records database timestamps. Successful requests are idempotent; repeated invalid PIN attempts are rate-limited per employee and kiosk.
 - Leave requests, owner approvals, manual attendance entries and corrections are persisted in clinic-scoped tables. Corrections retain the before/after values and a required reason.
 - Apply `db/migrations/005_smart_employee_attendance.sql` in Supabase after migrations 001–004 before using the feature. The migration is additive and does not change patient, prescription or equipment tables. CI runs a PostgreSQL migration and security smoke test.
+- Then apply `db/migrations/006_return_to_service_guard.sql`. It stops out-of-service equipment returning to service without approval. Re-run it if 004 is ever re-run.
 - Configure clinic hours and the grace period in Attendance → Settings. The default clinic time zone is `Asia/Kolkata`; overnight check-out is supported. Missing check-outs remain open until a real check-out or owner correction is recorded.
 
 The kiosk is a shared-device workflow, not passive tracking. It does not use employee phones, location, biometrics or background monitoring. Biometric/NFC integrations are only represented by source types for a future trusted server-side adapter; no device integration is active.

@@ -24,6 +24,19 @@ type AttendanceClient = {
   rpc: (name: string, args?: Record<string, unknown>) => Promise<DbResult<unknown>>;
 };
 const KIOSK_KEY = "silveroak.attendance.kiosk-token";
+const PENDING_KEY = "silveroak.attendance.pending-action";
+const PENDING_MS = 2 * 60 * 1000;
+// A retry after a lost response must reuse the request ID, or the server reads it as a second tap (check-in becomes check-out).
+const requestIdFor = (employeeId: string) => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) || "null") as { employeeId: string; id: string; at: number } | null;
+    if (saved && saved.employeeId === employeeId && Date.now() - saved.at < PENDING_MS) return saved.id;
+  } catch { /* fall through to a new ID */ }
+  const id = crypto.randomUUID();
+  try { sessionStorage.setItem(PENDING_KEY, JSON.stringify({ employeeId, id, at: Date.now() })); } catch { /* storage is optional */ }
+  return id;
+};
+const clearPendingRequest = () => { try { sessionStorage.removeItem(PENDING_KEY); } catch { /* storage is optional */ } };
 const initialSettings: AttendanceSettings = { start_time: "10:30", end_time: "19:00", grace_minutes: 10, timezone: "Asia/Kolkata" };
 const todayIn = (timezone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const timeIn = (value: string, timezone: string) => new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(value));
@@ -117,6 +130,7 @@ export default function AttendanceWorkspace() {
   });
   const [kioskEmployees, setKioskEmployees] = useState<Employee[]>([]);
   const [kioskEmployeeId, setKioskEmployeeId] = useState("");
+  const [kioskLoadFailed, setKioskLoadFailed] = useState(false);
   const [kioskPin, setKioskPin] = useState("");
   const [kioskMessage, setKioskMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [kioskLeave, setKioskLeave] = useState(false);
@@ -157,14 +171,20 @@ export default function AttendanceWorkspace() {
   useEffect(() => { loadOwnerDataRef.current = loadOwnerData; }, [loadOwnerData]);
 
   const refreshKioskEmployees = useCallback(async (db: AttendanceClient, token: string) => {
+    setKioskLoadFailed(false);
     try {
       const rows = await callRpc<Employee[]>(db, "attendance_kiosk_employees", { p_token: token });
       setKioskEmployees(rows || []);
       setKioskEmployeeId(current => rows?.some(e => e.id === current) ? current : "");
       setKioskMessage(null);
     } catch (cause) {
-      localStorage.removeItem(KIOSK_KEY); setKioskToken(""); setKioskEmployees([]);
-      setKioskMessage({ ok: false, text: errorMessage(cause, "Kiosk connection is invalid.") });
+      const text = errorMessage(cause, "");
+      if (/invalid or has been revoked/i.test(text)) {
+        localStorage.removeItem(KIOSK_KEY); setKioskToken(""); setKioskEmployees([]);
+        setKioskMessage({ ok: false, text });
+      } else {
+        setKioskLoadFailed(true);
+      }
     }
   }, []);
 
@@ -206,7 +226,9 @@ export default function AttendanceWorkspace() {
   const presentIds = new Set([...todaysSessions.map(s => s.employee_id), ...workingIds]);
   const onLeaveIds = new Set(approvedToday.map(l => l.employee_id).filter(id => !presentIds.has(id)));
   const yesterday = previousDate(today);
-  const lateSessions = sessions.filter(s => late(s, settings) && (s.work_date === today || (!s.check_out_at && s.work_date === yesterday)));
+  const firstArrivals = [...sessions].sort((a, b) => a.check_in_at.localeCompare(b.check_in_at))
+    .filter((s, i, all) => all.findIndex(o => o.employee_id === s.employee_id && o.work_date === s.work_date) === i);
+  const lateSessions = firstArrivals.filter(s => late(s, settings) && (s.work_date === today || (!s.check_out_at && s.work_date === yesterday)));
   const [endHour,endMinute] = settings.end_time.split(":").map(Number);
   const [startH,startM] = settings.start_time.split(":").map(Number);
   const startTotal = startH*60+startM;
@@ -294,11 +316,12 @@ export default function AttendanceWorkspace() {
     setBusy(true); setKioskMessage(null);
     try {
       const result = await callRpc<{ ok: boolean; event?: string; employee?: string; timestamp?: string; message?: string }>(client, "attendance_kiosk_action", {
-        p_token: kioskToken, p_employee_id: kioskEmployeeId, p_pin: kioskPin, p_request_id: crypto.randomUUID(),
+        p_token: kioskToken, p_employee_id: kioskEmployeeId, p_pin: kioskPin, p_request_id: requestIdFor(kioskEmployeeId),
       });
       setKioskPin("");
       if (!result.ok) setKioskMessage({ ok: false, text: result.message || "Could not record attendance." });
       else {
+        clearPendingRequest();
         const time = result.timestamp ? timeIn(result.timestamp, settings.timezone) : "";
         setKioskMessage({ ok: true, text: `${result.employee} · ${result.event === "CHECK_IN" ? "Checked in" : "Checked out"} at ${time}` });
         setKioskEmployeeId(""); window.setTimeout(() => setKioskMessage(null), 7000);
@@ -332,7 +355,7 @@ export default function AttendanceWorkspace() {
     finally { setBusy(false); }
   };
 
-  useEffect(() => { setSelectedDate(month + "-01"); }, [month]);
+  useEffect(() => { const now = todayIn("Asia/Kolkata"); setSelectedDate(now.startsWith(month) ? now : month + "-01"); }, [month]);
 
   const monthDays = useMemo(() => {
     const [year, mon] = month.split("-").map(Number);
@@ -348,9 +371,9 @@ export default function AttendanceWorkspace() {
     if (!client) return <main className="att-kiosk"><p>Attendance kiosk is unavailable. Check the secure workspace configuration.</p></main>;
     if (!kioskToken) return <main className="att-kiosk"><section className="att-kiosk-panel att-kiosk-unconnected"><img className="att-logo" src="./silver-oak-dentistry-logo.svg" alt="Silver Oak Dentistry" /><span className="att-kicker">STAFF ATTENDANCE</span><h1>Reception tablet not connected</h1><p>Ask the clinic owner to share the secure setup link, then open that link on this tablet. You only need to do this once.</p>{kioskMessage && <p role="alert" className="att-feedback error">{kioskMessage.text}</p>}</section></main>;
     return <main className="att-kiosk">
-      <header className="att-kiosk-head"><div><img className="att-logo att-logo-kiosk" src="./silver-oak-dentistry-logo.svg" alt="Silver Oak Dentistry" /><span className="att-kicker">STAFF ATTENDANCE</span><h1>Welcome to work.</h1><p>Select your name and enter your personal PIN.</p></div><button className="att-text-button" type="button" onClick={() => { localStorage.removeItem(KIOSK_KEY); setKioskToken(""); setKioskEmployees([]); }}>Disconnect tablet</button></header>
+      <header className="att-kiosk-head"><div><img className="att-logo att-logo-kiosk" src="./silver-oak-dentistry-logo.svg" alt="Silver Oak Dentistry" /><span className="att-kicker">STAFF ATTENDANCE</span><h1>Welcome to work.</h1><p>Select your name and enter your personal PIN.</p></div><button className="att-text-button" type="button" onClick={() => { if (!confirm("Disconnect this tablet? The clinic owner will need to set it up again.")) return; localStorage.removeItem(KIOSK_KEY); setKioskToken(""); setKioskEmployees([]); }}>Disconnect tablet</button></header>
       <section className="att-kiosk-panel">
-        {kioskEmployees.length === 0 ? <p>No active employees found. Ask the clinic owner to add employees.</p> : <form onSubmit={kioskLeave ? submitKioskLeave : submitAttendance}>
+        {kioskLoadFailed ? <div role="alert"><p>Cannot reach the server. This tablet is still connected. Check the internet connection and try again.</p><button className="att-primary" type="button" onClick={() => void refreshKioskEmployees(client, kioskToken)}>Try again</button></div> : kioskEmployees.length === 0 ? <p>No active employees found. Ask the clinic owner to add employees.</p> : <form onSubmit={kioskLeave ? submitKioskLeave : submitAttendance}>
           <label htmlFor="kiosk-employee">Your name</label>
           <select id="kiosk-employee" value={kioskEmployeeId} onChange={e => setKioskEmployeeId(e.target.value)} required><option value="">Select your name</option>{kioskEmployees.map(e => <option key={e.id} value={e.id}>{e.full_name} · {e.role}</option>)}</select>
           {!kioskLeave ? <><label htmlFor="kiosk-pin">Personal PIN</label><input id="kiosk-pin" type="password" inputMode="numeric" pattern="[0-9]{6,8}" maxLength={8} autoComplete="off" value={kioskPin} onChange={e => setKioskPin(e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="6–8 digits" required /><button className="att-kiosk-action" type="submit" disabled={busy || !kioskEmployeeId || kioskPin.length < 6}>{busy ? "Recording…" : "Record attendance"}<Icon name="arrow" /></button><p className="att-kiosk-hint">The system records your check-in or check-out automatically.</p></> :
@@ -387,7 +410,7 @@ export default function AttendanceWorkspace() {
       {tab === "team" && <section className="att-content"><div className="att-section-heading"><div><span className="att-kicker">EMPLOYEE REGISTRY</span><h2>Your team</h2><p>Keep only the details needed for attendance.</p></div><button className="att-primary" type="button" onClick={() => { setEmployeeDraft({id:"",full_name:"",role:"Team member",pin:"",active:true}); setShowEmployeeForm(true); }}><Icon name="plus" /> Add employee</button></div>
         {showEmployeeForm && <form className="att-panel att-employee-form" onSubmit={saveEmployee}><div className="att-panel-head"><h3>{employeeDraft.id?"Edit employee":"Add employee"}</h3><button type="button" className="att-text-button" onClick={()=>setShowEmployeeForm(false)}>Close</button></div><div className="att-form-grid"><div><label htmlFor="emp-name">Employee name</label><input id="emp-name" value={employeeDraft.full_name} onChange={e=>setEmployeeDraft(v=>({...v,full_name:e.target.value}))} maxLength={120} required /></div><div><label htmlFor="emp-role">Role</label><input id="emp-role" value={employeeDraft.role} onChange={e=>setEmployeeDraft(v=>({...v,role:e.target.value}))} maxLength={80} /></div><div><label htmlFor="emp-pin">{employeeDraft.id?"New PIN (leave blank to keep current)":"6–8 digit PIN"}</label><input id="emp-pin" type="password" inputMode="numeric" pattern="[0-9]{6,8}" maxLength={8} value={employeeDraft.pin} onChange={e=>setEmployeeDraft(v=>({...v,pin:e.target.value.replace(/\D/g,"").slice(0,8)}))} required={!employeeDraft.id} autoComplete="new-password" /></div><label className="att-check"><input type="checkbox" checked={employeeDraft.active} onChange={e=>setEmployeeDraft(v=>({...v,active:e.target.checked}))} /> Active employee</label></div><button className="att-primary" disabled={busy}>Save employee</button></form>}
         <div className="att-panel"><div className="att-team-list">{employees.map(e=><article className="att-team-row" key={e.id}><div className="att-avatar">{e.full_name.split(/\s+/).slice(0,2).map(s=>s[0]).join("").toUpperCase()}</div><div className="att-person"><b>{e.full_name}</b><small>{e.role}</small></div><span className={"att-status "+(e.active?"working":"inactive")}>{e.active?"Active":"Inactive"}</span><button className="att-icon-button" type="button" onClick={()=>{setEmployeeDraft({id:e.id,full_name:e.full_name,role:e.role,pin:"",active:e.active});setShowEmployeeForm(true);}}>Edit</button></article>)}</div></div>
-        <div className="att-panel att-device-panel"><div className="att-panel-head"><div><h3>Reception tablet</h3><p>Set up the shared tablet once. Staff can then record attendance here every day.</p></div></div><div className="att-device-steps"><span>1</span><p>Create a secure setup link.</p><span>2</span><p>Open or send the link to the reception tablet.</p><span>3</span><p>The tablet is ready. Staff select their name and enter a PIN.</p></div><div className="att-kiosk-create"><input aria-label="Device name" placeholder="Reception tablet" value={newKioskLabel} onChange={e=>setNewKioskLabel(e.target.value)} /><button className="att-primary" type="button" disabled={busy} onClick={()=>void createKiosk()}>Set up tablet</button></div>{newKioskLink && <div className="att-token-reveal"><b>Tablet setup link created</b><p>Copy this link and open it on the shared reception tablet. The link connects the tablet automatically; no code needs to be entered.</p><code>{newKioskLink}</code><div className="att-token-actions"><button className="att-secondary" type="button" onClick={()=>void navigator.clipboard?.writeText(newKioskLink)}>Copy setup link</button><a className="att-primary" href={newKioskLink} target="_blank" rel="noreferrer">Open on this device</a></div></div>}{kiosks.map(k=><div className="att-kiosk-row" key={k.id}><span>{k.label}</span><small>{k.revoked_at?"Disconnected":"Ready"}</small>{!k.revoked_at&&<button className="att-text-button danger" type="button" onClick={async()=>{if(client&&confirm("Disconnect this tablet? It will no longer accept attendance.")){await callRpc(client,"attendance_revoke_kiosk",{p_kiosk_id:k.id});await loadOwnerData(client);}}}>Disconnect</button>}</div>)}</div>
+        <div className="att-panel att-device-panel"><div className="att-panel-head"><div><h3>Reception tablet</h3><p>Set up the shared tablet once. Staff can then record attendance here every day.</p></div></div><div className="att-device-steps"><span>1</span><p>Create a secure setup link.</p><span>2</span><p>Open or send the link to the reception tablet.</p><span>3</span><p>The tablet is ready. Staff select their name and enter a PIN.</p></div><div className="att-kiosk-create"><input aria-label="Device name" placeholder="Reception tablet" value={newKioskLabel} onChange={e=>setNewKioskLabel(e.target.value)} /><button className="att-primary" type="button" disabled={busy} onClick={()=>void createKiosk()}>Set up tablet</button></div>{newKioskLink && <div className="att-token-reveal"><b>Tablet setup link created</b><p>Copy this link and open it on the shared reception tablet. The link connects the tablet automatically; no code needs to be entered.</p><code>{newKioskLink}</code><div className="att-token-actions"><button className="att-secondary" type="button" onClick={()=>void navigator.clipboard?.writeText(newKioskLink)}>Copy setup link</button><a className="att-primary" href={newKioskLink} target="_blank" rel="noreferrer">Open on this device</a></div></div>}{kiosks.map(k=><div className="att-kiosk-row" key={k.id}><span>{k.label}</span><small>{k.revoked_at?"Disconnected":"Ready"}</small>{!k.revoked_at&&<button className="att-text-button danger" type="button" onClick={async()=>{if(client&&confirm("Disconnect this tablet? It will no longer accept attendance.")){try{await callRpc(client,"attendance_revoke_kiosk",{p_kiosk_id:k.id});await loadOwnerData(client);}catch(cause){setError(errorMessage(cause,"Unable to disconnect the tablet. It is still active."));}}}}>Disconnect</button>}</div>)}</div>
       </section>}
       {tab === "leave" && <section className="att-content"><div className="att-section-heading"><div><span className="att-kicker">TIME AWAY</span><h2>Leave requests</h2><p>Approve or decline requests from your team.</p></div></div><div className="att-panel">{leaves.length===0?<p className="att-muted">No leave requests yet.</p>:leaves.map(l=><article className="att-leave-row" key={l.id}><div className="att-person"><b>{employees.find(e=>e.id===l.employee_id)?.full_name||"Employee"}</b><small>{dateLabel(l.starts_on)}{l.ends_on!==l.starts_on?" – "+dateLabel(l.ends_on):""} · {prettyType(l.leave_type)} · {l.duration==="HALF_DAY"?"Half day":"Full day"}</small>{l.reason&&<p>{l.reason}</p>}</div><span className={"att-status "+l.status.toLowerCase()}>{l.status}</span>{l.status==="PENDING"&&<div className="att-leave-actions"><input aria-label="Review note (optional)" placeholder="Optional note" value={leaveReviewNote} onChange={e=>setLeaveReviewNote(e.target.value)} /><button className="att-approve" type="button" disabled={busy} onClick={()=>void reviewLeave(l.id,"APPROVED")}>Approve</button><button className="att-reject" type="button" disabled={busy} onClick={()=>void reviewLeave(l.id,"REJECTED")}>Decline</button></div>}</article>)}</div></section>}
       {tab === "calendar" && <section className="att-content"><div className="att-section-heading"><div><span className="att-kicker">MONTHLY VIEW</span><h2>Attendance calendar</h2><p>Review days present, leave and working time.</p></div><input className="att-month-picker" aria-label="Attendance month" type="month" value={month} onChange={e=>setMonth(e.target.value)} /></div><div className="att-calendar-layout"><section className="att-panel"><div className="att-calendar-grid">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><b key={d}>{d}</b>)}{monthDays.map((date,i)=>date?<button key={date} type="button" className={selectedDate===date?"selected":""} onClick={()=>setSelectedDate(date)}><span>{Number(date.slice(-2))}</span><small>{date===today?"Today":""}</small><i>{sessions.filter(s=>s.work_date===date).length} in</i></button>:<span key={"blank-"+i} />)}</div></section><section className="att-panel att-date-detail"><span className="att-kicker">SELECTED DAY</span><h3>{dateLabel(selectedDate)}</h3>{activeEmployees.map(e=>{const dayRows=sessions.filter(s=>s.employee_id===e.id&&s.work_date===selectedDate).sort((a,b)=>a.check_in_at.localeCompare(b.check_in_at));const daySession=dayRows[dayRows.length-1]||(selectedDate===today?openSessions.find(s=>s.employee_id===e.id):undefined);return <div className="att-date-person" key={e.id}><div><b>{e.full_name}</b><small>{employeeStatus(e,selectedDate)}</small></div><strong>{hoursLabel(sessions,e.id,selectedDate)}</strong><button type="button" className="att-icon-button" disabled={selectedDate>today} aria-label={(daySession?"Edit attendance for ":"Add missed attendance for ")+e.full_name+" on "+selectedDate} onClick={()=>openCorrection({session:daySession||null,employeeId:e.id,employeeName:e.full_name,checkIn:daySession?localDateTimeValue(daySession.check_in_at):"",checkOut:daySession?.check_out_at?localDateTimeValue(daySession.check_out_at):"",reason:""})}>{daySession?"Edit":"Add"}</button></div>})}</section></div><div className="att-panel"><h3>Monthly totals</h3><div className="att-month-totals">{activeEmployees.map(e=>{ const leaveDays=leaves.filter(l=>l.employee_id===e.id&&l.status==="APPROVED").reduce((total,l)=>{ const start=new Date(Math.max(Date.parse(l.starts_on+"T00:00:00Z"),Date.parse(month+"-01T00:00:00Z"))); const end=new Date(Math.min(Date.parse(l.ends_on+"T00:00:00Z"),Date.parse(monthLastDay(month)+"T00:00:00Z"))); if(end<start)return total; let days=0; for(let d=start.getTime();d<=end.getTime();d+=86400000)days+=1; return total+(l.duration==="HALF_DAY"?.5:days);},0); return <div key={e.id}><b>{e.full_name}</b><span>{new Set(sessions.filter(s=>s.employee_id===e.id&&s.work_date.startsWith(month)).map(s=>s.work_date)).size} present · {leaveDays} leave days</span><strong>{hoursLabel(sessions.filter(s=>s.work_date.startsWith(month)),e.id)}</strong></div>;})}</div></div></section>}

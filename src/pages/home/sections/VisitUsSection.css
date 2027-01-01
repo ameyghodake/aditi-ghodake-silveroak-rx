@@ -115,7 +115,7 @@
 .visit-action-icon svg, .visit-call-icon svg { width: 18px; height: 18px; }
 .visit-directions-button > span:nth-child(2), .visit-call-button > span:nth-child(2) { display: grid; min-width: 0; gap: 4px; }
 .visit-directions-button strong, .visit-call-button strong { font-size: 11px; font-weight: 800; white-space: nowrap; }
-.visit-directions-button small, .visit-call-button small { color: #73877a; font-size: 9px; }
+.visit-directions-button small, .visit-call-button small { color: #5f6f65; font-size: 9px; }
 .visit-call-button small { color: #c1d0c5; }
 .visit-action-arrow { margin-left: auto; color: #718d7a; font-size: 15px; transition: transform .22s ease; }
 .visit-directions-button:hover .visit-action-arrow { transform: translate(3px,-3px); }
@@ -167,12 +167,12 @@
   border-bottom: 1px solid #dce2d8;
 }
 .visit-card-heading { display: grid; gap: 5px; }
-.visit-card-kicker, .visit-detail-label { color: #829487; font-size: 8px; font-weight: 800; letter-spacing: .16em; }
+.visit-card-kicker, .visit-detail-label { color: #637067; font-size: 8px; font-weight: 800; letter-spacing: .16em; }
 .visit-card-heading > strong { color: #173c31; font: 600 24px/1.16 var(--serif, Georgia, serif); }
-.visit-card-location { color: #728579; font-size: 10px; }
+.visit-card-location { color: #607066; font-size: 10px; }
 .visit-rating { display: grid; justify-items: end; gap: 4px; white-space: nowrap; }
 .visit-rating > strong { color: #244d3b; font: 600 19px/1.1 var(--serif, Georgia, serif); }
-.visit-rating > small { color: #718174; font-size: 8px; }
+.visit-rating > small { color: #627065; font-size: 8px; }
 .visit-rating > small span { color: #a9854c; }
 .visit-detail { display: grid; grid-template-columns: 32px minmax(0,1fr); gap: 12px; padding: 17px 0; border-bottom: 1px solid #dce2d8; }
 .visit-detail-icon {
@@ -188,7 +188,7 @@
 .visit-detail > div { display: grid; align-content: center; gap: 6px; }
 .visit-detail address { max-width: 390px; color: #425b4d; font-size: 11px; font-style: normal; line-height: 1.7; }
 .visit-hours strong { color: #345440; font-size: 11px; font-weight: 700; line-height: 1.6; }
-.visit-hours small { color: #7d8b80; font-size: 9px; line-height: 1.6; }
+.visit-hours small { color: #646f66; font-size: 9px; line-height: 1.6; }
 .visit-card-directions {
   display: flex;
   align-items: center;
