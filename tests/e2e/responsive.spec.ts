@@ -54,7 +54,7 @@ test("mobile clinical navigation keeps concise labels visible and usable", async
   }
 });
 
-test("only employee attendance uses the new deep-ocean color palette", async ({ page }) => {
+test("private clinic workspaces preserve the Silver Oak forest-green and cream palette", async ({ page }) => {
   await useLocalTestMode(page);
 
   await page.goto("/prescription-runtime.html");
@@ -72,8 +72,8 @@ test("only employee attendance uses the new deep-ocean color palette", async ({ 
     accent: getComputedStyle(document.documentElement).getPropertyValue("--att-forest").trim(),
     browserTheme: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
   }));
-  expect(attendanceTheme.deep).toBe("#142d3a");
-  expect(attendanceTheme.accent).toBe("#286f72");
+  expect(attendanceTheme.deep).toBe("#102d27");
+  expect(attendanceTheme.accent).toBe("#173d35");
   expect(attendanceTheme.browserTheme).toBe("#142d3a");
 
   await page.goto("/equipment.html");
