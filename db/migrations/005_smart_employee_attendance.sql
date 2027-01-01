@@ -134,7 +134,7 @@ create or replace function public.attendance_kiosk_lookup(p_token text)
 returns table(kiosk_id uuid,clinic_id uuid)
 language sql stable security definer set search_path=public as $$
   select k.id,k.clinic_id from public.clinic_attendance_kiosk_tokens k
-  where k.token_hash=encode(digest(coalesce(p_token,''),'sha256'),'hex') and k.revoked_at is null
+  where k.token_hash=encode(extensions.digest(convert_to(coalesce(p_token,''), 'UTF8'), 'sha256'),'hex') and k.revoked_at is null
 $$;
 
 create or replace function public.attendance_work_date(
@@ -169,7 +169,7 @@ begin
   end if;
   if p_pin is not null and p_pin<>'' then
     insert into public.clinic_employee_pins(employee_id,pin_hash)
-    values(eid,crypt(p_pin,gen_salt('bf',12)))
+    values(eid,extensions.crypt(p_pin, extensions.gen_salt('bf',12)))
     on conflict(employee_id) do update set pin_hash=excluded.pin_hash,updated_at=now();
     insert into public.audit_log(clinic_id,table_name,row_id,action,new_row,actor)
     values(cid,'clinic_employee_pins',eid::text,'PIN_RESET',jsonb_build_object('employee_id',eid,'pin_reset',true),auth.uid());
@@ -183,10 +183,10 @@ declare cid uuid; token_value text; kid uuid; label_value text;
 begin
   cid := public.attendance_owner_clinic();
   if cid is null then raise exception 'Only a clinic owner can create a kiosk'; end if;
-  token_value := encode(gen_random_bytes(32),'hex');
+  token_value := encode(extensions.gen_random_bytes(32),'hex');
   label_value := coalesce(nullif(btrim(p_label),''),'Reception kiosk');
   insert into public.clinic_attendance_kiosk_tokens(clinic_id,label,token_hash)
-  values(cid,label_value,encode(digest(token_value,'sha256'),'hex')) returning id into kid;
+  values(cid,label_value,encode(extensions.digest(convert_to(token_value, 'UTF8'), 'sha256'),'hex')) returning id into kid;
   insert into public.audit_log(clinic_id,table_name,row_id,action,new_row,actor)
   values(cid,'clinic_attendance_kiosk_tokens',kid::text,'CREATE',jsonb_build_object('id',kid,'label',label_value),auth.uid());
   return jsonb_build_object('kiosk_id',kid,'token',token_value,'label',label_value);
@@ -253,7 +253,7 @@ begin
     return jsonb_build_object('ok',false,'message','Too many incorrect attempts. Please wait 15 minutes or ask the clinic owner for help.');
   end if;
   select pin_hash into stored_hash from public.clinic_employee_pins where employee_id=emp.id;
-  if p_pin is null or stored_hash is null or p_pin !~ '^[0-9]{6,8}$' or crypt(p_pin,stored_hash)<>stored_hash then
+  if p_pin is null or stored_hash is null or p_pin !~ '^[0-9]{6,8}$' or extensions.crypt(p_pin,stored_hash)<>stored_hash then
     insert into public.clinic_attendance_attempts(kiosk_id,employee_id,failed_count,window_started_at,locked_until)
     values(kid,emp.id,1,v_now,null)
     on conflict(kiosk_id,employee_id) do update set
@@ -314,7 +314,7 @@ begin
     return jsonb_build_object('ok',false,'message','Too many incorrect attempts. Please wait 15 minutes or ask the clinic owner for help.');
   end if;
   select pin_hash into hash_value from public.clinic_employee_pins where employee_id=emp.id;
-  if p_pin is null or hash_value is null or p_pin !~ '^[0-9]{6,8}$' or crypt(p_pin,hash_value)<>hash_value then
+  if p_pin is null or hash_value is null or p_pin !~ '^[0-9]{6,8}$' or extensions.crypt(p_pin,hash_value)<>hash_value then
     insert into public.clinic_attendance_attempts(kiosk_id,employee_id,failed_count,window_started_at,locked_until)
     values(kid,emp.id,1,v_now,null)
     on conflict(kiosk_id,employee_id) do update set
