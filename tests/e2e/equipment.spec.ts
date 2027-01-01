@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 async function useLocalTestMode(page: import("@playwright/test").Page) {
@@ -18,6 +19,14 @@ test("equipment workspace is a separate private noindex entry", async ({ page })
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
+});
+
+test("equipment sign-in passes WCAG 2.2 AA axe checks", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/equipment.html");
+  await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations, "Equipment sign-in must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
 test("equipment workspace is linked from the private clinical workspace, not the public clinic homepage", async ({ page }) => {
