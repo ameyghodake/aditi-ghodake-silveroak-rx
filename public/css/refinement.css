@@ -1,0 +1,145 @@
+/* Prescription desk refinement layer. Screen only: printed prescriptions are untouched. */
+@media screen {
+  body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+  /* ---------- type ---------- */
+  .app-main label:not(.consent):not(.btn), .auth label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+  .app-main .note, .app-main .sub { font-size: 12.5px; line-height: 1.6; }
+  #t-new .workspace-intro { padding-block: 0; margin-bottom: 18px; }
+  #t-new .workspace-intro .eyebrow, #t-new .workspace-intro .intro-note { display: none; }
+  #t-new .workspace-intro h2 { font-size: clamp(22px, 2vw, 27px); margin: 0 0 2px; }
+  #t-new .workspace-intro p { margin: 0; font-size: 13px; }
+
+  /* ---------- controls ---------- */
+  .app-main input:not([type=checkbox]):not([type=file]), .app-main select, .app-main textarea, .auth input {
+    min-height: var(--so-touch); font-size: 14px; border-radius: var(--so-radius-s);
+    transition: border-color var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease), background-color var(--so-fast) var(--so-ease);
+  }
+  .app-main input:focus-visible, .app-main select:focus-visible, .app-main textarea:focus-visible, .auth input:focus-visible {
+    outline: 2px solid transparent; border-color: #2c6b55; box-shadow: 0 0 0 3px rgba(44, 107, 85, .22);
+  }
+  .app-main .btn { min-height: 40px; transition: background-color var(--so-fast) var(--so-ease), border-color var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease), transform var(--so-fast) var(--so-ease); }
+  .app-main .btn:active:not(:disabled) { transform: scale(.975); }
+  .app-main .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .app-main :focus-visible { outline-offset: 2px; }
+  .chips { gap: 7px; }
+  .chips button { min-height: 34px; font-size: 12.5px; transition: background-color var(--so-fast) var(--so-ease), border-color var(--so-fast) var(--so-ease), transform var(--so-fast) var(--so-ease); }
+  .chips button:active { transform: scale(.96); }
+
+  /* ---------- medicines: the name gets a full row so it is never truncated ---------- */
+  #meds .med .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px; align-items: end; }
+  #meds .med .row > div { min-width: 0; }
+  #meds .med .row > div:first-child { grid-column: 1 / 3; grid-row: 1; }
+  #meds .med .row > div:first-child input { font-weight: 600; }
+  #meds .med .row > button { grid-column: 3; grid-row: 1; justify-self: end; width: var(--so-touch); min-width: var(--so-touch); height: var(--so-touch); }
+  #meds .med .row > div:nth-child(2) { grid-column: 1; grid-row: 2; }
+  #meds .med .row > div:nth-child(3) { grid-column: 2; grid-row: 2; }
+  #meds .med .row > div:nth-child(4) { grid-column: 3; grid-row: 2; }
+  #meds:empty::after { content: "No medicines yet. Pick a common one above or add your own."; display: block; padding: 18px; border: 1px dashed #cfd9d2; border-radius: var(--so-radius-m); color: #5e7065; font-size: 13px; text-align: center; }
+
+  /* ---------- actions: one clear primary ---------- */
+  #t-new .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  #t-new .actions #sendPDF { grid-column: 1 / -1; min-height: 50px; font-size: 14px; }
+  #t-new .actions .btn { width: 100%; margin: 0; }
+  #t-new .consent { min-height: var(--so-touch); display: flex; align-items: center; gap: 10px; }
+  #t-new .consent input { width: 18px; height: 18px; flex: 0 0 18px; }
+
+  /* ---------- live preview follows the form ---------- */
+  @media (min-width: 1100px) {
+    #t-new > .paperwrap { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; scrollbar-width: thin; }
+  }
+  #paper { box-shadow: var(--so-shadow-m); }
+
+  /* ---------- tables ---------- */
+  .app-main .tablewrap tr { transition: background-color var(--so-fast) var(--so-ease); }
+  .app-main .tablewrap tr:hover td { background: #f3f6f2; }
+  .app-main .tablewrap th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+  .app-main .tablewrap td { font-size: 13px; vertical-align: middle; }
+
+  /* ---------- overlays and feedback ---------- */
+  /* closed dialog must not be focusable or announced */
+  .attach:not(.on) { visibility: hidden; transition: transform var(--so-standard) var(--so-ease), visibility 0s linear var(--so-standard); }
+  .attach.on { visibility: visible; transition: transform 320ms var(--so-enter), visibility 0s; }
+  .auth:not(.hide) { animation: so-fade var(--so-standard) var(--so-ease); }
+  .auth:not(.hide) .authcard { animation: so-pop 280ms var(--so-enter) backwards; }
+  #syncPill { transition: color var(--so-standard), background-color var(--so-standard); }
+
+  /* ---------- view changes (never delays input) ---------- */
+  .app-main .sect:not(.hide) { animation: so-rise var(--so-standard) var(--so-ease); }
+
+  /* ---------- reports must never widen the page ---------- */
+  #repBody, #repBody .rgrid, #repBody .card { min-width: 0; max-width: 100%; }
+  #repBody .rgrid > * { min-width: 0; }
+  #repBody .viz, #repBody .tv { max-width: 100%; overflow-x: auto; }
+  #repBody .heat { min-width: 520px; }
+
+  /* ---------- tablet and phone: lists become readable rows, no sideways scrolling ---------- */
+  @media (max-width: 720px) {
+    #repBody .rgrid { grid-template-columns: minmax(0, 1fr); }
+    #pList .tablewrap, #hList .tablewrap { overflow: visible; border: 0; }
+    #pList table, #hList table, #pList tbody, #hList tbody, #pList tr, #hList tr, #pList td, #hList td { display: block; width: auto; min-width: 0; }
+    #pList tr:first-child, #hList tr:first-child { display: none; }
+    #pList tr, #hList tr { padding: 14px; margin-bottom: 10px; border: 1px solid #e1e7e2; border-radius: var(--so-radius-m); background: #fff; box-shadow: var(--so-shadow-s); }
+    #pList td, #hList td { padding: 3px 0; border: 0; text-align: left; white-space: normal !important; }
+    #pList td[data-label]::before, #hList td[data-label]::before { content: attr(data-label) ": "; color: #5e7065; font-weight: 600; }
+    #pList td:last-child, #hList td:last-child { display: flex; gap: 8px; margin-top: 10px; }
+    #pList td:last-child .btn:not(.x), #hList td:last-child .btn:not(.x) { flex: 1; min-height: var(--so-touch); }
+    #pList td:last-child .btn.x, #hList td:last-child .btn.x { flex: 0 0 var(--so-touch); min-height: var(--so-touch); }
+  }
+
+  /* ---------- phone: thumb-reach tab bar ---------- */
+  @media (max-width: 560px) {
+    .app-sidebar { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; justify-content: space-between; gap: 10px; padding: 10px 14px; position: static; backdrop-filter: none; transform: none; animation: none; }
+    .app-sidebar .brand { margin: 0; padding: 0; flex: 1; }
+    .app-sidebar .sidebar-modules { order: 2; flex: 0 0 auto; display: flex; gap: 6px; width: auto; margin: 0; padding: 0; border: 0; }
+    .app-sidebar .sidebar-modules .equipment-nav-link { width: var(--so-touch); min-height: var(--so-touch); justify-content: center; padding: 0; }
+    .app-sidebar #nav { position: fixed; top: auto !important; left: 0; right: 0; bottom: 0 !important; height: auto; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: none; margin: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); background: #142d26; box-shadow: 0 -8px 24px rgba(12, 35, 47, .18); overflow: visible; }
+    .app-sidebar #nav button { min-height: 52px; width: 100%; min-width: 0; padding: 4px 2px; }
+    .app-main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    .attach { z-index: 40; }
+    #t-new .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #meds .med .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    #meds .med .row > div:first-child { grid-column: 1 / -1; grid-row: 1; }
+    #meds .med .row > div:nth-child(2) { grid-column: 1; grid-row: 2; }
+    #meds .med .row > div:nth-child(3) { grid-column: 2; grid-row: 2; }
+    #meds .med .row > div:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+    #meds .med .row > button { grid-column: 1 / -1; grid-row: 4; width: 100%; }
+    #meds .med .row > button::after { content: " Remove"; }
+  }
+}
+@media screen {
+  #meds .med .row input, #meds .med .row select { width: 100%; }
+  .app-main label.btn { text-transform: none; letter-spacing: 0; }
+}
+@media screen {
+  .app-sidebar #nav button.on .ic { color: #16483a !important; stroke: currentColor; }
+  /* removing is secondary: quiet until pointed at */
+  #meds .med .row > button.x { background: transparent; color: #8a4034; border: 1px solid #e7cfc9; box-shadow: none; }
+  #meds .med .row > button.x:hover { background: #fbeeea; border-color: #c98d80; }
+}
+@media screen and (min-width: 561px) {
+  #meds .med .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--so-touch); }
+  #meds .med .row > div:first-child { grid-column: 1 / 4; }
+  #meds .med .row > button { grid-column: 4; }
+  #meds .med .row > div:nth-child(4) { grid-column: 3 / 5; }
+}
+@media screen and (min-width: 1100px) {
+  #t-new > .paperwrap { top: 100px; max-height: calc(100vh - 116px); }
+}
+@media screen {
+  .preview-toolbar { flex-wrap: wrap; gap: 8px; }
+  .preview-toolbar .cap { white-space: nowrap; margin: 0; }
+  .preview-toolbar .rx-language-label { display: none; }
+}
+@media screen {
+  /* contrast: 4.5:1 minimum for report and table labels */
+  .app-main th, #repBody th, #repBody .heatleg, #repBody .kt .l, #repBody .kt .d, #repBody .sub { color: #56695f !important; }
+  #repBody .seg div[style*="127, 160, 178"], #repBody .seg div[style*="#7fa0b2"] { color: #0c232f !important; }
+}
+@media screen { #repBody .heat > span { color: #56695f !important; } }
+
+/* Print safety: leaving screen media must not restart any entrance animation, or the page prints blank. */
+@media print {
+  .app-main, .app-main *, .paperwrap, .paper, .paper * { animation: none !important; transition: none !important; }
+}

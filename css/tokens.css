@@ -1,0 +1,23 @@
+/* Shared interaction tokens for all four workspaces. Colours stay with each workspace's own theme.
+   Durations and easing mirror src/motion/tokens.ts. */
+:root {
+  --so-fast: 160ms;
+  --so-standard: 240ms;
+  --so-section: 560ms;
+  --so-ease: cubic-bezier(.22, 1, .36, 1);
+  --so-enter: cubic-bezier(.16, 1, .3, 1);
+  --so-radius-s: 8px;
+  --so-radius-m: 12px;
+  --so-radius-l: 18px;
+  --so-shadow-s: 0 1px 2px rgba(12, 35, 47, .05);
+  --so-shadow-m: 0 8px 24px rgba(12, 35, 47, .08);
+  --so-shadow-l: 0 24px 64px rgba(12, 35, 47, .18);
+  --so-touch: 44px;
+}
+@keyframes so-rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes so-fade { from { opacity: 0; } }
+@keyframes so-pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes so-slide-in { from { opacity: .4; transform: translateX(32px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+}

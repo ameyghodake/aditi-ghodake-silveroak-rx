@@ -1,0 +1,2 @@
+/* One source for all workspaces: the legacy runtime links css/tokens.css directly. */
+@import "../../css/tokens.css";

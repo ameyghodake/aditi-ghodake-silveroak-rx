@@ -1,6 +1,6 @@
 // Network-first static app shell. Patient records remain in the authenticated
 // clinical runtime and Supabase; this cache contains only same-origin application assets.
-const CACHE = 'rx-shell-v3.11.0';
+const CACHE = 'rx-shell-v3.12.0';
 const SHELL = [
   './',
   'index.html',
@@ -16,6 +16,8 @@ const SHELL = [
   'css/accessibility.css',
   'css/interactions.css',
   'css/brand-theme.css',
+  'css/tokens.css',
+  'css/refinement.css',
   'icons.svg',
   'icon.svg',
   'tooth.svg',

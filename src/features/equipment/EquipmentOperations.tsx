@@ -639,9 +639,9 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     {!loading && <>
       {section === "overview" && <div className="equipment-ops-section">
         <div className="equipment-ops-kpis">
-          <article className="equipment-ops-kpi-static"><span>Needs attention</span><strong>{outOfServiceAssets.length + overdueOrders.length + openIncidents.length + dueCalibrations.length + expiringWarranties.length + expiringContracts.length}</strong><small>Open issues, overdue work and due checks</small></article>
+          <article className="equipment-ops-kpi-static" data-attention={outOfServiceAssets.length + overdueOrders.length + openIncidents.length > 0}><span>Needs attention</span><strong>{outOfServiceAssets.length + overdueOrders.length + openIncidents.length + dueCalibrations.length + expiringWarranties.length + expiringContracts.length}</strong><small>Open issues, overdue work and due checks</small></article>
           <button type="button" onClick={() => setSection("maintenance")}><span>Upcoming maintenance</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Scheduled in the next 30 days</small></button>
-          <button type="button" onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
+          <button type="button" data-attention={openIncidents.length > 0} onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
           <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>{outOfServiceAssets.length} currently out of service</small></article>
         </div>
         <section className="equipment-visual-feature" aria-label="Clinical equipment care and readiness">
@@ -670,10 +670,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
         </section>
         <div className="equipment-ops-grid">
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="activity" />Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
-            {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
-            {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
+            {outOfServiceAssets.length > 0 && <button data-level="high" onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
+            {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button data-level="high" onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
             {overdueOrders.length > 0 && <button onClick={() => setSection("maintenance")}><b>{overdueOrders.length} overdue work order(s)</b><small>Reschedule or complete overdue maintenance</small></button>}
-            {failedCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>{failedCalibrations.length} failed or rejected check(s)</b><small>Review inspection results and evidence</small></button>}
+            {failedCalibrations.length > 0 && <button data-level="high" onClick={() => setSection("assurance")}><b>{failedCalibrations.length} failed or rejected check(s)</b><small>Review inspection results and evidence</small></button>}
             {expiringContracts.length > 0 && <button onClick={() => setSection("assurance")}><b>{expiringContracts.length} service contract(s) expiring</b><small>Review coverage and renewal dates</small></button>}
             {expiringWarranties.length > 0 && <button onClick={() => setSection("assurance")}><b>{expiringWarranties.length} warranty(ies) expiring</b><small>Review coverage before expiry</small></button>}
             {dueCalibrations.length > 0 && <button onClick={() => setSection("assurance")}><b>{dueCalibrations.length} calibration(s) due</b><small>Check records and certificate evidence</small></button>}

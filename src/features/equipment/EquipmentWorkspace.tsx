@@ -5,7 +5,9 @@ import EquipmentOperations from "./EquipmentOperations";
 import EquipmentIcon, { type EquipmentIconName } from "./EquipmentIcon";
 import { scoreEquipmentSearch } from "./utils/search";
 import { parseCsv, serializeCsv } from "./utils/csv";
+import { useDialogKeyboard } from "./useDialogKeyboard";
 import "./equipment.css";
+import "./equipment-refinement.css";
 
 export type EquipmentQueryResult = { data: unknown; error: Error | null };
 export type EquipmentQuery = PromiseLike<EquipmentQueryResult> & {
@@ -96,6 +98,11 @@ function dateLabel(value: string) {
 
 function money(value: number | null) {
   return value == null ? "Not recorded" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+}
+
+function describeDetails(details: unknown) {
+  if (!details || typeof details !== "object") return "";
+  return Object.entries(details).map(([key, value]) => key.replaceAll("_", " ") + ": " + String(Array.isArray(value) ? value.join(", ") : value).replaceAll("_", " ").toLowerCase()).join(" · ");
 }
 
 function errorMessage(cause: unknown, fallback: string) {
@@ -455,6 +462,11 @@ export default function EquipmentWorkspace() {
   }, [showScanner, openScannedAsset]);
 
   const activeAsset = assets.find((asset) => asset.id === selected) ?? null;
+  useDialogKeyboard(Boolean(activeAsset) || showForm || showScanner, () => {
+    if (showScanner) setShowScanner(false);
+    else if (showForm) { if (window.confirm("Close this form? Unsaved changes will be lost.")) setShowForm(false); }
+    else setSelected(null);
+  });
   const count = (status: EquipmentStatus) => assets.filter((asset) => asset.status === status).length;
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -838,7 +850,7 @@ export default function EquipmentWorkspace() {
 
       {profileTab === "costs" && <div className="equipment-profile-list"><h3>Asset costs</h3><div className="equipment-profile-total">{money(profileData.expenses.reduce((sum,row)=>sum+Number(row.amount ?? 0),0))}</div>{profileData.expenses.map((row) => <article key={String(row.id)}><div><b>{String(row.expense_type ?? "Expense")}</b><small>{dateLabel(String(row.incurred_on ?? ""))} · {String(row.invoice_reference ?? "")}</small></div><strong>{money(Number(row.amount ?? 0))}</strong></article>)}{profileData.expenses.length===0 && <p className="equipment-muted">No asset expenses recorded.</p>}</div>}
 
-      {profileTab === "activity" && <div className="equipment-profile-list"><h3>Asset activity log</h3>{profileData.activity.map((row) => <article key={String(row.id)}><div><b>{String(row.action ?? "Activity").replaceAll("_"," ")}</b><small>{dateLabel(String(row.occurred_at ?? ""))} · {JSON.stringify(row.details ?? {})}</small></div></article>)}{profileData.activity.length===0 && <p className="equipment-muted">No asset activity recorded.</p>}</div>}
+      {profileTab === "activity" && <div className="equipment-profile-list"><h3>Asset activity log</h3>{profileData.activity.map((row) => <article key={String(row.id)}><div><b>{String(row.action ?? "Activity").replaceAll("_"," ")}</b><small>{dateLabel(String(row.occurred_at ?? ""))} · {describeDetails(row.details)}</small></div></article>)}{profileData.activity.length===0 && <p className="equipment-muted">No asset activity recorded.</p>}</div>}
 <div className="equipment-drawer-actions">{(userRole === "owner" || userRole === "admin") && <button className="equipment-primary" onClick={() => openEdit(activeAsset)}>Edit equipment</button>}{(userRole === "owner" || userRole === "admin") && activeAsset.status !== "OUT_OF_SERVICE" && activeAsset.status !== "RETIRED" && <button className="equipment-danger" onClick={() => void updateStatus(activeAsset, "OUT_OF_SERVICE")}>Mark out of service</button>}{(userRole === "owner" || userRole === "admin") && <button className="equipment-quiet" onClick={() => void archiveAsset(activeAsset)}>Archive equipment</button>}{activeAsset.status === "OUT_OF_SERVICE" && <span className="equipment-safety-note">This asset can only return to service through the owner approval workflow in Breakdowns, after all incident tickets are resolved and verification is documented.</span>}</div><p className="equipment-safety-note">Only restore equipment to service after the appropriate inspection and authorized approval.</p></section></div>}
       {showScanner && <div className="equipment-overlay equipment-scanner-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowScanner(false); }}><section className="equipment-drawer equipment-scanner-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-scanner-title"><button className="equipment-close" onClick={() => setShowScanner(false)} aria-label="Close QR scanner">×</button><span className="equipment-kicker">ASSET LOOKUP</span><h2 id="equipment-scanner-title">Scan equipment QR</h2><p>QR labels contain only an equipment URL and asset identifier. The profile still requires clinic authentication.</p><video ref={scannerVideoRef} className="equipment-scanner-video" muted playsInline /><label className="equipment-form-label">Or paste an equipment QR URL / asset ID<input value={scanValue} onChange={(event) => setScanValue(event.target.value)} placeholder="Equipment link or asset UUID" /></label><button type="button" className="equipment-primary" disabled={!scanValue.trim()} onClick={() => openScannedAsset(scanValue)}>Open equipment</button>{scanError && <p className="equipment-error" role="alert">{scanError}</p>}</section></div>}
       {showForm && <div className="equipment-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowForm(false); }}><section className="equipment-drawer equipment-form-drawer" role="dialog" aria-modal="true" aria-labelledby="equipment-form-title"><button className="equipment-close" onClick={() => setShowForm(false)} aria-label="Close equipment form">×</button><span className="equipment-kicker">ASSET REGISTER</span><h2 id="equipment-form-title">{editingId ? "Update equipment" : "Register equipment"}</h2><p>Use a stable asset ID that is unique within this clinic.</p><form onSubmit={saveAsset} className="equipment-form">

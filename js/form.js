@@ -47,11 +47,11 @@ function appendText(id, text, sep) {
 function addMed(m) { meds.push(m); lastAdded = meds.length - 1; renderMeds(lastAdded); renderPaper() }
 function renderMeds(newIdx = -1) {
   $('meds').innerHTML = meds.map((m, i) => `<div class="med${i === newIdx ? ' in' : ''}"><div class="row">
-   <div><label>Medicine</label><input data-k="n" data-i="${i}" value="${esc(m.n)}"></div>
-   <div><label>Dose</label><select data-k="f" data-i="${i}">${FREQ.map(f => `<option ${f === m.f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
-   <div><label>Duration</label><input data-k="d" data-i="${i}" value="${esc(m.d)}"></div>
-   <div><label>Instruction</label><input data-k="i" data-i="${i}" value="${esc(m.i)}"></div>
-   <button class="btn x" data-del="${i}" title="Remove">✕</button></div></div>`).join('');
+   <div><label>Medicine</label><input data-k="n" data-i="${i}" aria-label="Medicine ${i + 1} name" value="${esc(m.n)}"></div>
+   <div><label>Dose</label><select data-k="f" data-i="${i}" aria-label="Medicine ${i + 1} dose">${FREQ.map(f => `<option ${f === m.f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+   <div><label>Duration</label><input data-k="d" data-i="${i}" aria-label="Medicine ${i + 1} duration" value="${esc(m.d)}"></div>
+   <div><label>Instruction</label><input data-k="i" data-i="${i}" aria-label="Medicine ${i + 1} instruction" value="${esc(m.i)}"></div>
+   <button class="btn x" data-del="${i}" title="Remove" aria-label="Remove medicine ${i + 1}">✕</button></div></div>`).join('');
   $('meds').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meds[el.dataset.i][el.dataset.k] = el.value; lastAdded = -1; renderPaper() });
   $('meds').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     // remove by object, not position: rows shift if another removal finishes during the animation
