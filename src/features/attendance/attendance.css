@@ -356,3 +356,33 @@
   .att-first-run { align-items: flex-start; flex-direction: column; gap: 14px; }
   .att-first-run .att-primary { width: 100%; }
 }
+/* WCAG AA: muted copy remains readable on warm paper surfaces. */
+:root {
+  --att-muted: #5e7065;
+}
+
+.att-nav-label {
+  color: #8da99b;
+}
+
+.att-kicker,
+.att-metrics article small,
+.att-person small,
+.att-time-cell small,
+.att-calendar-grid > b,
+.att-kiosk-hint,
+.att-kiosk-foot {
+  color: #617469;
+}
+
+.att-calendar-grid > button small {
+  color: #765a2e;
+}
+
+.att-status.not-yet-in {
+  color: #59685e;
+}
+
+.att-status.inactive {
+  color: #626d65;
+}
