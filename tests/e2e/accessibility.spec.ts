@@ -27,7 +27,7 @@ test("axe accessibility baseline is captured for the clinical workspace @a11y", 
   };
   await testInfo.attach("axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
   console.warn("axe baseline violations: " + JSON.stringify(report.violations));
-  expect(results).toHaveProperty("violations");
+  expect(results.violations, "Clinical workspace must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
 test("reduced-motion preference does not hide or disable clinical navigation @a11y", async ({ page }) => {
