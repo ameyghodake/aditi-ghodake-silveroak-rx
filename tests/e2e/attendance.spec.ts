@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 async function useLocalTestMode(page: import("@playwright/test").Page) {
@@ -18,6 +19,19 @@ test("attendance is a private noindex workspace and reuses the clinic sign-in en
   await expect(page.locator(".att-login-card .att-logo")).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
+});
+
+test("attendance sign-in and kiosk entry pass WCAG 2.2 AA axe checks", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/attendance.html");
+  await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
+  const signIn = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(signIn.violations, "Attendance sign-in must have no WCAG 2.2 AA axe violations").toEqual([]);
+
+  await page.goto("/attendance.html?mode=kiosk");
+  await expect(page.getByText(/Attendance kiosk is unavailable/)).toBeVisible();
+  const kiosk = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(kiosk.violations, "Unconnected attendance kiosk must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
 test("shared kiosk opens without an employee account and never exposes owner navigation", async ({ page }) => {
