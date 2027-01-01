@@ -124,6 +124,35 @@ test("expanded homepage stays usable without horizontal overflow across key view
 });
 
 
+
+test("homepage SVG illustrations render on a narrow mobile viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/", { waitUntil: "networkidle" });
+
+  const illustrations = page.locator(
+    ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
+  );
+  await expect(illustrations).toHaveCount(6);
+
+  await expect.poll(async () => illustrations.evaluateAll(images =>
+    images.every(image => {
+      const img = image as HTMLImageElement;
+      return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
+    }),
+  ), { message: "all six SVG illustrations should load on mobile without lazy-load deferral" }).toBe(true);
+
+  for (const illustration of await illustrations.all()) {
+    await illustration.scrollIntoViewIfNeeded();
+    await expect(illustration).toBeVisible();
+    const dimensions = await illustration.evaluate(image => {
+      const rect = image.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+    expect(dimensions.width, "mobile SVG should have a rendered width").toBeGreaterThan(0);
+    expect(dimensions.height, "mobile SVG should have a rendered height").toBeGreaterThan(0);
+  }
+});
+
 test("production attendance entry is built as a private noindex workspace", async ({ page }) => {
   await page.route("**/config.js", route => route.fulfill({
     status: 200,
