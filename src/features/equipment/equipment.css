@@ -896,3 +896,21 @@
 .equipment-success {
   color: #3f6f4d;
 }
+/* Final high-specificity contrast safeguards for legacy equipment views. */
+.equipment-ops-form .equipment-form-note,
+.equipment-metrics article small,
+.equipment-master-data > div > p,
+.equipment-profile-identity span,
+.equipment-qr-label .equipment-kicker,
+.equipment-qr-label small,
+.equipment-profile-tabs button:not(.is-active) {
+  color: #596c60 !important;
+}
+
+.equipment-shell .equipment-success {
+  color: #3f6f4d !important;
+}
+
+.equipment-drawer > .equipment-status.status-active {
+  color: #3f6f4d !important;
+}
