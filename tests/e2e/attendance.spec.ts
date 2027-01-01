@@ -228,7 +228,7 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator("#correct-in")).toBeFocused();
   await page.getByRole("button", { name: "Close" }).focus();
   await page.keyboard.press("Shift+Tab");
-  await expect(page.getByRole("button", { name: "Add attendance record" })).toBeFocused();
+  await expect(page.locator("#correct-reason")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
   await page.getByRole("button", { name: "Close" }).click();
