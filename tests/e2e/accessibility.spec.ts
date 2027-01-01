@@ -26,7 +26,7 @@ test("axe accessibility baseline is captured for the clinical workspace @a11y", 
     })),
   };
   await testInfo.attach("axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
-  console.info("axe baseline: " + report.violationCount + " violations captured; see attached report.");
+  console.warn("axe baseline violations: " + JSON.stringify(report.violations));
   expect(results).toHaveProperty("violations");
 });
 
@@ -53,6 +53,6 @@ test("clinic homepage axe accessibility baseline is captured @a11y", async ({ pa
     })),
   };
   await testInfo.attach("homepage-axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
-  console.info("homepage axe baseline: " + report.violationCount + " violations captured; see attached report.");
+  console.warn("homepage axe baseline violations: " + JSON.stringify(report.violations));
   expect(results).toHaveProperty("violations");
 });
