@@ -544,3 +544,14 @@ label,
 #saveNote {
   color: #61776b;
 }
+/* WCAG AA: strengthen muted text without changing the warm Silver Oak palette. */
+.topbar-kicker,
+.eyebrow,
+.cap {
+  color: #5b7466;
+}
+
+#todayLabel,
+.workspace-intro p {
+  color: #5e7065;
+}
