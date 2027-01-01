@@ -72,7 +72,7 @@ export default function VisitUsSection() {
         >
           <div className="visit-location-panel">
             <div className="visit-map-frame" aria-hidden="true">
-              <img src="/visit-route-illustration.svg" alt="" loading="lazy" />
+              <img src="./visit-route-illustration.svg" alt="" loading="eager" />
               <span className="visit-route-caption">YOUR ROUTE TO SILVER OAK</span>
             </div>
             <div className="visit-details-card">

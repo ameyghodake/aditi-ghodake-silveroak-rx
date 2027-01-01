@@ -5,7 +5,7 @@ test("visit section presents accurate clinic details and purposeful actions", as
   const section = page.locator("#visit-us");
   await expect(section.getByRole("heading", { name: /Your healthier smile starts here/i })).toBeVisible();
   await expect(section.getByText(/FIND YOUR WAY TO SILVER OAK/i)).toBeVisible();
-  await expect(section.locator(".visit-map-frame img")).toHaveAttribute("src", "/visit-route-illustration.svg");
+  await expect(section.locator(".visit-map-frame img")).toHaveAttribute("src", "./visit-route-illustration.svg");
   await expect(section.locator("address")).toContainText("Shirala Naka");
   await expect(section.locator("address")).toContainText("Uran Ishwarpur");
   await expect(section.getByText(/Monday – Sunday/i)).toBeVisible();

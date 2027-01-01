@@ -5,7 +5,7 @@ const principles = [
     number: "01",
     title: "Start with a conversation",
     description: "Tell us what is bothering you and what you would like help with.",
-    image: "/approach-listen.svg",
+    image: "./approach-listen.svg",
     imageAlt: "",
     note: "Your concerns come first",
     featured: true,
@@ -14,7 +14,7 @@ const principles = [
     number: "02",
     title: "Understand your options",
     description: "Your dentist explains the assessment and suitable options in clear language.",
-    image: "/approach-explain.svg",
+    image: "./approach-explain.svg",
     imageAlt: "",
     note: "Clarity before decisions",
     featured: false,
@@ -23,7 +23,7 @@ const principles = [
     number: "03",
     title: "Choose the next step",
     description: "Discuss costs, aftercare and follow-up before deciding how to proceed.",
-    image: "/approach-follow-through.svg",
+    image: "./approach-follow-through.svg",
     imageAlt: "",
     note: "A plan that makes sense",
     featured: false,
@@ -71,7 +71,7 @@ export default function ApproachSection() {
                 <span className="approach-principle-note">{principle.note}</span>
               </div>
               <div className="approach-artwork" aria-hidden="true">
-                <img src={principle.image} alt={principle.imageAlt} loading="lazy" />
+                <img src={principle.image} alt={principle.imageAlt} loading="eager" />
               </div>
               <div className="approach-principle-copy">
                 <h3>{principle.title}</h3>

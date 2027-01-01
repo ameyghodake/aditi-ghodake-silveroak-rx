@@ -8,7 +8,7 @@ const careOptions = [
     description:
       "Care for teeth that are damaged or weakened, with options discussed after an individual dental assessment.",
     detail: "Understand the concern · Review suitable options",
-    image: "/dental-care-restorative.svg",
+    image: "./dental-care-restorative.svg",
     imageAlt: "",
   },
   {
@@ -18,7 +18,7 @@ const careOptions = [
     description:
       "Options for missing or damaged teeth can be explored with your dentist, based on your oral health and clinical suitability.",
     detail: "Explore possibilities · Discuss what may suit you",
-    image: "/dental-care-prosthetic.svg",
+    image: "./dental-care-prosthetic.svg",
     imageAlt: "",
   },
 ];
@@ -62,7 +62,7 @@ export default function ClinicServicesSection() {
                 <span className="dental-care-category">{option.category}</span>
               </div>
               <div className="dental-care-artwork" aria-hidden="true">
-                <img src={option.image} alt={option.imageAlt} loading="lazy" />
+                <img src={option.image} alt={option.imageAlt} loading="eager" />
               </div>
               <div className="dental-care-option-copy">
                 <h3>{option.title}</h3>
