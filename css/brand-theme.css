@@ -593,3 +593,11 @@ label,
     font-size: 9px;
   }
 }
+/* WCAG AA: settings diagnostics, privacy copy, and secondary actions. */
+#t-settings dt,
+#t-settings label,
+#t-settings h3,
+#t-settings .note,
+#t-settings .btn.sec {
+  color: #5e7065 !important;
+}
