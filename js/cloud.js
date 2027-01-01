@@ -15,7 +15,7 @@ async function syncNow() {
     // parents first (patients), then prescriptions. A record's flag is cleared only if it wasn't edited meanwhile.
     const dp = db.patients.filter(p => p._dirty), vp = dp.map(p => p._dirty);
     if (dp.length) {
-      const { error } = await sb.from('patients').upsert(dp.map(p => ({ id: p.uid, clinic_id: cid, name: p.name, phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })));
+      const { error } = await sb.from('patients').upsert(dp.map(p => ({ id: p.uid, clinic_id: cid, name: p.name, address: p.address || '', phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })));
       if (error) throw error; dp.forEach((p, i) => { if (p._dirty === vp[i]) delete p._dirty });
     }
     const dr = db.rx.filter(r => r._dirty), vr = dr.map(r => r._dirty);
@@ -69,7 +69,7 @@ async function loadAll() {
   const rxs = await fetchAll(() => sb.from('prescriptions').select('*').eq('clinic_id', cid).is('deleted_at', null).order('rx_time', { ascending: false }).order('id'));
   const nd = {
     settings: { ...DEFAULTS, ...Object.fromEntries(Object.entries((r2.data && r2.data.settings) || {}).filter(([, v]) => v)) },
-    patients: pts.map(p => ({ uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
+    patients: pts.map(p => ({ uid: p.id, name: p.name, address: p.address || '', phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
     rx: rxs.map(x => ({ uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient: x.patient, doctor: x.doctor || null, branch: x.branch || null, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent })),
     _del: []
   };
