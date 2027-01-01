@@ -365,7 +365,10 @@
   color: #8da99b;
 }
 
-.att-kicker,
+.att-kicker {
+  color: #5f7065;
+}
+
 .att-metrics article small,
 .att-person small,
 .att-time-cell small,
