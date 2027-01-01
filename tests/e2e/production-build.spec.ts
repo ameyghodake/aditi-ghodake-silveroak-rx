@@ -19,6 +19,9 @@ test("production homepage is a customer-facing clinic website with working conta
 
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Ishwarpur");
+  await expect.poll(() => page.locator("#root").innerText()).not.toContain("The homepage is starting");
+  const inlineExecutableScripts = await page.locator("script:not([src])").count();
+  expect(inlineExecutableScripts, "CSP-compatible production HTML must not contain inline scripts").toBe(0);
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Know your next step/i })).toBeAttached();
   await expect(page.getByRole("heading", { name: /A little preparation/i })).toBeAttached();
