@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" fill="none">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="920" y2="420" gradientUnits="userSpaceOnUse"><stop stop-color="#EAF0E7"/><stop offset="1" stop-color="#D9E5D9"/></linearGradient>
+    <linearGradient id="route" x1="135" y1="360" x2="728" y2="103" gradientUnits="userSpaceOnUse"><stop stop-color="#91AE96"/><stop offset="1" stop-color="#285B43"/></linearGradient>
+    <filter id="pin-shadow" x="665" y="44" width="126" height="130" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect width="920" height="420" fill="url(#paper)"/>
+  <g opacity=".52" stroke="#B5C8B8" stroke-width="1.5">
+    <path d="M-20 72 220 72 270 22M-20 102 240 102 302 40M-20 132 255 132 330 58M670 0 670 420M700 0 700 420M730 0 730 420M760 0 760 420"/>
+    <path d="M0 190H920M0 220H920M0 250H920M0 280H920M0 310H920M0 340H920"/>
+  </g>
+  <g fill="#C9D9CA" stroke="#B5C9B8" stroke-width="1.5">
+    <path d="M52 30h112v55H52zM185 25h82v74h-82zM300 18h110v84H300zM440 28h110v58H440zM70 160h130v60H70zM230 150h92v80h-92zM355 145h130v65H355zM520 150h110v80H520zM65 270h115v65H65zM210 265h120v70H210zM370 250h115v88H370zM510 270h110v68H510zM790 245h95v95h-95z"/>
+  </g>
+  <g fill="#D7E3D6" stroke="#B5C9B8" stroke-width="1.5">
+    <path d="M40 112h85v35H40zM145 112h115v30H145zM285 112h95v26h-95zM410 115h110v24H410zM540 108h100v30H540zM90 235h110v20H90zM230 238h115v18H230zM380 220h110v22H380zM535 235h95v20h-95z"/>
+  </g>
+  <g opacity=".8" stroke="#A4B9A7" stroke-width="2" stroke-linecap="round"><path d="M30 365h120M50 380h75M800 80h90M810 95h60M815 110h45"/></g>
+  <path id="route-path" d="M135 360C205 350 218 290 286 288C350 286 358 334 424 316C490 298 485 224 542 207C597 190 627 230 675 193C712 164 698 128 728 103" stroke="#B9C9BA" stroke-width="15" stroke-linecap="round" stroke-dasharray="2 12"/>
+  <path class="route-line" d="M135 360C205 350 218 290 286 288C350 286 358 334 424 316C490 298 485 224 542 207C597 190 627 230 675 193C712 164 698 128 728 103" stroke="url(#route)" stroke-width="5" stroke-linecap="round" stroke-dasharray="12 10"/>
+  <circle cx="135" cy="360" r="7" fill="#315F49"/><circle class="origin-pulse" cx="135" cy="360" r="16" stroke="#315F49" stroke-opacity=".34" stroke-width="2"/>
+  <circle cx="728" cy="103" r="43" fill="#244D3B" opacity=".13" filter="url(#pin-shadow)"/>
+  <circle class="destination-pulse" cx="728" cy="103" r="34" stroke="#315F49" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="728" cy="103" r="28" fill="#F7F6EE" stroke="#315F49" stroke-width="1.5"/>
+  <path d="M728 125s-18-17-18-32a18 18 0 1 1 36 0c0 15-18 32-18 32Z" fill="#315F49"/>
+  <circle cx="728" cy="92" r="6" fill="#E9EFE4"/>
+  <g fill="#315F49"><rect x="668" y="150" width="120" height="32" rx="16" fill="#F7F6EE"/><text x="728" y="170" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" letter-spacing="1.2">SILVER OAK</text></g>
+  <g fill="#78917D" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.4"><text x="80" y="52">URAN ISHWARPUR</text><text x="760" y="385">SHIRALA NAKA</text><text x="50" y="405">FIND YOUR WAY</text></g>
+  <circle class="route-traveller" r="5.5" fill="#C19D62" stroke="#F7F6EE" stroke-width="2"/>
+  <style>
+    .route-line { animation: route-flow 7s linear infinite; }
+    .route-traveller { offset-path: path("M135 360 C205 350 218 290 286 288 C350 286 358 334 424 316 C490 298 485 224 542 207 C597 190 627 230 675 193 C712 164 698 128 728 103"); animation: route-travel 6s ease-in-out infinite; }
+    .destination-pulse, .origin-pulse { transform-box: fill-box; transform-origin: center; animation: map-pulse 2.6s ease-out infinite; }
+    @keyframes route-flow { to { stroke-dashoffset: -176; } }
+    @keyframes route-travel { from { offset-distance: 0%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+    @keyframes map-pulse { 0% { opacity: .65; transform: scale(.72); } 75%,100% { opacity: 0; transform: scale(1.55); } }
+    @media (prefers-reduced-motion: reduce) { .route-line, .route-traveller, .destination-pulse, .origin-pulse { animation: none !important; } }
+  </style>
+</svg>

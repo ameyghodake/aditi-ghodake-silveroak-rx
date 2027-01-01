@@ -3,9 +3,8 @@ import "../../../styles/approach-section.css";
 const principles = [
   {
     number: "01",
-    title: "Listen first",
-    description:
-      "Every visit begins with understanding your concerns, priorities, and comfort.",
+    title: "Start with a conversation",
+    description: "Tell us what is bothering you and what you would like help with.",
     image: "/approach-listen.svg",
     imageAlt: "",
     note: "Your concerns come first",
@@ -13,9 +12,8 @@ const principles = [
   },
   {
     number: "02",
-    title: "Explain clearly",
-    description:
-      "Understand your dental assessment and discuss the options available before deciding on next steps.",
+    title: "Understand your options",
+    description: "Your dentist explains the assessment and suitable options in clear language.",
     image: "/approach-explain.svg",
     imageAlt: "",
     note: "Clarity before decisions",
@@ -23,12 +21,11 @@ const principles = [
   },
   {
     number: "03",
-    title: "Care beyond today",
-    description:
-      "Leave with clear instructions and know what follow-up or ongoing care may be appropriate.",
+    title: "Choose the next step",
+    description: "Discuss costs, aftercare and follow-up before deciding how to proceed.",
     image: "/approach-follow-through.svg",
     imageAlt: "",
-    note: "Support that continues",
+    note: "A plan that makes sense",
     featured: false,
   },
 ];
@@ -37,7 +34,7 @@ export default function ApproachSection() {
   return (
     <section
       className="approach-section"
-      id="approach"
+      id="your-visit"
       aria-labelledby="approach-title"
     >
       <div className="approach-shell">
@@ -45,26 +42,25 @@ export default function ApproachSection() {
           <div className="approach-heading">
             <p className="approach-eyebrow">
               <span aria-hidden="true" />
-              THE SILVER OAK APPROACH
+              YOUR VISIT, MADE SIMPLE
             </p>
             <h2 id="approach-title">
-              Good care is more than a treatment.
-              <em>It’s how you feel along the way.</em>
+              Know your next step.
+              <em>Feel part of every decision.</em>
             </h2>
           </div>
           <div className="approach-intro-aside">
             <p>
-              A positive dental experience is built on trust, understanding,
-              and a plan that makes sense to you. We make room for questions
-              and keep you involved at every step.
+              No pressure to know all the answers before you arrive. We listen,
+              explain what we find and help you understand the choices.
             </p>
             <a className="approach-text-link" href="#patient-guide">
-              See what to expect <span aria-hidden="true">↗</span>
+              What to bring <span aria-hidden="true">↗</span>
             </a>
           </div>
         </div>
 
-        <div className="approach-principles" aria-label="Our care principles">
+        <div className="approach-principles" aria-label="Three steps in your visit">
           {principles.map((principle) => (
             <article
               className={`approach-principle${principle.featured ? " approach-principle-featured" : ""}`}
@@ -86,11 +82,6 @@ export default function ApproachSection() {
               </span>
             </article>
           ))}
-        </div>
-
-        <div className="approach-footnote">
-          <span className="approach-footnote-mark" aria-hidden="true">✳</span>
-          <p>Thoughtful dentistry. Clear conversations. Care shaped around you.</p>
         </div>
       </div>
     </section>

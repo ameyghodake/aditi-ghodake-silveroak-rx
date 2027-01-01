@@ -1,0 +1,25 @@
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(248, 247, 241, 0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(12, 35, 47, 0.045);
+}
+
+.home-page section[id] {
+  scroll-margin-top: 104px;
+}
+
+@media (max-width: 680px) {
+  .home-page section[id] {
+    scroll-margin-top: 116px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-nav a::after {
+    transition: none;
+  }
+}

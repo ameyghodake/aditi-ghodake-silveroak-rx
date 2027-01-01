@@ -21,9 +21,9 @@ export default function HeroSection() {
           <motion.p className="hero-description" variants={fadeUp}>{clinicIntroduction.description}</motion.p>
           <motion.div className="hero-actions" variants={fadeUp}>
             <a className="button-primary" href="#visit-us">
-              Visit Silver Oak <span aria-hidden="true">↗</span>
+              Plan your visit <span aria-hidden="true">↗</span>
             </a>
-            <a className="text-link" href="#approach">Explore our approach <span aria-hidden="true">↓</span></a>
+            <a className="text-link" href="#your-visit">How your visit works <span aria-hidden="true">↓</span></a>
           </motion.div>
           <motion.div className="hero-note" variants={fadeUp}>
             <span className="note-icon" aria-hidden="true">✳</span>
@@ -48,7 +48,7 @@ export default function HeroSection() {
           <div className="art-caption-out">SILVER OAK <span>·</span> DENTAL CLINIC</div>
         </motion.div>
       </div>
-      <div className="hero-bottom"><span>01 — WELCOME</span><a href="#approach">SCROLL TO DISCOVER ↓</a></div>
+      <div className="hero-bottom"><span>01 — WELCOME</span><a href="#services">EXPLORE DENTAL CARE ↓</a></div>
     </section>
   );
 }
