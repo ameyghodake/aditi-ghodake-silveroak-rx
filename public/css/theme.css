@@ -1,15 +1,15 @@
 /* Clinical workspace theme. Load after signature-workspace.css. */
 :root {
-    --so-ink: #17372f;
-    --so-deep: #102d27;
-    --so-accent: #286b58;
-    --so-soft: #e7f0e9;
-    --so-paper: #fffefa;
-    --so-bg: #f5f5ef;
-    --so-line: #dce5dc;
-    --so-muted: #65766e;
-    --so-gold: #b49a66;
-    --so-shadow: 0 14px 42px rgba(21, 48, 39, .07);
+    --so-ink: #203742;
+    --so-deep: #142d3a;
+    --so-accent: #286f72;
+    --so-soft: #e6f0ef;
+    --so-paper: #fffefc;
+    --so-bg: #f3f5f4;
+    --so-line: #dce6e5;
+    --so-muted: #5e7178;
+    --so-gold: #b58b5c;
+    --so-shadow: 0 14px 40px rgba(20, 45, 58, .065);
     --so-radius: 18px;
     color-scheme: light
 }
