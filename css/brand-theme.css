@@ -538,3 +538,9 @@ section.sect {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* WCAG AA: keep small clinical labels and status copy comfortably legible. */
+label,
+.consent,
+#saveNote {
+  color: #61776b;
+}
