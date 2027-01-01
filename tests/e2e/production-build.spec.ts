@@ -36,6 +36,25 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
   await expect(page.locator(".visit-details-card address")).toContainText("Uran Ishwarpur");
+
+  const homepageIllustrations = page.locator(
+    ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
+  );
+  await expect(homepageIllustrations).toHaveCount(6);
+  await homepageIllustrations.evaluateAll(images => {
+    images.forEach(image => { (image as HTMLImageElement).loading = "eager"; });
+  });
+  await expect.poll(async () => homepageIllustrations.evaluateAll(images =>
+    images.every(image => {
+      const img = image as HTMLImageElement;
+      return img.complete && img.naturalWidth > 0;
+    }),
+  ), { message: "all homepage SVG illustrations must load from the deployed base path" }).toBe(true);
+  const illustrationSources = await homepageIllustrations.evaluateAll(images =>
+    images.map(image => (image as HTMLImageElement).getAttribute("src") ?? ""),
+  );
+  expect(illustrationSources.every(source => !source.startsWith("/")),
+    "homepage illustrations must use base-path-safe relative URLs").toBe(true);
   await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
   await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
