@@ -13,6 +13,19 @@ function initClinicProfileSelectors() {
   };
   doctorSelect.addEventListener('change', refresh);
   branchSelect.addEventListener('change', refresh);
+  const treatmentHost = $('rxTreatments');
+  treatmentHost.innerHTML = (profile.treatments || []).map((name, index) => '<label class="rx-treatment-option"><input type="checkbox" data-treatment-index="' + index + '"><span>' + esc(name) + '</span></label>').join('');
+  treatmentHost.querySelectorAll('[data-treatment-index]').forEach(input => {
+    input.addEventListener('change', () => {
+      const name = profile.treatments[Number(input.dataset.treatmentIndex)];
+      const entries = $('dx').value.split(',').map(value => value.trim()).filter(Boolean);
+      const exists = entries.includes(name);
+      if (input.checked && !exists) entries.push(name);
+      if (!input.checked && exists) entries.splice(entries.indexOf(name), 1);
+      $('dx').value = entries.join(', ');
+      renderPaper();
+    });
+  });
   refresh();
 }
 
