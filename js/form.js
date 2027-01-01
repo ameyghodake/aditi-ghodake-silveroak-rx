@@ -1,3 +1,22 @@
+function initClinicProfileSelectors() {
+  const profile = window.SILVER_OAK_PROFILE;
+  if (!profile) return;
+  const doctorSelect = $('rxDoctor'), branchSelect = $('rxBranch');
+  doctorSelect.innerHTML = profile.doctors.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('');
+  branchSelect.innerHTML = profile.branches.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+  doctorSelect.value = 'aditi-ghodake';
+  branchSelect.value = 'islampur';
+  const refresh = () => {
+    const doctor = profile.doctors.find(d => d.id === doctorSelect.value);
+    $('rxDoctorQualification').textContent = doctor ? doctor.qualification : '';
+    renderPaper();
+  };
+  doctorSelect.addEventListener('change', refresh);
+  branchSelect.addEventListener('change', refresh);
+  refresh();
+}
+initClinicProfileSelectors();
+
 // ---------- form ----------
 function renderChips() {
   $('tplChips').innerHTML = TEMPLATES.map((t, i) => `<button data-i="${i}">+ ${esc(t.n)}</button>`).join('');
@@ -31,14 +50,18 @@ function renderMeds(newIdx = -1) {
 $('addMed').onclick = () => addMed({ n: '', f: '1-0-1', d: '5 days', i: 'After food' });
 
 const curPatient = () => ({ name: $('pName').value.trim(), phone: $('pPhone').value.trim(), age: $('pAge').value, gender: $('pGen').value, allergies: $('pAll').value.trim() });
-const curRx = () => ({ date: today(), patient: curPatient(), dx: $('dx').value.trim(), meds: meds.filter(m => m.n.trim()), advice: $('advice').value.trim(), follow: $('follow').value });
+const selectedDoctor = () => (window.SILVER_OAK_PROFILE?.doctors || []).find(d => d.id === $('rxDoctor')?.value);
+const selectedBranch = () => (window.SILVER_OAK_PROFILE?.branches || []).find(b => b.id === $('rxBranch')?.value);
+const curRx = () => ({ date: today(), patient: curPatient(), doctor: selectedDoctor() || null, branch: selectedBranch() || null, dx: $('dx').value.trim(), meds: meds.filter(m => m.n.trim()), advice: $('advice').value.trim(), follow: $('follow').value });
 
 function paperHTML(r) {
   const s = db.settings, p = r.patient;
+  const doctor = r.doctor || { name: s.doc, qualification: s.qual };
+  const branch = r.branch || { address: s.addr, phone: s.phone };
   return `
    <div class="hd"><div class="cn">${esc(s.clinic)}</div>
-    <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
-    <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
+    <div class="dn"><b>${esc(doctor.name || s.doc)}</b>${doctor.qualification ? `, ${esc(doctor.qualification)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
+    <small>${esc(branch.address || s.addr)}${branch.phone ? ' · ' + esc(branch.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || rxText('Patient name')}</b>${p.age ? `, ${esc(p.age)} ${esc(rxText('yrs'))}` : ''}${p.gender ? `, ${esc(rxText(p.gender))}` : ''}</span><span>${esc(r.date)}</span></div>
    ${p.allergies ? `<div class="meta"><span><b>${rxText('Allergies:')}</b> ${esc(p.allergies)}</span></div>` : ''}
    ${r.dx ? `<div class="meta"><span><b>${rxText('Diagnosis:')}</b> ${esc(r.dx)}</span></div>` : ''}
@@ -46,7 +69,7 @@ function paperHTML(r) {
    <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(rxText(m.i))}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">' + esc(rxText('Add medicines…')) + '</li>'}</ol>
    ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(rxAdviceText(r.advice)).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
-   <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
+   <div class="sig"><b>${esc(doctor.name || s.doc)}</b><br><small>${esc(doctor.qualification || s.qual)}</small></div>
    <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
 }
 function renderPaper() {
