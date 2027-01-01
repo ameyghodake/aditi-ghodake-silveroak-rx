@@ -160,6 +160,12 @@ async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
+  await expect(page.locator(".equipment-ops-kpis > *")).toHaveCount(4);
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Needs attention");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Upcoming maintenance");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Open breakdowns");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("In service");
+  await expect(page.locator(".equipment-ops-grid .equipment-availability")).toHaveCount(0);
   const visualFeature = page.locator(".equipment-visual-feature");
   await expect(visualFeature).toBeVisible();
   await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
