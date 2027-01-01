@@ -1,5 +1,5 @@
 window.SILVER_OAK_PROFILE = {
- identity: { name: 'Silver Oak — Dentistry Beyond Artistry', alternateName: 'Dr. Kavathekar Dental', subtitle: 'Speciality Center & Institute of Orthodontics & Dental Implant', trustBadge: 'Celebrating 25 Years of Excellence', appointment: 'Patients by appointment only. Please inform us at least 24 hours in advance if you cannot attend.' },
+ identity: { name: 'Silver Oak — Dentistry Beyond Artistry', alternateName: "Dr. Kavathekar's Dental", subtitle: 'Speciality Center & Institute of Orthodontics & Dental Implant', trustBadge: 'Celebrating 25 Years of Excellence', appointment: 'Patients by appointment only. Please inform us at least 24 hours in advance if you cannot attend.' },
  doctors: [
   {id:"rajendra-kavathekar",name:"Dr. Rajendra N. Kavathekar",qualification:"BDS, CDE (U.K.), MIMP, Implant Dentistry, L.L.B., L.L.M. (SLO Mumbai)"},
   {id:"aditi-ghodake",name:"Dr. Aditi Ghodake",qualification:"BDS · RCT & Dental Microsurgery"},
