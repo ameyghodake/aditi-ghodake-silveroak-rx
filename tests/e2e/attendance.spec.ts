@@ -115,17 +115,17 @@ test("kiosk completes check-in and check-out with one automatic action", async (
 
   await page.goto("/attendance.html?mode=kiosk#setup=test-kiosk-token-which-is-long-enough-for-the-kiosk");
   await expect(page).toHaveURL(/attendance\.html\?mode=kiosk$/);
-  await expect(page.getByLabel("Your name")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Your name" })).toBeVisible();
   await expect(page.locator(".att-logo-kiosk")).toBeVisible();
   await expect(page.getByLabel("Kiosk connection code")).toHaveCount(0);
   const storedToken = await page.evaluate(() => localStorage.getItem("silveroak.attendance.kiosk-token"));
   expect(storedToken).toBe("test-kiosk-token-which-is-long-enough-for-the-kiosk");
-  await page.getByLabel("Your name").selectOption("employee-1");
+  await page.getByRole("radio", { name: /Aarav/ }).check();
   await page.getByLabel("Personal PIN").fill("123456");
   await page.getByRole("button", { name: "Record attendance" }).click();
   await expect(page.getByRole("status")).toContainText("Aarav · Checked in at 17:30");
 
-  await page.getByLabel("Your name").selectOption("employee-1");
+  await page.getByRole("radio", { name: /Aarav/ }).check();
   await page.getByLabel("Personal PIN").fill("123456");
   await page.getByRole("button", { name: "Record attendance" }).click();
   await expect(page.getByRole("status")).toContainText("Aarav · Checked out at 17:30");
@@ -294,7 +294,7 @@ async function openKiosk(page: import("@playwright/test").Page, mode: "lost-resp
 
 test("retrying after a lost response reuses the request ID, so check-in cannot become check-out", async ({ page }) => {
   await openKiosk(page, "lost-response");
-  await page.getByLabel("Your name").selectOption("employee-1");
+  await page.getByRole("radio", { name: /Aarav/ }).check();
   for (let attempt = 0; attempt < 2; attempt += 1) {
     await page.getByLabel("Personal PIN").fill("123456");
     await page.getByRole("button", { name: "Record attendance" }).click();

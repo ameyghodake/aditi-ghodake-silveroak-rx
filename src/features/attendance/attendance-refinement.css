@@ -1,0 +1,65 @@
+/* Attendance refinement: readable type, touch targets, kiosk clarity and quiet motion. */
+.att-shell, .att-kiosk, .att-login { -webkit-font-smoothing: antialiased; }
+.att-shell label, .att-login label, .att-kiosk label, .att-modal label { font-size: 13px; }
+.att-shell input, .att-shell select, .att-shell textarea, .att-login input, .att-kiosk input, .att-kiosk select, .att-kiosk textarea, .att-modal input, .att-modal textarea { min-height: var(--so-touch); font-size: 15px; transition: border-color var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease); }
+.att-shell .att-person b { font-size: 14px; }
+.att-shell .att-person small, .att-shell .att-person p, .att-shell .att-time-cell small, .att-shell .att-metrics article small, .att-shell .att-leave-mini small, .att-shell .att-kiosk-row small, .att-shell .att-date-person small { font-size: 12px; }
+.att-shell .att-time-cell b, .att-shell .att-date-person b, .att-shell .att-leave-mini b { font-size: 13.5px; }
+.att-shell .att-metrics article span { font-size: 12.5px; }
+.att-shell .att-status { font-size: 11.5px; align-self: center; justify-self: start; }
+.att-shell .att-leave-row .att-status { justify-self: end; align-self: start; text-transform: none; }
+
+.att-primary, .att-secondary, .att-approve, .att-reject, .att-icon-button, .att-text-button { min-height: 40px; transition: background-color var(--so-fast) var(--so-ease), border-color var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease), transform var(--so-fast) var(--so-ease); }
+.att-primary:active:not(:disabled), .att-secondary:active, .att-icon-button:active:not(:disabled) { transform: scale(.975); }
+.att-primary:hover:not(:disabled) { box-shadow: var(--so-shadow-m); }
+.att-primary:disabled { cursor: not-allowed; }
+
+.att-team-list .att-team-row, .att-date-person { transition: background-color var(--so-fast) var(--so-ease); }
+.att-team-list .att-team-row:hover, .att-date-person:hover { background: rgba(35, 92, 100, .045); }
+.att-calendar-grid button { transition: border-color var(--so-fast) var(--so-ease), background-color var(--so-fast) var(--so-ease); }
+.att-calendar-grid button:hover { border-color: #5c9296; }
+
+/* a count that needs a look gets a rule and keeps its written label */
+.att-metrics article[data-attention="true"] { border-color: #e3c59a; box-shadow: inset 0 3px 0 #b97a2b; }
+
+.att-modal-backdrop { animation: so-fade var(--so-standard) var(--so-ease); }
+.att-modal { animation: so-pop 260ms var(--so-enter) backwards; }
+.att-alert, .att-token-reveal, .att-employee-form { animation: so-rise var(--so-standard) var(--so-ease); }
+
+/* ---------- kiosk ---------- */
+.att-kiosk-clock { display: grid; justify-items: end; gap: 2px; margin-left: auto; color: var(--att-forest-deep); }
+.att-kiosk-clock strong { font: 600 clamp(30px, 4vw, 44px)/1 "Spectral", Georgia, serif; font-variant-numeric: tabular-nums; }
+.att-kiosk-clock span { font-size: 13px; color: var(--att-muted); }
+.att-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 0 0 6px; padding: 0; border: 0; min-width: 0; }
+.att-names legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 700; color: var(--att-forest-deep); }
+.att-kiosk .att-names label { position: relative; display: flex; align-items: center; gap: 10px; min-height: 68px; margin: 0; padding: 10px 12px; border: 1.5px solid var(--att-line); border-radius: var(--so-radius-m); background: #fff; cursor: pointer; transition: border-color var(--so-fast) var(--so-ease), background-color var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease), transform var(--so-fast) var(--so-ease); }
+.att-kiosk .att-names label:hover { border-color: #5c9296; }
+.att-kiosk .att-names label:active { transform: scale(.98); }
+.att-kiosk .att-names input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.att-kiosk .att-names label:has(input:checked) { border-color: var(--att-forest); background: #e6f1f0; box-shadow: 0 0 0 2px var(--att-forest) inset; }
+.att-kiosk .att-names label:has(input:focus-visible) { outline: 3px solid #1f6f78; outline-offset: 2px; }
+.att-names b { display: block; font-size: 15px; line-height: 1.25; color: var(--att-ink); }
+.att-names small { display: block; font-size: 12px; font-weight: 400; color: var(--att-muted); }
+.att-names .att-avatar { flex: 0 0 auto; }
+.att-kiosk-panel { animation: so-rise var(--so-standard) var(--so-ease); }
+.att-kiosk-panel #kiosk-pin { min-height: 60px; font-size: 24px; letter-spacing: .3em; text-align: center; }
+.att-kiosk-panel #kiosk-pin::placeholder { font-size: 15px; letter-spacing: normal; }
+.att-kiosk .att-kiosk-hint, .att-kiosk .att-kiosk-foot { font-size: 12.5px; color: var(--att-muted); }
+.att-kiosk .att-kiosk-action { font-size: 17px; }
+.att-kiosk .att-feedback { animation: so-pop 260ms var(--so-enter) backwards; font-size: 15px; }
+.att-kiosk .att-feedback.success { display: flex; align-items: center; gap: 14px; padding: 20px; font-size: 18px; font-weight: 700; border: 1px solid #a9d3bd; border-radius: var(--so-radius-m); }
+.att-kiosk .att-feedback.success::before { content: "✓"; flex: 0 0 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #236449; color: #fff; font-size: 22px; }
+
+@media (max-width: 900px) {
+  .att-shell .att-sidebar nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; overflow: visible; }
+  .att-shell .att-sidebar nav button { flex-direction: column; justify-content: center; gap: 4px; width: 100%; min-height: 52px; padding: 4px 2px; font-size: 11px; }
+  .att-shell .att-sidebar nav button .att-icon { width: 18px; height: 18px; }
+}
+@media (max-width: 560px) {
+  .att-kiosk-head { flex-wrap: wrap; }
+  .att-kiosk-clock { justify-items: start; margin-left: 0; }
+  .att-names { grid-template-columns: minmax(0, 1fr); }
+}
+/* keep worked hours visible on narrow phones */
+@media (max-width: 390px) { .att-shell .att-team-row .att-time-cell:nth-child(6) { display: block; grid-column: 4; grid-row: 2; } }
+.att-kiosk .att-kiosk-head { width: min(100%, 600px); }
