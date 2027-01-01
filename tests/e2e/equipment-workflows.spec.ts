@@ -253,7 +253,7 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
   await page.evaluate(() => {
-    document.getAnimations({ subtree: true })
+    document.getAnimations()
       .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
       .forEach((animation) => animation.finish());
   });
