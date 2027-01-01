@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const clinicId = "b8a2c7d0-2d1c-4ea0-bf5a-a93a8e12f010";
@@ -170,6 +171,9 @@ async function signInAsOwner(page: Page) {
   await expect(visualFeature).toBeVisible();
   await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
   await expect(visualFeature.locator(".equipment-visual-shortcut svg")).toHaveCount(4);
+  const dashboardAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment owner dashboard axe violations: " + JSON.stringify(dashboardAxe.violations));
+  expect(dashboardAxe.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
   await expect(visualFeature.getByRole("button", { name: "Browse dental chair equipment" })).toBeVisible();
   await expect(visualFeature.getByRole("button", { name: "Browse imaging equipment" })).toBeVisible();
   await expect(visualFeature.getByRole("button", { name: "Browse air system equipment" })).toBeVisible();
