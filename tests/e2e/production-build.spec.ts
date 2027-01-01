@@ -133,6 +133,10 @@ test("expanded homepage stays usable without horizontal overflow across key view
             minWidth: style.minWidth,
             position: style.position,
             overflowX: style.overflowX,
+            text: (element.textContent || "").trim().slice(0, 80),
+            ancestors: [element.parentElement, element.parentElement?.parentElement, element.parentElement?.parentElement?.parentElement]
+              .filter((parent): parent is HTMLElement => Boolean(parent))
+              .map(parent => ({ tag: parent.tagName.toLowerCase(), id: parent.id, className: typeof parent.className === "string" ? parent.className : "" })),
           };
         })
         .filter(element => element.right > viewportWidth + 1 && element.width > 0)
