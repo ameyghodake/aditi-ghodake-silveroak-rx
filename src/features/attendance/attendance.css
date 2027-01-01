@@ -751,3 +751,8 @@
 .att-main .att-kicker {
   color: #4b665d !important;
 }
+
+/* Dashboard kicker contrast: safely above the WCAG AA 4.5:1 threshold. */
+.att-section-heading > div > .att-kicker {
+  color: #4b686e;
+}
