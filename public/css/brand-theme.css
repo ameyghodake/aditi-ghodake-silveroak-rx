@@ -555,3 +555,19 @@ label,
 .workspace-intro p {
   color: #5e7065;
 }
+/* Higher-specificity overrides for the legacy clinical runtime's layered CSS. */
+.app-main .topbar .topbar-kicker,
+.app-main .workspace-intro .eyebrow,
+.app-main .paperwrap .cap {
+  color: #5b7466;
+}
+
+.app-main .workspace-intro p,
+#todayLabel {
+  color: #5e7065 !important;
+}
+
+.app-main .card label,
+.app-main .card .consent {
+  color: #61776b;
+}
