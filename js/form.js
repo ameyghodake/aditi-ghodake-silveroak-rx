@@ -72,7 +72,7 @@ function paperHTML(r) {
   const branch = r.branch || { address: s.addr, phone: s.phone };
   return `
    <div class="hd"><img src="tooth.svg" alt="" width="30" height="30"><div class="cn">${esc(window.SILVER_OAK_PROFILE?.identity?.name || s.clinic)}</div><div class="dn">${esc(window.SILVER_OAK_PROFILE?.identity?.alternateName || "Dr Kavathekar Dental")}</div><small>${esc(window.SILVER_OAK_PROFILE?.identity?.subtitle || "")}</small>
-    <div class="dn"><b>${esc(doctor.name || s.doc)}</b>${doctor.qualification ? `, ${esc(doctor.qualification)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
+    <div class="dn"><b>${esc(doctor.name || s.doc)}</b>${doctor.qualification ? `, ${esc(doctor.qualification)}` : ''}${!r.doctor && s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
     <small>${esc(branch.address || s.addr)}${branch.phone ? ' · ' + esc(branch.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || rxText('Patient name')}</b>${p.age ? `, ${esc(p.age)} ${esc(rxText('yrs'))}` : ''}${p.gender ? `, ${esc(rxText(p.gender))}` : ''}</span><span>${esc(r.date)}</span></div>
    ${p.address ? `<div class="meta"><span><b>Address:</b> ${esc(p.address)}</span></div>` : ''}
