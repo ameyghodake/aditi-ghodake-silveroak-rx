@@ -71,7 +71,7 @@ export default function ApproachSection() {
                 <span className="approach-principle-note">{principle.note}</span>
               </div>
               <div className="approach-artwork" aria-hidden="true">
-                <img src={principle.image} alt={principle.imageAlt} loading="lazy" />
+                <img src={principle.image} alt={principle.imageAlt} loading="eager" />
               </div>
               <div className="approach-principle-copy">
                 <h3>{principle.title}</h3>
