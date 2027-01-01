@@ -127,7 +127,10 @@ test("owner dashboard shows the five-second attendance summary and remains respo
       timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date());
     const rows: Record<string, unknown[]> = {
-      clinic_employees: [{ id: "employee-1", full_name: "Aarav", role: "Assistant", active: true, created_at: new Date().toISOString() }],
+      clinic_employees: [
+        { id: "employee-1", full_name: "Aarav", role: "Assistant", active: true, created_at: new Date().toISOString() },
+        { id: "employee-2", full_name: "Mira", role: "Receptionist", active: true, created_at: new Date().toISOString() },
+      ],
       clinic_attendance_sessions: [
         {
           id: "session-closed", employee_id: "employee-1", work_date: today,
@@ -214,14 +217,10 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-month-totals")).toContainText("1 present");
   await expect(page.locator(".att-month-totals")).toContainText("0.5 leave days");
   await expect(page.locator(".att-month-totals")).toContainText("4h");
-  const calendarDays = await page.locator(".att-calendar-grid button").all();
-  let emptyDay: (typeof calendarDays)[number] | undefined;
-  for (const dayButton of calendarDays) {
-    if (!(await dayButton.innerText()).includes("Today")) { emptyDay = dayButton; break; }
-  }
-  if (!emptyDay) throw new Error("Expected at least one non-today date in the monthly calendar");
-  await emptyDay.click();
-  const addMissedAttendance = page.getByRole("button", { name: /Add missed attendance for Aarav on/ });
+  const todayButton = page.locator(".att-calendar-grid button").filter({ hasText: "Today" });
+  await expect(todayButton).toBeVisible();
+  await todayButton.click();
+  const addMissedAttendance = page.getByRole("button", { name: /Add missed attendance for Mira on/ });
   await expect(addMissedAttendance).toBeVisible();
   await addMissedAttendance.click();
   await expect(page.getByRole("dialog")).toBeVisible();
