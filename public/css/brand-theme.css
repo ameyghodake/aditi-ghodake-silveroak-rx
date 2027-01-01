@@ -496,3 +496,51 @@ button:disabled,
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar .sidebar-modules .equipment-nav-link { transition: none; }
 }
+
+/* Calm visual finish: keep the Silver Oak palette, remove decorative blur,
+   and keep transitions within the clinic workspace motion budget. */
+body,
+.app-main {
+  background: var(--so-bg);
+}
+
+.app-sidebar {
+  background: #142b25;
+  box-shadow: none;
+}
+
+.topbar {
+  background: #fbfaf5;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.card {
+  background: var(--so-paper);
+  box-shadow: 0 1px 3px rgba(21, 48, 39, .045);
+  animation-duration: 220ms;
+  transition-duration: 160ms;
+}
+
+section.sect {
+  animation-duration: 220ms;
+}
+
+.app-sidebar nav button,
+.app-sidebar .sidebar-modules .equipment-nav-link,
+.btn,
+.chips button {
+  transition-duration: 160ms;
+}
+
+.auth {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* WCAG AA: keep small clinical labels and status copy comfortably legible. */
+label,
+.consent,
+#saveNote {
+  color: #61776b;
+}
