@@ -54,6 +54,40 @@ test("mobile clinical navigation keeps concise labels visible and usable", async
   }
 });
 
+test("private clinic workspaces share the deep-ocean Silver Oak color tokens", async ({ page }) => {
+  await useLocalTestMode(page);
+
+  await page.goto("/prescription-runtime.html");
+  const prescriptionTheme = await page.evaluate(() => ({
+    deep: getComputedStyle(document.documentElement).getPropertyValue("--so-deep").trim(),
+    accent: getComputedStyle(document.documentElement).getPropertyValue("--so-accent").trim(),
+    canvas: getComputedStyle(document.body).backgroundColor,
+    sidebar: getComputedStyle(document.querySelector(".app-sidebar")!).backgroundColor,
+  }));
+  expect(prescriptionTheme.deep).toBe("#142d3a");
+  expect(prescriptionTheme.accent).toBe("#286f72");
+  expect(prescriptionTheme.canvas).toBe("rgb(243, 245, 244)");
+  expect(prescriptionTheme.sidebar).toBe("rgb(20, 45, 58)");
+
+  await page.goto("/attendance.html");
+  await expect(page.locator(".att-login")).toBeVisible();
+  const attendanceTheme = await page.evaluate(() => ({
+    deep: getComputedStyle(document.documentElement).getPropertyValue("--att-forest-deep").trim(),
+    accent: getComputedStyle(document.documentElement).getPropertyValue("--att-forest").trim(),
+  }));
+  expect(attendanceTheme.deep).toBe("#142d3a");
+  expect(attendanceTheme.accent).toBe("#286f72");
+
+  await page.goto("/equipment.html");
+  await expect(page.locator(".equipment-auth")).toBeVisible();
+  const equipmentTheme = await page.evaluate(() => ({
+    deep: getComputedStyle(document.documentElement).getPropertyValue("--so-eq-deep").trim(),
+    accent: getComputedStyle(document.documentElement).getPropertyValue("--so-eq-primary").trim(),
+  }));
+  expect(equipmentTheme.deep).toBe("#142d3a");
+  expect(equipmentTheme.accent).toBe("#286f72");
+});
+
 test("clinical workspace uses calm solid surfaces and restrained entrance motion", async ({ page }) => {
   await useLocalTestMode(page);
   await page.goto("/prescription-runtime.html");
