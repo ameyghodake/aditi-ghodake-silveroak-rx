@@ -1,15 +1,15 @@
 // ---------- PDF (drawn on a canvas, wrapped as a one-page PDF) ----------
 function drawRx(ctx, W, H, r, paint) {
-  const s = db.settings, p = r.patient, M = 96, CW = W - 2 * M, SANS = '"Segoe UI",Arial,"Noto Sans Devanagari",sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
+  const s = db.settings, p = r.patient, identity = window.SILVER_OAK_PROFILE?.identity || {}, doctor = r.doctor || { name: s.doc, qualification: s.qual }, branch = r.branch || { address: s.addr, phone: s.phone }, M = 96, CW = W - 2 * M, SANS = '"Segoe UI",Arial,"Noto Sans Devanagari",sans-serif', SERIF = 'Georgia,"Times New Roman",serif';
   let y = 0;
   const wrap = (t, font, maxW) => { ctx.font = font; const out = []; String(t).split('\n').forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > maxW && line) { out.push(line); line = w } else line = tst }); out.push(line) }); return out };
   const ln = (t, x, font, color, align, step) => { if (paint) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y) } y += step };
   const rect = (x, yy, w, h, c) => { if (paint) { ctx.fillStyle = c; ctx.fillRect(x, yy, w, h) } };
   rect(0, 0, W, H, '#fff'); rect(0, 0, W, 20, '#0c232f');
   y = 130;
-  ln(s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);
-  ln(`${s.doc}${s.qual ? ', ' + s.qual : ''}${s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
-  ln(`${s.addr}${s.phone ? '   ·   ' + s.phone : ''}`, W / 2, `26px ${SANS}`, '#6b7f8a', 'center', 32);
+  ln(identity.name || s.clinic, W / 2, `bold 58px ${SERIF}`, '#0c232f', 'center', 50);
+  ln(`${doctor.name || s.doc}${doctor.qualification ? ', ' + doctor.qualification : ''}${s.reg ? '   ·   ' + rxText('Reg. No.') + ' ' + s.reg : ''}`, W / 2, `bold 30px ${SANS}`, '#10222c', 'center', 40);
+  ln(`${branch.address || s.addr}${branch.phone ? '   ·   ' + branch.phone : ''}`, W / 2, `26px ${SANS}`, '#6b7f8a', 'center', 32);
   rect(W / 2 - 60, y, 120, 4, '#5f8799'); y += 44;
   rect(M, y, CW, 2, '#dfe5e8'); y += 58;
   if (paint) {
@@ -17,6 +17,7 @@ function drawRx(ctx, W, H, r, paint) {
     ctx.font = `30px ${SANS}`; ctx.textAlign = 'right'; ctx.fillText(r.date, W - M, y)
   }
   y += 46;
+  if (p.address) wrap('Address: ' + p.address, `26px ${SANS}`, CW).forEach(l => ln(l, M, `26px ${SANS}`, '#425b4d', 'left', 36));
   if (p.allergies) wrap(rxText('Allergies:') + ' ' + p.allergies, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#b4432f', 'left', 38));
   if (r.dx) wrap(rxText('Diagnosis:') + ' ' + r.dx, `28px ${SANS}`, CW).forEach(l => ln(l, M, `28px ${SANS}`, '#10222c', 'left', 38));
   y += 76;
@@ -39,10 +40,10 @@ function drawRx(ctx, W, H, r, paint) {
   if (r.follow) ln(rxText('Next visit:') + '  ' + fmtDate(r.follow), M, `bold 30px ${SANS}`, '#0c232f', 'left', 40);
   const end = y;
   // signature block pinned to bottom
-  y = H - 235; ln(s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
-  ln(s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
+  y = H - 235; ln(doctor.name || s.doc, W - M, `bold 34px ${SERIF}`, '#10222c', 'right', 36);
+  ln(doctor.qualification || s.qual || '', W - M, `26px ${SANS}`, '#6b7f8a', 'right', 0);
   if (paint) { ctx.fillStyle = '#dfe5e8'; for (let x = M; x < W - M; x += 18)ctx.fillRect(x, H - 135, 9, 2) }
-  y = H - 85; ln(`Get well soon  ·  ${s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
+  y = H - 85; ln(`Get well soon  ·  ${identity.name || s.clinic}`, W / 2, `24px ${SANS}`, '#6b7f8a', 'center', 0);
   return end;
 }
 function rxCanvas(r) {
