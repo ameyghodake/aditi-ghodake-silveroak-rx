@@ -936,3 +936,7 @@
 .equipment-drawer .equipment-status.status-active {
   color: #3f6f4d !important;
 }
+.equipment-ops-card > p,
+.equipment-cost-lines > div > span {
+  color: #596c60 !important;
+}
