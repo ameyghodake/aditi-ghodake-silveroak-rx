@@ -604,3 +604,43 @@ label,
 #t-history #hList > p.note {
   color: #5e7065 !important;
 }
+@media (max-width: 560px) {
+  .app-sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .app-sidebar .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app-sidebar nav {
+    grid-column: 1;
+    grid-row: 2;
+    width: calc(100% - 84px);
+    max-width: none;
+    margin: 0;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .app-sidebar .sidebar-modules {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    display: flex;
+    flex-direction: row;
+    flex: 0 0 84px;
+    width: 84px;
+    gap: 0;
+    margin: 0;
+  }
+
+  .app-sidebar .sidebar-modules .equipment-nav-link {
+    width: 42px;
+    min-height: 42px;
+    flex: 0 0 42px;
+  }
+}
