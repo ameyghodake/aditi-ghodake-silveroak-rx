@@ -30,6 +30,7 @@ export default function ClinicProfileSection() {
                 {location.address ? <p>{location.address}</p> : <p>Location details to be confirmed.</p>}
                 {location.phoneDisplay ? <a href={location.phoneInternational ? `tel:${location.phoneInternational}` : undefined}>{location.phoneDisplay}</a> : <small>Contact details to be confirmed</small>}
                 {location.fax ? <small>Fax: {location.fax}</small> : null}
+                {location.contactStatus !== "provided" ? <small>Some branch details need confirmation</small> : null}
               </article>
             ))}
           </div>
