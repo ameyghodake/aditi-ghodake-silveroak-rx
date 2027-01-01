@@ -14,7 +14,7 @@ function renderPatients() {
   const list = all.slice(0, LIST.pPage * PAGE);
   host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Name</th><th>Phone</th><th>Allergies</th><th></th></tr>` + list.map(({ p, i }, n) =>
     `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td><b>${esc(p.name)}</b></td><td>${esc(p.phone)}</td><td>${esc(p.allergies) || '—'}</td><td style="white-space:nowrap"><button class="btn sec" data-use="${i}">New Rx</button> <button class="btn x" data-delpt="${i}" title="Delete patient" aria-label="Delete patient ${esc(p.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'pPage') :
-    `<p class="note">${q ? 'No patients match your search.' : 'No patients yet. They are added automatically when you save a prescription.'}</p>`;
+    `<p class="note" style="color:#5e7065 !important">${q ? 'No patients match your search.' : 'No patients yet. They are added automatically when you save a prescription.'}</p>`;
   host.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { fillPatient(db.patients[b.dataset.use]); showTab('new') });
   host.querySelectorAll('[data-delpt]').forEach(b => b.onclick = () => delPatient(+b.dataset.delpt));
   bindMore(host, 'pPage', renderPatients);
@@ -47,7 +47,7 @@ function renderHistory() {
   host.innerHTML = all.length ? `<div class="tablewrap"><table><tr><th>Date</th><th>Patient</th><th>Diagnosis</th><th>Medicines</th><th></th></tr>` + list.map(({ r, i }, n) =>
     `<tr class="fi" style="animation-delay:${Math.min(n, 12) * 40}ms"><td>${esc(r.date)}${r.demo ? ' <span class="pill">sample</span>' : ''}<br>${r.sent ? '<span class="pill ok">opened in WhatsApp</span>' : '<span class="pill">saved</span>'}</td><td><b>${esc(r.patient.name)}</b></td><td>${esc(r.dx) || '—'}</td><td>${r.meds.map(m => esc(m.n)).join(', ')}</td>
     <td style="white-space:nowrap"><button class="btn wa" data-pdf="${i}" style="padding:8px 14px;animation:none">Send PDF</button> <button class="btn sec" data-txt="${i}" style="padding:8px 12px">Text</button> <button class="btn x" data-delrx="${i}" title="Delete" aria-label="Delete prescription for ${esc(r.patient.name)}" style="padding:8px 10px">${ICON('trash-2')}</button></td></tr>`).join('') + '</table></div>' + pager(list.length, all.length, 'hPage') :
-    `<p class="note" style="color:#5e7065">${db.rx.length ? 'No prescriptions match your filters.' : 'No prescriptions yet. Write one on the New Prescription tab.'}</p>`;
+    `<p class="note" style="color:#5e7065 !important">${db.rx.length ? 'No prescriptions match your filters.' : 'No prescriptions yet. Write one on the New Prescription tab.'}</p>`;
   const guardSend = r => { if (!clinicReady()) return false; return confirm(`Confirm that ${r.patient.name} agrees to receive this prescription on WhatsApp.`) };
   host.querySelectorAll('[data-pdf]').forEach(b => b.onclick = guard(async () => { const r = db.rx[b.dataset.pdf]; if (!r || !guardSend(r)) return; if (await deliverPDF(r)) markSent(r); renderHistory() }));
   host.querySelectorAll('[data-delrx]').forEach(b => b.onclick = () => delRx(+b.dataset.delrx));
