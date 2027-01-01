@@ -18,7 +18,7 @@ test("production homepage is a customer-facing clinic website with working conta
   });
 
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Ishwarpur");
+  await expect(page).toHaveTitle("Silver Oak — Dentistry Beyond Artistry | Dental Clinic");
   await expect.poll(() => page.locator("#root").innerText()).not.toContain("The homepage is starting");
   const inlineExecutableScripts = await page.locator("script:not([src])").count();
   expect(inlineExecutableScripts, "CSP-compatible production HTML must not contain inline scripts").toBe(0);
@@ -35,12 +35,12 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
-  await expect(page.locator(".visit-details-card address")).toContainText("Uran Ishwarpur");
+  await expect(page.locator(".visit-details-card address")).toContainText("Islampur");
 
   const homepageIllustrations = page.locator(
     ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
   );
-  await expect(homepageIllustrations).toHaveCount(6);
+  await expect(homepageIllustrations).toHaveCount(4);
   await homepageIllustrations.evaluateAll(images => {
     images.forEach(image => { (image as HTMLImageElement).loading = "eager"; });
   });
@@ -132,14 +132,14 @@ test("homepage SVG illustrations render on a narrow mobile viewport", async ({ p
   const illustrations = page.locator(
     ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
   );
-  await expect(illustrations).toHaveCount(6);
+  await expect(illustrations).toHaveCount(4);
 
   await expect.poll(async () => illustrations.evaluateAll(images =>
     images.every(image => {
       const img = image as HTMLImageElement;
       return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
     }),
-  ), { message: "all six SVG illustrations should load on mobile without lazy-load deferral" }).toBe(true);
+  ), { message: "all homepage SVG illustrations should load on mobile without lazy-load deferral" }).toBe(true);
 
   for (const illustration of await illustrations.all()) {
     await illustration.scrollIntoViewIfNeeded();
