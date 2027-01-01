@@ -174,10 +174,10 @@ async function signInAsOwner(page: Page) {
   const dashboardAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   console.warn("equipment owner dashboard axe violations: " + JSON.stringify(dashboardAxe.violations));
   expect(dashboardAxe.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
-  await expect(visualFeature.getByRole("button", { name: "Browse dental chair equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Browse imaging equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Browse air system equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Open equipment maintenance" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Dental chairs" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Imaging" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Air systems" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Maintenance" })).toBeVisible();
   await expect(page.locator(".equipment-photo-feature, .equipment-photo-feature img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toHaveCount(0);
   const iconSprite = await page.request.get("/icons.svg");
