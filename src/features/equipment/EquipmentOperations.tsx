@@ -150,7 +150,6 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
   const failedCalibrations = calibrations.filter((row) => text(row, "result") === "FAIL" || text(row, "approval_status") === "REJECTED");
   const openIncidents = useMemo(() => incidents.filter((row) => !["RESOLVED", "CLOSED"].includes(text(row, "status"))), [incidents]);
   const outOfServiceAssets = assets.filter((asset) => asset.status === "OUT_OF_SERVICE");
-  const monthlySpend = expenses.filter((row) => text(row, "incurred_on").slice(0, 7) === todayIso().slice(0, 7)).reduce((sum, row) => sum + number(row, "amount"), 0);
   const expiringWarranties = warranties.filter((row) => dueWithin(text(row, "ends_on"), 60));
   const expiringContracts = contracts.filter((row) => dueWithin(text(row, "ends_on"), 60));
   const dueCalibrations = calibrations.filter((row) => {
