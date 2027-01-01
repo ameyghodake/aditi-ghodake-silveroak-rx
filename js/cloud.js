@@ -90,7 +90,7 @@ async function loadAll() {
 // merge a backup file / old local data into the current database
 function importDb(d) {
   const real = (d.rx || []).filter(r => !r.demo);
-  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({ name: p.name, phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '' }));
+  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({ name: p.name, address: p.address || '', phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '' }));
   let added = 0;
   real.forEach(r => {
     if (!r.patient || !r.patient.name || !Array.isArray(r.meds)) return;
