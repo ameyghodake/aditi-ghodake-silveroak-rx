@@ -69,10 +69,10 @@ export const clinicDoctors = [
 ];
 
 export const clinicServices = [
-  "Dental implants (single and multiple)",
+  "Dental implants (single and multiple; Nobel Biocare systems, subject to availability)",
   "Root canal treatment & dental microsurgery",
   "Cosmetic dentistry, bleaching & teeth whitening",
-  "Metal-free, ceramic & zirconia crowns and bridges",
+  "Metal-free, ceramic, zirconia & 3M LAVA crowns and bridges",
   "Orthodontics & aligner treatment",
   "Periodontal (gum) treatment and surgery",
   "Oral hygiene and preventive care",
