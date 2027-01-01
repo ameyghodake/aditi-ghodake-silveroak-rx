@@ -644,3 +644,12 @@ label,
     flex: 0 0 42px;
   }
 }
+/* WCAG AA: inactive clinical navigation and prescription-history controls. */
+.app-sidebar nav button:not(.is-active) {
+  color: #b4c9bf;
+}
+
+#t-history > .card > h3,
+#t-history select {
+  color: #5e7065 !important;
+}
