@@ -26,6 +26,7 @@ test("equipment sign-in passes WCAG 2.2 AA axe checks", async ({ page }) => {
   await page.goto("/equipment.html");
   await expect(page.getByRole("heading", { name: "Equipment, accounted for." })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment sign-in axe violations: " + JSON.stringify(results.violations));
   expect(results.violations, "Equipment sign-in must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
