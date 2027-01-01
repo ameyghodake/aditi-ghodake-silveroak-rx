@@ -55,7 +55,7 @@ jobs:
             db/migrations/003_equipment_asset_management.sql \
             db/migrations/004_equipment_operations.sql \
             db/migrations/005_smart_employee_attendance.sql \
-            db/migrations/006_return_to_service_guard.sql \\
+            db/migrations/006_return_to_service_guard.sql \
             db/migrations/007_prescription_clinician_branch.sql
           do
             echo "Applying $migration"
