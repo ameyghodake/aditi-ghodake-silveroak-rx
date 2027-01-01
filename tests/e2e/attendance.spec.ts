@@ -26,11 +26,13 @@ test("attendance sign-in and kiosk entry pass WCAG 2.2 AA axe checks", async ({ 
   await page.goto("/attendance.html");
   await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
   const signIn = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("attendance sign-in axe violations: " + JSON.stringify(signIn.violations));
   expect(signIn.violations, "Attendance sign-in must have no WCAG 2.2 AA axe violations").toEqual([]);
 
   await page.goto("/attendance.html?mode=kiosk");
   await expect(page.getByText(/Attendance kiosk is unavailable/)).toBeVisible();
   const kiosk = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("attendance kiosk axe violations: " + JSON.stringify(kiosk.violations));
   expect(kiosk.violations, "Unconnected attendance kiosk must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
@@ -216,6 +218,7 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.locator(".att-team-row").filter({ hasText: "Aarav" })).toContainText("Aarav");
   await expect(page.locator(".att-status.working")).toContainText("Working");
   const dashboardAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("attendance owner dashboard axe violations: " + JSON.stringify(dashboardAxe.violations));
   expect(dashboardAxe.violations, "Attendance owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
