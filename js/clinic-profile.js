@@ -7,6 +7,7 @@ window.SILVER_OAK_PROFILE = {
   {id:"jamila-rakhange",name:"Dr. Jamila Rakhange",qualification:"BDS · RCT & Crown and Bridge"},
   {id:"pradip-dhamal",name:"Dr. Pradip Dhamal",qualification:"BDS, MDS · Orthodontics"}
  ],
+ treatments: ['Dental implant — single / multiple','Root canal treatment — single visit where clinically appropriate','Cosmetic dental surgery — bleaching / whitening','Ceramic, metal-free ceramic and 3M LAVA tooth replacement','Orthodontic treatment / aligners','Periodontal surgery','Oral hygiene','Tooth extraction','Smile design — laminates, veneers and lumineers','Full-mouth rehabilitation','Flexible / BPS dentures'],
  branches: [
   {id:"islampur",name:"Islampur",address:"Behind ST Stand, above Ajinkya Bazar, near Dr. Ravi Yadav Hospital",phone:"77983 63387"},
   {id:"dapoli",name:"Dapoli",address:"Kelaskar Naka, Dinkar Complex, near Ambedkar Udyan",phone:"02356 282846"},
