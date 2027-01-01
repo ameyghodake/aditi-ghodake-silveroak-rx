@@ -626,6 +626,13 @@ label,
     justify-content: space-between;
   }
 
+  .app-sidebar nav button {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 4px 2px !important;
+  }
+
   .app-sidebar .sidebar-modules {
     grid-column: 1;
     grid-row: 3;
