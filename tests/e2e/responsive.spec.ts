@@ -35,6 +35,72 @@ test("workspace navigation changes the active clinical section", async ({ page }
   }
 });
 
+
+test("mobile clinical navigation keeps concise labels visible and usable", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/prescription-runtime.html");
+  await expect(page.locator(".app-sidebar nav")).toHaveCSS("flex-direction", "row");
+  const navHeight = await page.locator(".app-sidebar nav").evaluate((element) => element.getBoundingClientRect().height);
+  expect(navHeight).toBeLessThan(70);
+  const labelWidths = await page.locator(".app-sidebar nav button .short").evaluateAll((elements) =>
+    elements.map((element) => ({ client: element.clientWidth, scroll: element.scrollWidth })),
+  );
+  expect(labelWidths.every((label) => label.scroll <= label.client)).toBeTruthy();
+  for (const [tab, label] of [["new", "New Rx"], ["patients", "Patients"], ["history", "History"], ["reports", "Reports"], ["settings", "Settings"]]) {
+    const button = page.locator('#nav button[data-t="' + tab + '"]');
+    await expect(button.locator(".short")).toBeVisible();
+    await expect(button).toHaveAccessibleName(label);
+  }
+});
+
+test("only employee attendance uses the new deep-ocean and sea-glass palette", async ({ page }) => {
+  await useLocalTestMode(page);
+
+  await page.goto("/prescription-runtime.html");
+  const prescriptionTheme = await page.evaluate(() => ({
+    deep: getComputedStyle(document.documentElement).getPropertyValue("--so-deep").trim(),
+    accent: getComputedStyle(document.documentElement).getPropertyValue("--so-accent").trim(),
+  }));
+  expect(prescriptionTheme.deep).toBe("#102d27");
+  expect(prescriptionTheme.accent).toBe("#286b58");
+
+  await page.goto("/attendance.html");
+  await expect(page.locator(".att-login")).toBeVisible();
+  const attendanceTheme = await page.evaluate(() => ({
+    deep: getComputedStyle(document.documentElement).getPropertyValue("--att-forest-deep").trim(),
+    accent: getComputedStyle(document.documentElement).getPropertyValue("--att-forest").trim(),
+    browserTheme: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+  }));
+  expect(attendanceTheme.deep).toBe("#142d3a");
+  expect(attendanceTheme.accent).toBe("#286f72");
+  expect(attendanceTheme.browserTheme).toBe("#142d3a");
+
+  await page.goto("/equipment.html");
+  await expect(page.locator(".equipment-auth")).toBeVisible();
+  const equipmentTheme = await page.evaluate(() => ({
+    canvas: getComputedStyle(document.querySelector(".equipment-auth")!).backgroundColor,
+    brand: getComputedStyle(document.querySelector(".equipment-brand-mark")!).backgroundColor,
+  }));
+  expect(equipmentTheme.canvas).toBe("rgb(244, 243, 237)");
+  expect(equipmentTheme.brand).toBe("rgb(23, 61, 53)");
+});
+
+test("clinical workspace uses calm solid surfaces and restrained entrance motion", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/prescription-runtime.html");
+  const visualPolicy = await page.evaluate(() => ({
+    bodyBackgroundImage: getComputedStyle(document.body).backgroundImage,
+    sidebarBackgroundImage: getComputedStyle(document.querySelector(".app-sidebar")!).backgroundImage,
+    topbarBackdropFilter: getComputedStyle(document.querySelector(".topbar")!).backdropFilter,
+    cardAnimationDuration: getComputedStyle(document.querySelector(".card")!).animationDuration,
+  }));
+  expect(visualPolicy.bodyBackgroundImage).toBe("none");
+  expect(visualPolicy.sidebarBackgroundImage).toBe("none");
+  expect(visualPolicy.topbarBackdropFilter).toBe("none");
+  expect(parseFloat(visualPolicy.cardAnimationDuration) * (visualPolicy.cardAnimationDuration.endsWith("ms") ? 1 : 1000)).toBeLessThanOrEqual(300);
+});
+
 test("clinic homepage remains usable without horizontal overflow across viewports @visual", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();

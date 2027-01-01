@@ -26,8 +26,16 @@ test("axe accessibility baseline is captured for the clinical workspace @a11y", 
     })),
   };
   await testInfo.attach("axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
-  console.info("axe baseline: " + report.violationCount + " violations captured; see attached report.");
-  expect(results).toHaveProperty("violations");
+  console.warn("axe baseline violations: " + JSON.stringify(report.violations));
+  expect(results.violations, "Clinical workspace must have no WCAG 2.2 AA axe violations").toEqual([]);
+  for (const [tab, section] of [["new", "#t-new"], ["patients", "#t-patients"], ["history", "#t-history"], ["reports", "#t-reports"], ["settings", "#t-settings"]]) {
+    await page.locator('nav button[data-t="' + tab + '"]').click();
+    await expect(page.locator(section)).toBeVisible();
+    await page.waitForTimeout(350);
+    const sectionResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    console.warn("clinical " + tab + " axe violations: " + JSON.stringify(sectionResults.violations));
+    expect(sectionResults.violations, "Clinical " + tab + " section must have no WCAG 2.2 AA axe violations").toEqual([]);
+  }
 });
 
 test("reduced-motion preference does not hide or disable clinical navigation @a11y", async ({ page }) => {
@@ -53,6 +61,6 @@ test("clinic homepage axe accessibility baseline is captured @a11y", async ({ pa
     })),
   };
   await testInfo.attach("homepage-axe-accessibility-baseline.json", { body: JSON.stringify(report, null, 2), contentType: "application/json" });
-  console.info("homepage axe baseline: " + report.violationCount + " violations captured; see attached report.");
+  console.warn("homepage axe baseline violations: " + JSON.stringify(report.violations));
   expect(results).toHaveProperty("violations");
 });

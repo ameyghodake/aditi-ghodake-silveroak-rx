@@ -32,6 +32,19 @@ The public homepage does not read or display patient data and contains no link t
 
 Do not change Supabase RLS, schema, local-storage keys, or clinical data workflows as part of public website work. Never point development at the production database, and never commit a service-role key or database password.
 
+
+## Smart employee attendance
+
+- `attendance.html` is a separate, private, noindex workspace. It reuses the clinic's Supabase project and owner authentication; the public clinic homepage and clinical prescription flows remain separate.
+- The owner adds employees and assigns 6–8 digit kiosk PINs. PINs are bcrypt-hashed in PostgreSQL and are never selected by the browser.
+- Create a kiosk connection code from the Team view, then open `attendance.html?mode=kiosk` on the shared reception tablet and paste the code. The raw kiosk code is shown only once; revoke a lost or replaced kiosk from the owner workspace.
+- Employees select their name, enter their PIN and tap one button. A server-side RPC determines check-in versus check-out and records database timestamps. Successful requests are idempotent; repeated invalid PIN attempts are rate-limited per employee and kiosk.
+- Leave requests, owner approvals, manual attendance entries and corrections are persisted in clinic-scoped tables. Corrections retain the before/after values and a required reason.
+- Apply `db/migrations/005_smart_employee_attendance.sql` in Supabase after migrations 001–004 before using the feature. The migration is additive and does not change patient, prescription or equipment tables. CI runs a PostgreSQL migration and security smoke test.
+- Configure clinic hours and the grace period in Attendance → Settings. The default clinic time zone is `Asia/Kolkata`; overnight check-out is supported. Missing check-outs remain open until a real check-out or owner correction is recorded.
+
+The kiosk is a shared-device workflow, not passive tracking. It does not use employee phones, location, biometrics or background monitoring. Biometric/NFC integrations are only represented by source types for a future trusted server-side adapter; no device integration is active.
+
 ## Stack and quality tooling
 
 - React 18 + TypeScript + Vite 6

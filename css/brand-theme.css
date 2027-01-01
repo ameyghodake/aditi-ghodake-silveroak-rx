@@ -496,3 +496,170 @@ button:disabled,
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar .sidebar-modules .equipment-nav-link { transition: none; }
 }
+
+/* Calm visual finish: keep the Silver Oak palette, remove decorative blur,
+   and keep transitions within the clinic workspace motion budget. */
+body,
+.app-main {
+  background: var(--so-bg);
+}
+
+.app-sidebar {
+  background: #142b25;
+  box-shadow: none;
+}
+
+.topbar {
+  background: #fbfaf5;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+.card {
+  background: var(--so-paper);
+  box-shadow: 0 1px 3px rgba(21, 48, 39, .045);
+  animation-duration: 220ms;
+  transition-duration: 160ms;
+}
+
+section.sect {
+  animation-duration: 220ms;
+}
+
+.app-sidebar nav button,
+.app-sidebar .sidebar-modules .equipment-nav-link,
+.btn,
+.chips button {
+  transition-duration: 160ms;
+}
+
+.auth {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* WCAG AA: keep small clinical labels and status copy comfortably legible. */
+label,
+.consent,
+#saveNote {
+  color: #61776b;
+}
+/* WCAG AA: strengthen muted text without changing the warm Silver Oak palette. */
+.topbar-kicker,
+.eyebrow,
+.cap {
+  color: #5b7466;
+}
+
+#todayLabel,
+.workspace-intro p {
+  color: #5e7065;
+}
+/* Higher-specificity overrides for the legacy clinical runtime's layered CSS. */
+.app-main .topbar .topbar-kicker,
+.app-main .workspace-intro .eyebrow,
+.app-main .paperwrap .cap {
+  color: #5b7466;
+}
+
+.app-main .workspace-intro p,
+#todayLabel {
+  color: #5e7065 !important;
+}
+
+.app-main .card label,
+.app-main .card .consent {
+  color: #61776b;
+}
+.app-main .card .note {
+  color: #5e7065;
+}
+#hList .note {
+  color: #5e7065 !important;
+}
+@media (max-width: 820px) {
+  .app-sidebar nav {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .app-sidebar nav button {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .app-sidebar nav button span.short {
+    font-size: 9px;
+  }
+}
+/* WCAG AA: settings diagnostics, privacy copy, and secondary actions. */
+#t-settings dt,
+#t-settings label,
+#t-settings h3,
+#t-settings .note,
+#t-settings .btn.sec {
+  color: #5e7065 !important;
+}
+#t-history #hList > p.note {
+  color: #5e7065 !important;
+}
+@media (max-width: 560px) {
+  .app-sidebar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .app-sidebar .brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app-sidebar nav {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    flex-direction: row;
+    justify-content: space-between;
+  }
+
+  .app-sidebar nav button {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 4px 2px !important;
+  }
+
+  .app-sidebar .sidebar-modules {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    display: flex;
+    flex-direction: row;
+    flex: 0 0 84px;
+    width: 84px;
+    gap: 0;
+    margin: 0;
+  }
+
+  .app-sidebar .sidebar-modules .equipment-nav-link {
+    width: 42px;
+    min-height: 42px;
+    flex: 0 0 42px;
+  }
+}
+/* WCAG AA: inactive clinical navigation and prescription-history controls. */
+.app-sidebar nav button:not(.is-active) {
+  color: #b4c9bf;
+}
+
+#t-history > .card > h3,
+#t-history select {
+  color: #5e7065 !important;
+}
+.app-main .cap {
+  color: #596c60 !important;
+}

@@ -98,6 +98,15 @@ function money(value: number | null) {
   return value == null ? "Not recorded" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 }
 
+function errorMessage(cause: unknown, fallback: string) {
+  if (cause instanceof Error && cause.message.trim()) return cause.message;
+  if (cause && typeof cause === "object" && "message" in cause) {
+    const message = (cause as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return fallback;
+}
+
 export default function EquipmentWorkspace() {
   const [client, setClient] = useState<EquipmentSupabaseClient | null>(null);
   const [userEmail, setUserEmail] = useState("");
@@ -164,7 +173,7 @@ export default function EquipmentWorkspace() {
       setCategories((categoryResult.data ?? []) as { id: string; name: string }[]);
       setLocations((locationResult.data ?? []) as { id: string; name: string }[]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load equipment records.");
+      setError(errorMessage(cause, "Unable to load equipment records."));
     } finally {
       setBusy(false);
     }
@@ -336,7 +345,7 @@ export default function EquipmentWorkspace() {
       if (refresh.error) throw refresh.error;
       setAssetDocuments(Array.isArray(refresh.data) ? refresh.data as Record<string, unknown>[] : []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Document upload failed.");
+      setError(errorMessage(cause, "Document upload failed."));
     } finally {
       setBusy(false);
     }
@@ -365,7 +374,7 @@ export default function EquipmentWorkspace() {
     let active = true;
     void QRCode.toDataURL(url.toString(), { width: 260, margin: 2, errorCorrectionLevel: "M" })
       .then((value) => { if (active) setQrDataUrl(value); })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "QR label could not be generated."); });
+      .catch((cause: unknown) => { if (active) setError(errorMessage(cause, "QR label could not be generated.")); });
     return () => { active = false; };
   }, [selected]);
 
@@ -387,7 +396,7 @@ export default function EquipmentWorkspace() {
       setScanValue("");
       setScanError("");
     } catch (cause) {
-      setScanError(cause instanceof Error ? cause.message : "QR code could not be resolved.");
+      setScanError(errorMessage(cause, "QR code could not be resolved."));
     }
   }, [assets]);
 
@@ -433,7 +442,7 @@ export default function EquipmentWorkspace() {
         };
         frame = requestAnimationFrame(() => void scan());
       } catch (cause) {
-        setScanError(cause instanceof Error ? cause.message : "Camera permission was denied or the camera is unavailable.");
+        setScanError(errorMessage(cause, "Camera permission was denied or the camera is unavailable."));
       }
     };
     void start();
@@ -648,7 +657,7 @@ export default function EquipmentWorkspace() {
       setMessage(rows.length + " equipment record(s) imported. Review the inventory after refresh.");
       await load(client);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "CSV import failed.");
+      setError(errorMessage(cause, "CSV import failed."));
     } finally {
       setImporting(false);
     }
@@ -748,8 +757,8 @@ export default function EquipmentWorkspace() {
 
   return <main className="equipment-shell">
     <header className="equipment-topbar">
-      <a className="equipment-wordmark" href="./" aria-label="Silver Oak Dentistry homepage"><span>SO</span><b>Silver Oak <small>DENTISTRY</small></b></a>
-      <div className="equipment-top-actions"><span className="equipment-secure">Private clinic workspace</span><span>{userEmail}</span><a className="equipment-backlink" href="./prescription-runtime.html">Prescription desk</a><button type="button" onClick={() => void client?.auth.signOut()}>Sign out</button></div>
+      <a className="equipment-wordmark" href="./" ><span>SO</span><b>Silver Oak <small>DENTISTRY</small></b></a>
+      <div className="equipment-top-actions"><span className="equipment-secure">Private clinic workspace</span><span>{userEmail}</span><a className="equipment-backlink" href="./prescription-runtime.html">Prescription desk</a><a className="equipment-backlink" href="./attendance.html">Attendance</a><button type="button" onClick={() => void client?.auth.signOut()}>Sign out</button></div>
     </header>
     <div className="equipment-content">
       <div className="equipment-heading">

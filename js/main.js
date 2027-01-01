@@ -8,7 +8,7 @@ function statusRows() {
   return rows;
 }
 function renderStatus() {
-  $('statBox').innerHTML = statusRows().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  $('statBox').innerHTML = statusRows().map(([k, v]) => `<dt style="color:#5e7065 !important">${esc(k)}</dt><dd style="color:#5e7065 !important">${esc(v)}</dd>`).join('');
   let l = []; try { l = JSON.parse(localStorage.getItem(ERR_KEY) || '[]') } catch (_) { }
   $('errBox').classList.toggle('hide', !l.length);
   $('errBox').textContent = l.map(x => `${x.t}  [${x.w}]  ${x.m}`).join('\n');

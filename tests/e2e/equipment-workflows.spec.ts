@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const clinicId = "b8a2c7d0-2d1c-4ea0-bf5a-a93a8e12f010";
@@ -160,14 +161,20 @@ async function signInAsOwner(page: Page) {
   await expect(page.getByRole("heading", { name: "Equipment & assets" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Equipment command center" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment workspace" })).toBeVisible();
+  await expect(page.locator(".equipment-ops-kpis > *")).toHaveCount(4);
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Needs attention");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Upcoming maintenance");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("Open breakdowns");
+  await expect(page.locator(".equipment-ops-kpis")).toContainText("In service");
+  await expect(page.locator(".equipment-ops-grid .equipment-availability")).toHaveCount(0);
   const visualFeature = page.locator(".equipment-visual-feature");
   await expect(visualFeature).toBeVisible();
   await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
   await expect(visualFeature.locator(".equipment-visual-shortcut svg")).toHaveCount(4);
-  await expect(visualFeature.getByRole("button", { name: "Browse dental chair equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Browse imaging equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Browse air system equipment" })).toBeVisible();
-  await expect(visualFeature.getByRole("button", { name: "Open equipment maintenance" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Dental chairs" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Imaging" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Air systems" })).toBeVisible();
+  await expect(visualFeature.getByRole("button", { name: "Maintenance" })).toBeVisible();
   await expect(page.locator(".equipment-photo-feature, .equipment-photo-feature img")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Photo by Werapinthorn Jaijan on Unsplash/ })).toHaveCount(0);
   const iconSprite = await page.request.get("/icons.svg");
@@ -178,6 +185,27 @@ async function signInAsOwner(page: Page) {
   const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(motionDuration).toContain("0.18s");
 }
+
+test("equipment owner dashboard passes WCAG 2.2 AA axe checks", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment owner dashboard axe violations: " + JSON.stringify(results.violations));
+  expect(results.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
+});
+
+test("equipment maintenance, breakdown, assurance and reports sections pass WCAG 2.2 AA", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  const navigation = page.getByRole("navigation", { name: "Equipment operations sections" });
+  for (const section of ["Maintenance", "Breakdowns", "Warranty & calibration", "Costs & reports"]) {
+    await navigation.getByRole("button", { name: section, exact: true }).click();
+    await expect(page.locator(".equipment-ops-section")).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    console.warn("equipment " + section + " axe violations: " + JSON.stringify(results.violations));
+    expect(results.violations, "Equipment " + section + " must have no WCAG 2.2 AA axe violations").toEqual([]);
+  }
+});
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
   test.setTimeout(60_000);
@@ -224,10 +252,13 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
+  const profileAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment 360 axe violations: " + JSON.stringify(profileAxe.violations));
+  expect(profileAxe.violations, "Equipment 360 must have no WCAG 2.2 AA axe violations").toEqual([]);
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
   await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
-  await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+  await page.locator(".equipment-visual-feature").getByRole("button", { name: "Maintenance", exact: true }).click();
   const workOrderForm = page.locator("form.equipment-ops-form").filter({
     has: page.getByRole("heading", { name: "Create one-time work order" }),
   });
@@ -260,6 +291,9 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
   await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
+  const registryAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment registry axe violations: " + JSON.stringify(registryAxe.violations));
+  expect(registryAxe.violations, "Equipment registry must have no WCAG 2.2 AA axe violations").toEqual([]);
   await page.screenshot({ path: "test-results/equipment-registry-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/equipment-registry-mobile.png", fullPage: true });

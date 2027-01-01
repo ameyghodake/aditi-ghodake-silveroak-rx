@@ -101,6 +101,20 @@ test("expanded homepage stays usable without horizontal overflow across key view
   }
 });
 
+
+test("production attendance entry is built as a private noindex workspace", async ({ page }) => {
+  await page.route("**/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.SUPABASE_CONFIG = { url: '', anon: '', allowSignup: false };",
+  }));
+  await page.goto("/attendance.html", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveTitle(/Attendance Workspace/);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,nofollow");
+  await expect(page.getByRole("heading", { name: "Attendance" })).toBeVisible();
+  await expect(page.locator(".att-sidebar")).toHaveCount(0);
+});
+
 test("legacy entry redirects to the public clinic homepage", async ({ page }) => {
   await page.goto("/legacy.html", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/$/);

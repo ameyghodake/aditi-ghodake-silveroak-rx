@@ -231,7 +231,7 @@
   --so-eq-border: #e2e8df;
   --so-eq-border-strong: #d3ded3;
   --so-eq-text: #233b32;
-  --so-eq-muted: #708178;
+  --so-eq-muted: #5e7065;
   --so-eq-danger: #a34d40;
   --so-eq-radius-sm: 8px;
   --so-eq-radius-md: 12px;
@@ -435,7 +435,7 @@
   color: var(--so-eq-forest);
 }
 .equipment-ops-section { gap: 14px; }
-.equipment-ops-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.equipment-ops-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .equipment-ops-kpis button,
 .equipment-ops-kpi-static {
   min-width: 0;
@@ -838,3 +838,105 @@
 .equipment-search-hint{display:block;min-width:0;color:#87948a;font-size:9px;line-height:1.4}
 @media(max-width:900px){.equipment-search-control{grid-column:1/-1}}
 @media(max-width:600px){.equipment-search-control{grid-column:auto}.equipment-search-hint{font-size:9px}}
+/* WCAG AA: keep the private sign-in screen's secondary copy readable. */
+.equipment-kicker {
+  color: #5b7466;
+}
+
+.equipment-auth-card > p,
+.equipment-auth-card > small {
+  color: #5e7065;
+}
+/* WCAG AA: strengthen secondary equipment text while retaining sage and cream surfaces. */
+.equipment-wordmark small,
+.equipment-top-actions,
+.equipment-main-nav button,
+.equipment-ops-card-title p,
+.equipment-muted,
+.equipment-ops-footnote,
+.equipment-footer {
+  color: #5e7065;
+}
+
+.equipment-visual-copy > span {
+  color: #526f5d;
+}
+.equipment-ops-card .equipment-muted {
+  color: #5e7065;
+}
+/* WCAG AA: readable helper text, table headings, and equipment metadata. */
+.equipment-calendar-weekday,
+.equipment-ops-form.equipment-ops-card > p,
+.equipment-metrics small,
+.equipment-panel-heading > div > p,
+.equipment-search-hint,
+.equipment-table th,
+.equipment-table td small,
+.equipment-master-data > div > p,
+.equipment-master-list > span,
+.equipment-qr-label small {
+  color: #596c60;
+}
+.equipment-asset-code,
+.equipment-details dt,
+.equipment-profile-identity span {
+  color: #596c60;
+}
+/* WCAG AA: equipment maintenance, profile tabs, and status feedback. */
+.equipment-form-note,
+.equipment-metrics article small,
+.equipment-master-data > div > p {
+  color: #596c60;
+}
+
+.equipment-profile-tabs button:not(.is-active) {
+  color: #596c60;
+}
+
+.equipment-success {
+  color: #3f6f4d;
+}
+/* Final high-specificity contrast safeguards for legacy equipment views. */
+.equipment-ops-form .equipment-form-note,
+.equipment-metrics article small,
+.equipment-master-data > div > p,
+.equipment-profile-identity span,
+.equipment-qr-label .equipment-kicker,
+.equipment-qr-label small,
+.equipment-profile-tabs button:not(.is-active) {
+  color: #596c60 !important;
+}
+
+.equipment-shell .equipment-success {
+  color: #3f6f4d !important;
+}
+
+.equipment-drawer > .equipment-status.status-active {
+  color: #3f6f4d !important;
+}
+/* Explicit selectors for the active Equipment 360 and operations surfaces. */
+.equipment-ops-card .equipment-form-note {
+  color: #596c60 !important;
+}
+
+.equipment-global-feedback.equipment-success {
+  color: #3f6f4d !important;
+}
+
+#equipment-master-data > div > p,
+.equipment-drawer .equipment-profile-identity span,
+.equipment-drawer .equipment-profile-tabs button:not(.is-active),
+.equipment-drawer .equipment-qr-label .equipment-kicker,
+.equipment-drawer .equipment-qr-label small,
+.equipment-drawer .equipment-qr-label b,
+.equipment-drawer .equipment-details dd {
+  color: #596c60 !important;
+}
+
+.equipment-drawer .equipment-status.status-active {
+  color: #3f6f4d !important;
+}
+.equipment-ops-card > p,
+.equipment-cost-lines > div > span {
+  color: #596c60 !important;
+}

@@ -57,6 +57,15 @@ const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
 const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
+function errorMessage(cause: unknown, fallback: string) {
+  if (cause instanceof Error && cause.message.trim()) return cause.message;
+  if (cause && typeof cause === "object" && "message" in cause) {
+    const message = (cause as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return fallback;
+}
+
 export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment, onBrowseEquipment }: Props) {
   const [section, setSection] = useState<Section>("overview");
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -141,7 +150,6 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
   const failedCalibrations = calibrations.filter((row) => text(row, "result") === "FAIL" || text(row, "approval_status") === "REJECTED");
   const openIncidents = useMemo(() => incidents.filter((row) => !["RESOLVED", "CLOSED"].includes(text(row, "status"))), [incidents]);
   const outOfServiceAssets = assets.filter((asset) => asset.status === "OUT_OF_SERVICE");
-  const monthlySpend = expenses.filter((row) => text(row, "incurred_on").slice(0, 7) === todayIso().slice(0, 7)).reduce((sum, row) => sum + number(row, "amount"), 0);
   const expiringWarranties = warranties.filter((row) => dueWithin(text(row, "ends_on"), 60));
   const expiringContracts = contracts.filter((row) => dueWithin(text(row, "ends_on"), 60));
   const dueCalibrations = calibrations.filter((row) => {
@@ -230,7 +238,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
       await action();
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
+      setError(errorMessage(cause, "The operation could not be completed."));
     } finally {
       setSaving(false);
     }
@@ -630,16 +638,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     {!loading && <>
       {section === "overview" && <div className="equipment-ops-section">
         <div className="equipment-ops-kpis">
-          <article className="equipment-ops-kpi-static"><span>Total equipment</span><strong>{assets.length}</strong><small>Registered in this clinic</small></article>
-          <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>Available for use</small></article>
-          <article className="equipment-ops-kpi-static"><span>Out of service</span><strong>{outOfServiceAssets.length}</strong><small>Not available for use</small></article>
-          <button onClick={() => setSection("maintenance")}><span>Upcoming service</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Next 30 days</small></button>
-          <button onClick={() => setSection("maintenance")}><span>Overdue work orders</span><strong>{dueOrders.filter((item) => new Date(text(item, "scheduled_at")).getTime() < Date.now()).length}</strong><small>Requires scheduling attention</small></button>
-          <button onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
-          <button onClick={() => setSection("assurance")}><span>Warranty expiring</span><strong>{expiringWarranties.length}</strong><small>Within 60 days</small></button>
-          <button onClick={() => setSection("assurance")}><span>Service contracts expiring</span><strong>{expiringContracts.length}</strong><small>Within 60 days</small></button>
-          <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
-          <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
+          <article className="equipment-ops-kpi-static"><span>Needs attention</span><strong>{outOfServiceAssets.length + overdueOrders.length + openIncidents.length + dueCalibrations.length + expiringWarranties.length + expiringContracts.length}</strong><small>Open issues, overdue work and due checks</small></article>
+          <button type="button" onClick={() => setSection("maintenance")}><span>Upcoming maintenance</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Scheduled in the next 30 days</small></button>
+          <button type="button" onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
+          <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>{outOfServiceAssets.length} currently out of service</small></article>
         </div>
         <section className="equipment-visual-feature" aria-label="Clinical equipment care and readiness">
           <div className="equipment-visual-copy">
@@ -647,26 +649,25 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
             <p>Everything that keeps your clinic running, in one place.</p>
           </div>
           <div className="equipment-visual-shortcuts" role="group" aria-label="Quick equipment shortcuts">
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Browse dental chair equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("chair")} aria-label="Dental chairs">
               <EquipmentIcon name="armchair" size={23} />
               <span>Dental chairs</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Browse imaging equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("x-ray")} aria-label="Imaging">
               <EquipmentIcon name="scan" size={23} />
               <span>Imaging</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Browse air system equipment">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => onBrowseEquipment("compressor")} aria-label="Air systems">
               <EquipmentIcon name="wind" size={23} />
               <span>Air systems</span>
             </button>
-            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Open equipment maintenance">
+            <button type="button" className="equipment-visual-shortcut" onClick={() => setSection("maintenance")} aria-label="Maintenance">
               <EquipmentIcon name="wrench" size={23} />
               <span>Maintenance</span>
             </button>
           </div>
         </section>
         <div className="equipment-ops-grid">
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="gauge" />Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="activity" />Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
             {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
             {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
