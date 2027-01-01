@@ -31,7 +31,7 @@ test("equipment workspace is linked from the private clinical workspace, not the
   await expect(page.locator("#nav .equipment-nav-link")).toHaveCount(0);
   await expect(page.getByText("CLINIC TOOLS")).toBeVisible();
   await expect(equipmentLink.locator("svg.ic")).toBeVisible();
-  await expect(equipmentLink).toHaveAccessibleName("Equipment and Assets");
+  await expect(equipmentLink).toHaveAccessibleName("Equipment & Assets");
   await expect(attendanceLink).toBeVisible();
   await expect(attendanceLink).toHaveAccessibleName("Employee Attendance");
   await page.goto("/equipment.html");
