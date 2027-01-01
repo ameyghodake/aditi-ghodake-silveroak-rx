@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("visit section presents accurate clinic details and purposeful actions", async ({ page }) => {
+test("visit section presents accurate Islampur clinic details and purposeful actions", async ({ page }) => {
   await page.goto("/#visit-us");
   const section = page.locator("#visit-us");
   await expect(section.getByRole("heading", { name: /Your healthier smile starts here/i })).toBeVisible();
   await expect(section.getByText(/FIND YOUR WAY TO SILVER OAK/i)).toBeVisible();
   await expect(section.locator(".visit-map-frame img")).toHaveAttribute("src", "./visit-route-illustration.svg");
-  await expect(section.locator("address")).toContainText("Shirala Naka");
-  await expect(section.locator("address")).toContainText("Uran Ishwarpur");
-  await expect(section.getByText(/Monday – Sunday/i)).toBeVisible();
+  await expect(section.locator("address")).toContainText("Behind ST Stand");
+  await expect(section.locator("address")).toContainText("Islampur");
+  await expect(section.getByText(/By appointment/i)).toBeVisible();
   const directions = section.getByRole("link", { name: /Get directions/i });
-  await expect(directions).toHaveAttribute("href", /google\.com\/maps/);
+  await expect(directions).toHaveAttribute("href", /google\.com\/maps\/search/);
   await expect(directions).toHaveAttribute("target", "_blank");
   await expect(directions).toHaveAttribute("rel", "noopener noreferrer");
   await expect(section.getByRole("link", { name: /Call Silver Oak Dentistry at \+91 77983 63387/i })).toHaveAttribute("href", "tel:+917798363387");
@@ -18,7 +18,7 @@ test("visit section presents accurate clinic details and purposeful actions", as
   await expect(whatsapp).toHaveAttribute("href", "https://wa.me/917798363387");
   await expect(whatsapp).toHaveAttribute("target", "_blank");
   await expect(whatsapp).toHaveAttribute("rel", "noopener noreferrer");
-  await expect(section.getByRole("link", { name: /Open location in Google Maps/i })).toHaveAttribute("href", /google\.com\/maps/);
+  await expect(section.getByRole("link", { name: /Open location in Google Maps/i })).toHaveAttribute("href", /google\.com\/maps\/search/);
 });
 
 test("visit section actions open the intended destination and support keyboard use", async ({ page }) => {
@@ -29,7 +29,7 @@ test("visit section actions open the intended destination and support keyboard u
   const popupPromise = page.waitForEvent("popup");
   await directions.click();
   const popup = await popupPromise;
-  await expect(popup).toHaveURL(/google\.com\/maps\/place\/Silver\+oak\+dentistry/);
+  await expect(popup).toHaveURL(/google\.com\/maps\/search/);
   await popup.close();
   const call = page.locator(".visit-call-button");
   await expect(call).toHaveAttribute("href", "tel:+917798363387");
@@ -50,13 +50,9 @@ test("homepage navigation and calls to action all point to valid destinations", 
   }
   const telephoneLinks = page.locator('a[href^="tel:"]');
   expect(await telephoneLinks.count()).toBeGreaterThan(0);
-  for (let i = 0; i < await telephoneLinks.count(); i += 1) {
-    await expect(telephoneLinks.nth(i)).toHaveAttribute("href", /^tel:\+?[0-9]+$/);
-  }
+  for (let i = 0; i < await telephoneLinks.count(); i += 1) await expect(telephoneLinks.nth(i)).toHaveAttribute("href", /^tel:\+?[0-9]+$/);
   const externalLinks = page.locator('a[target="_blank"]');
-  for (let i = 0; i < await externalLinks.count(); i += 1) {
-    await expect(externalLinks.nth(i)).toHaveAttribute("rel", /noopener/);
-  }
+  for (let i = 0; i < await externalLinks.count(); i += 1) await expect(externalLinks.nth(i)).toHaveAttribute("rel", /noopener/);
   for (const [label, fragment] of [["Dental care", "services"], ["Your visit", "your-visit"], ["Prepare", "patient-guide"], ["Find us", "visit-us"]]) {
     const link = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: label });
     await link.click();
