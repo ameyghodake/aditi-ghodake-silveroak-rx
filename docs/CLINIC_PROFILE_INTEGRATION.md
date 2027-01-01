@@ -26,7 +26,7 @@ Please confirm each branch's exact address, phone, appointment availability and 
 
 ## Clinical and data safeguards
 
-- The treatment catalogue is descriptive website content, not a clinical recommendation or an automatically selected treatment.
+- The treatment catalogue is descriptive website content. The prescription checklist inserts clinician-selected treatment labels into the existing diagnosis/procedure field; it does not recommend or auto-select treatment.
 - Doctor qualification strings are transcribed from the supplied material; validate spelling, credential formatting and registration details with the clinic before publication.
 - Registration numbers were not supplied and remain blank. Do not infer or fabricate them.
 - Existing prescription records without doctor/branch snapshots continue to use the existing clinic settings fallback.
@@ -35,7 +35,7 @@ Please confirm each branch's exact address, phone, appointment availability and 
 
 ## Not included
 
-- Patient treatment checklist selection: the current prescription model is diagnosis + medicines + advice. A treatment checklist needs a defined clinical workflow and data model before it should be added.
+- Appointment number: the current patient/prescription model does not have a dedicated appointment-number field.
 - Appointment booking or calendar availability: the supplied appointment rule is displayed as guidance only.
 - A before/after patient image: no clinic-owned, consent-cleared image was supplied. Do not use an identifiable patient image without documented permission.
 - Verified maps pins and opening hours for every branch.
