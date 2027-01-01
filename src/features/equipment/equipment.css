@@ -882,3 +882,17 @@
 .equipment-profile-identity span {
   color: #596c60;
 }
+/* WCAG AA: equipment maintenance, profile tabs, and status feedback. */
+.equipment-form-note,
+.equipment-metrics article small,
+.equipment-master-data > div > p {
+  color: #596c60;
+}
+
+.equipment-profile-tabs button:not(.is-active) {
+  color: #596c60;
+}
+
+.equipment-success {
+  color: #3f6f4d;
+}
