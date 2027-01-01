@@ -57,6 +57,15 @@ const initialExpense = { equipment_id: "", expense_type: "PREVENTIVE_MAINTENANCE
 const initialProvider = { name: "", contact_person: "", phone: "", email: "", address: "", supported_equipment: "", manufacturer_authorized: false, authorization_verified_on: "", response_commitment_hours: "24", notes: "" };
 const initialContract = { provider_id: "", contract_reference: "", starts_on: "", ends_on: "", annual_cost: "", coverage: "", exclusions: "", status: "ACTIVE" };
 
+function errorMessage(cause: unknown, fallback: string) {
+  if (cause instanceof Error && cause.message.trim()) return cause.message;
+  if (cause && typeof cause === "object" && "message" in cause) {
+    const message = (cause as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return fallback;
+}
+
 export default function EquipmentOperations({ client, assets, onRefreshAssets, onRegisterEquipment, onBrowseEquipment }: Props) {
   const [section, setSection] = useState<Section>("overview");
   const [calendarMonth, setCalendarMonth] = useState(() => {
@@ -230,7 +239,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
       await action();
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The operation could not be completed.");
+      setError(errorMessage(cause, "The operation could not be completed."));
     } finally {
       setSaving(false);
     }
