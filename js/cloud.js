@@ -23,7 +23,7 @@ async function syncNow() {
     const gone = new Set((db._del || []).filter(d => d.t === 'patients').map(d => d.id));
     const orphans = new Map(dr.filter(r => gone.has(r.patientUid)).map(r => [r.patientUid, r.patient]));
     if (orphans.size) {
-      const { error } = await sb.from('patients').upsert([...orphans].map(([id, p]) => ({ id, clinic_id: cid, name: p.name, phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })), { ignoreDuplicates: true });
+      const { error } = await sb.from('patients').upsert([...orphans].map(([id, p]) => ({ id, clinic_id: cid, name: p.name, address: p.address || '', phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })), { ignoreDuplicates: true });
       if (error) throw error;
     }
     if (dr.length) {
