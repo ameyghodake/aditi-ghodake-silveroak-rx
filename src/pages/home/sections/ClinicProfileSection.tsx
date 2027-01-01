@@ -35,6 +35,7 @@ export default function ClinicProfileSection() {
           </div>
         </div>
         <p className="clinic-profile-appointment">{clinicIdentity.appointmentPolicy}</p>
+        <p className="clinic-profile-wifi">Wi-Fi facilitated clinic</p>
       </div>
     </section>
   );
