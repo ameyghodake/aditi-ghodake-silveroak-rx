@@ -43,6 +43,10 @@ test("mobile clinical navigation keeps concise labels visible and usable", async
   await expect(page.locator(".app-sidebar nav")).toHaveCSS("flex-direction", "row");
   const navHeight = await page.locator(".app-sidebar nav").evaluate((element) => element.getBoundingClientRect().height);
   expect(navHeight).toBeLessThan(70);
+  const labelWidths = await page.locator(".app-sidebar nav button .short").evaluateAll((elements) =>
+    elements.map((element) => ({ client: element.clientWidth, scroll: element.scrollWidth })),
+  );
+  expect(labelWidths.every((label) => label.scroll <= label.client)).toBeTruthy();
   for (const [tab, label] of [["new", "New Rx"], ["patients", "Patients"], ["history", "History"], ["reports", "Reports"], ["settings", "Settings"]]) {
     const button = page.locator('#nav button[data-t="' + tab + '"]');
     await expect(button.locator(".short")).toBeVisible();
