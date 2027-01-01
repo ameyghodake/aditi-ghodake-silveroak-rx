@@ -619,7 +619,7 @@ label,
   .app-sidebar nav {
     grid-column: 1;
     grid-row: 2;
-    width: calc(100% - 84px);
+    width: 100%;
     max-width: none;
     margin: 0;
     flex-direction: row;
@@ -628,7 +628,7 @@ label,
 
   .app-sidebar .sidebar-modules {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     justify-self: end;
     display: flex;
     flex-direction: row;
