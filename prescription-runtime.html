@@ -298,63 +298,63 @@
 
     <section id="t-settings" class="hide sect" aria-label="Settings">
       <div class="card" style="max-width:680px">
-        <h3><svg class="ic" aria-hidden="true">
+        <h3 style="color:#5e7065 !important"><svg class="ic" aria-hidden="true">
             <use href="icons.svg#building-2" />
           </svg>Clinic details</h3>
-        <label for="sClinic">Clinic name</label>
+        <label style="color:#5e7065 !important" for="sClinic">Clinic name</label>
         <input id="sClinic" autocomplete="organization">
         <div class="row">
-          <div><label for="sDoc">Doctor name</label><input id="sDoc" autocomplete="name"></div>
-          <div><label for="sQual">Qualification</label><input id="sQual"></div>
-          <div><label for="sReg">Registration no. <span aria-hidden="true">*</span></label><input id="sReg"
+          <div><label style="color:#5e7065 !important" for="sDoc">Doctor name</label><input id="sDoc" autocomplete="name"></div>
+          <div><label style="color:#5e7065 !important" for="sQual">Qualification</label><input id="sQual"></div>
+          <div><label style="color:#5e7065 !important" for="sReg">Registration no. <span aria-hidden="true">*</span></label><input id="sReg"
               placeholder="Dental council reg. no." spellcheck="false" required aria-required="true"></div>
         </div>
-        <label for="sAddr">Address</label>
+        <label style="color:#5e7065 !important" for="sAddr">Address</label>
         <textarea id="sAddr" autocomplete="street-address"></textarea>
         <div class="row">
-          <div><label for="sPhone">Clinic phone <span aria-hidden="true">*</span></label><input id="sPhone"
+          <div><label style="color:#5e7065 !important" for="sPhone">Clinic phone <span aria-hidden="true">*</span></label><input id="sPhone"
               inputmode="tel" autocomplete="tel" required aria-required="true"></div>
-          <div><label for="sCC">Default country code</label><input id="sCC" inputmode="numeric" spellcheck="false"
+          <div><label style="color:#5e7065 !important" for="sCC">Default country code</label><input id="sCC" inputmode="numeric" spellcheck="false"
               placeholder="91"></div>
         </div>
         <div class="actions"><button type="button" class="btn" id="sSave">Save settings</button></div>
       </div>
 
       <div class="card" style="max-width:680px">
-        <h3><svg class="ic" aria-hidden="true">
+        <h3 style="color:#5e7065 !important"><svg class="ic" aria-hidden="true">
             <use href="icons.svg#activity" />
           </svg>System status</h3>
         <dl class="stat" id="statBox"></dl>
         <div class="errlog hide" id="errBox" role="region" aria-label="Error log"></div>
         <div class="actions">
-          <button type="button" class="btn sec" id="statRefresh">Refresh</button>
-          <button type="button" class="btn sec" id="statCopy">Copy diagnostics</button>
-          <button type="button" class="btn sec" id="statClear">Clear error log</button>
+          <button style="color:#5e7065 !important" type="button" class="btn sec" id="statRefresh">Refresh</button>
+          <button style="color:#5e7065 !important" type="button" class="btn sec" id="statCopy">Copy diagnostics</button>
+          <button style="color:#5e7065 !important" type="button" class="btn sec" id="statClear">Clear error log</button>
         </div>
       </div>
 
       <div class="card" style="max-width:680px">
-        <h3><svg class="ic" aria-hidden="true">
+        <h3 style="color:#5e7065 !important"><svg class="ic" aria-hidden="true">
             <use href="icons.svg#lock" />
           </svg>Screen lock</h3>
         <p class="note" id="pinNote" style="margin-top:0">Locks this screen after 5 idle minutes so patient details are
           not visible at the desk. The PIN is stored on this device only.</p>
         <div class="row">
           <div>
-            <label for="pinNew">PIN (4–6 digits)</label>
+            <label style="color:#5e7065 !important" for="pinNew">PIN (4–6 digits)</label>
             <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false"
               aria-describedby="pinNote">
           </div>
           <div style="align-self:end">
-            <button type="button" class="btn sec" id="pinSet">Set PIN</button>
-            <button type="button" class="btn sec" id="pinOff">Remove PIN</button>
+            <button style="color:#5e7065 !important" type="button" class="btn sec" id="pinSet">Set PIN</button>
+            <button style="color:#5e7065 !important" type="button" class="btn sec" id="pinOff">Remove PIN</button>
           </div>
         </div>
         <p class="note" id="pinState" role="status" aria-live="polite"></p>
       </div>
 
       <div class="card" style="max-width:680px">
-        <h3><svg class="ic" aria-hidden="true">
+        <h3 style="color:#5e7065 !important"><svg class="ic" aria-hidden="true">
             <use href="icons.svg#folder-open" />
           </svg>Prescription files</h3>
         <p class="note" style="margin-top:0">Every PDF you send or save is also stored in a folder on this computer.
@@ -364,7 +364,7 @@
           <span id="folderName" style="font-size:14px">No folder chosen</span>
         </div>
         <div class="actions">
-          <button type="button" class="btn sec" id="exp">Export full backup (JSON)</button>
+          <button style="color:#5e7065 !important" type="button" class="btn sec" id="exp">Export full backup (JSON)</button>
           <label class="btn sec" style="margin:0">Import backup<input id="imp" type="file" accept=".json"
               class="hide"></label>
         </div>
