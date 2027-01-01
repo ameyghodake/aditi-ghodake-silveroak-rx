@@ -23,3 +23,5 @@
 .clinic-profile-appointment{margin-top:24px;padding:16px 18px;border-left:3px solid #b18d50;background:#e9ede5;color:#42584b;font-size:13px;line-height:1.6}
 @media(max-width:720px){.clinic-profile-team{grid-template-columns:1fr}.clinic-profile-location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.clinic-profile-location-heading{display:block}.clinic-profile-location-heading>span{display:block;margin-top:10px}}
 @media(max-width:480px){.clinic-profile-location-grid{grid-template-columns:1fr}.clinic-profile-section{padding-inline:18px}}
+
+.clinic-profile-wifi{font-size:12px;color:#667c6d;margin-top:10px}
