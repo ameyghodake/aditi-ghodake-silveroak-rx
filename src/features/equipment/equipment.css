@@ -914,3 +914,25 @@
 .equipment-drawer > .equipment-status.status-active {
   color: #3f6f4d !important;
 }
+/* Explicit selectors for the active Equipment 360 and operations surfaces. */
+.equipment-ops-card .equipment-form-note {
+  color: #596c60 !important;
+}
+
+.equipment-global-feedback.equipment-success {
+  color: #3f6f4d !important;
+}
+
+#equipment-master-data > div > p,
+.equipment-drawer .equipment-profile-identity span,
+.equipment-drawer .equipment-profile-tabs button:not(.is-active),
+.equipment-drawer .equipment-qr-label .equipment-kicker,
+.equipment-drawer .equipment-qr-label small,
+.equipment-drawer .equipment-qr-label b,
+.equipment-drawer .equipment-details dd {
+  color: #596c60 !important;
+}
+
+.equipment-drawer .equipment-status.status-active {
+  color: #3f6f4d !important;
+}
