@@ -15,7 +15,6 @@ function initClinicProfileSelectors() {
   branchSelect.addEventListener('change', refresh);
   refresh();
 }
-initClinicProfileSelectors();
 
 // ---------- form ----------
 function renderChips() {
@@ -111,3 +110,4 @@ function upsertPatient(p) {
   return mark(obj);
 }
 
+initClinicProfileSelectors();
