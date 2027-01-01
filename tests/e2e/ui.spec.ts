@@ -4,6 +4,13 @@ async function openDesk(page: Page, width: number, height = 812) {
   await page.setViewportSize({ width, height });
   await page.route("**/config.js", (route) => route.fulfill({ contentType: "application/javascript", body: "window.SUPABASE_CONFIG = { url: '', anon: '' };" }));
   await page.addInitScript(() => {
+    // Make the fixture unambiguously local-only before config.js and the runtime execute.
+    // This prevents a repository/deployment config from opening the real sign-in modal
+    // and intercepting the form interaction under test.
+    Object.defineProperty(window, "SUPABASE_CONFIG", {
+      configurable: true,
+      get: () => ({ url: "", anon: "" }),
+    });
     const patient = { uid: "p1", name: "Asha Patil", phone: "9822000001", age: "34", gender: "Female", allergies: "penicillin" };
     const rx = Array.from({ length: 12 }, (_, i) => ({ uid: "r" + i, id: Date.now() - i * 86_400_000, date: "01 Jan 2027", patient, dx: "Dental caries", meds: [{ n: "Amoxicillin + Clavulanate 625 mg", f: "1-0-1", d: "5 days", i: "After food" }], advice: "", follow: "", sent: false }));
     localStorage.setItem("dentrx.v1", JSON.stringify({ settings: {}, patients: [patient], rx }));
