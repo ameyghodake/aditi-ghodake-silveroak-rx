@@ -35,6 +35,22 @@ test("workspace navigation changes the active clinical section", async ({ page }
   }
 });
 
+
+test("clinical workspace uses calm solid surfaces and restrained entrance motion", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.goto("/prescription-runtime.html");
+  const visualPolicy = await page.evaluate(() => ({
+    bodyBackgroundImage: getComputedStyle(document.body).backgroundImage,
+    sidebarBackgroundImage: getComputedStyle(document.querySelector(".app-sidebar")!).backgroundImage,
+    topbarBackdropFilter: getComputedStyle(document.querySelector(".topbar")!).backdropFilter,
+    cardAnimationDuration: getComputedStyle(document.querySelector(".card")!).animationDuration,
+  }));
+  expect(visualPolicy.bodyBackgroundImage).toBe("none");
+  expect(visualPolicy.sidebarBackgroundImage).toBe("none");
+  expect(visualPolicy.topbarBackdropFilter).toBe("none");
+  expect(parseFloat(visualPolicy.cardAnimationDuration) * (visualPolicy.cardAnimationDuration.endsWith("ms") ? 1 : 1000)).toBeLessThanOrEqual(300);
+});
+
 test("clinic homepage remains usable without horizontal overflow across viewports @visual", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
