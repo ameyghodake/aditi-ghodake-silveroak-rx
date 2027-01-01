@@ -252,7 +252,12 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
-  await page.evaluate(() => {\n    document.getAnimations({ subtree: true })\n      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)\n      .forEach((animation) => animation.finish());\n  });\n  const profileAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  await page.evaluate(() => {
+    document.getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+      .forEach((animation) => animation.finish());
+  });
+  const profileAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   console.warn("equipment 360 axe violations: " + JSON.stringify(profileAxe.violations));
   expect(profileAxe.violations, "Equipment 360 must have no WCAG 2.2 AA axe violations").toEqual([]);
   await page.getByRole("button", { name: "Close equipment details" }).click();
