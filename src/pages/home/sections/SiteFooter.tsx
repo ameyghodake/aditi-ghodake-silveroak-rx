@@ -1,4 +1,5 @@
 import Brand from "../../../components/Brand";
+import { clinicIdentity } from "../../../content/homepage";
 
 export default function SiteFooter() {
   return (
@@ -11,7 +12,9 @@ export default function SiteFooter() {
         <a href="#visit-us">Find us</a>
         <a className="workspace-link" href="./prescription-runtime.html">Staff workspace <span aria-hidden="true">↗</span></a>
       </nav>
-      <p>Thoughtful care. Clear guidance. Healthier smiles.</p>
+      <p>{clinicIdentity.name} · {clinicIdentity.alternateName}</p>
+      <a href="mailto:dr.rajkavathekar@gmail.com">dr.rajkavathekar@gmail.com</a>
+      <p>{clinicIdentity.trustBadge}</p>
       <span>© {new Date().getFullYear()} Silver Oak Dentistry</span>
     </footer>
   );

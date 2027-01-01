@@ -4,6 +4,7 @@ import ApproachSection from "./home/sections/ApproachSection";
 import PatientGuideSection from "./home/sections/PatientGuideSection";
 import VisitUsSection from "./home/sections/VisitUsSection";
 import SiteFooter from "./home/sections/SiteFooter";
+import ClinicProfileSection from "./home/sections/ClinicProfileSection";
 
 export default function HomePage() {
   return (
@@ -12,6 +13,7 @@ export default function HomePage() {
       <ClinicServicesSection />
       <ApproachSection />
       <PatientGuideSection />
+      <ClinicProfileSection />
       <VisitUsSection />
       <SiteFooter />
     </div>

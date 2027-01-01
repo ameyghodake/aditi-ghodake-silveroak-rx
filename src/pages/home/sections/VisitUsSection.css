@@ -235,3 +235,14 @@
   }
   .visit-directions-button:hover, .visit-call-button:hover { transform: none !important; }
 }
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .visit-us-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+  }
+  .visit-us-copy { max-width: 680px; }
+  .visit-us-actions { flex-direction: row; align-items: stretch; }
+  .visit-directions-button, .visit-call-button { width: auto; flex: 0 1 250px; }
+  .visit-us-visual { max-width: 760px; }
+}

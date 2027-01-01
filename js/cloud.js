@@ -15,7 +15,7 @@ async function syncNow() {
     // parents first (patients), then prescriptions. A record's flag is cleared only if it wasn't edited meanwhile.
     const dp = db.patients.filter(p => p._dirty), vp = dp.map(p => p._dirty);
     if (dp.length) {
-      const { error } = await sb.from('patients').upsert(dp.map(p => ({ id: p.uid, clinic_id: cid, name: p.name, phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })));
+      const { error } = await sb.from('patients').upsert(dp.map(p => ({ id: p.uid, clinic_id: cid, name: p.name, address: p.address || '', phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })));
       if (error) throw error; dp.forEach((p, i) => { if (p._dirty === vp[i]) delete p._dirty });
     }
     const dr = db.rx.filter(r => r._dirty), vr = dr.map(r => r._dirty);
@@ -23,11 +23,11 @@ async function syncNow() {
     const gone = new Set((db._del || []).filter(d => d.t === 'patients').map(d => d.id));
     const orphans = new Map(dr.filter(r => gone.has(r.patientUid)).map(r => [r.patientUid, r.patient]));
     if (orphans.size) {
-      const { error } = await sb.from('patients').upsert([...orphans].map(([id, p]) => ({ id, clinic_id: cid, name: p.name, phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })), { ignoreDuplicates: true });
+      const { error } = await sb.from('patients').upsert([...orphans].map(([id, p]) => ({ id, clinic_id: cid, name: p.name, address: p.address || '', phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })), { ignoreDuplicates: true });
       if (error) throw error;
     }
     if (dr.length) {
-      const { error } = await sb.from('prescriptions').upsert(dr.map(r => ({ id: r.uid, clinic_id: cid, patient_id: r.patientUid || null, rx_time: new Date(r.id).toISOString(), patient: r.patient, diagnosis: r.dx || '', meds: r.meds, advice: r.advice || '', follow_up: r.follow || null, sent: !!r.sent })));
+      const { error } = await sb.from('prescriptions').upsert(dr.map(r => ({ id: r.uid, clinic_id: cid, patient_id: r.patientUid || null, rx_time: new Date(r.id).toISOString(), patient: r.patient, doctor: r.doctor || null, branch: r.branch || null, diagnosis: r.dx || '', meds: r.meds, advice: r.advice || '', follow_up: r.follow || null, sent: !!r.sent })));
       if (error) throw error; dr.forEach((r, i) => { if (r._dirty === vr[i]) delete r._dirty });
     }
     if (db.settings._dirty) {
@@ -69,8 +69,8 @@ async function loadAll() {
   const rxs = await fetchAll(() => sb.from('prescriptions').select('*').eq('clinic_id', cid).is('deleted_at', null).order('rx_time', { ascending: false }).order('id'));
   const nd = {
     settings: { ...DEFAULTS, ...Object.fromEntries(Object.entries((r2.data && r2.data.settings) || {}).filter(([, v]) => v)) },
-    patients: pts.map(p => ({ uid: p.id, name: p.name, phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
-    rx: rxs.map(x => ({ uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient: x.patient, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent })),
+    patients: pts.map(p => ({ uid: p.id, name: p.name, address: p.address || '', phone: p.phone, age: p.age, gender: p.gender, allergies: p.allergies })),
+    rx: rxs.map(x => ({ uid: x.id, id: Date.parse(x.rx_time), date: new Date(x.rx_time).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), patientUid: x.patient_id, patient: x.patient, doctor: x.doctor || null, branch: x.branch || null, dx: x.diagnosis || '', meds: x.meds || [], advice: x.advice || '', follow: x.follow_up || '', sent: !!x.sent })),
     _del: []
   };
   // re-apply work that was saved locally but never reached the server (closed tab while offline)
@@ -90,7 +90,7 @@ async function loadAll() {
 // merge a backup file / old local data into the current database
 function importDb(d) {
   const real = (d.rx || []).filter(r => !r.demo);
-  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({ name: p.name, phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '' }));
+  (d.patients || []).filter(p => !p.demo).forEach(p => upsertPatient({ name: p.name, address: p.address || '', phone: p.phone || '', age: p.age || '', gender: p.gender || '', allergies: p.allergies || '' }));
   let added = 0;
   real.forEach(r => {
     if (!r.patient || !r.patient.name || !Array.isArray(r.meds)) return;

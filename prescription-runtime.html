@@ -154,6 +154,11 @@
       </div>
 
       <div class="noprint">
+        <div class="card" role="group" aria-labelledby="prescriberH">
+          <h3 id="prescriberH">Clinic &amp; prescriber</h3>
+          <div class="row"><div><label for="rxBranch">Branch</label><select id="rxBranch"></select></div><div><label for="rxDoctor">Prescribing doctor</label><select id="rxDoctor"></select></div></div>
+          <p id="rxDoctorQualification" class="note" aria-live="polite"></p>
+        </div>
         <div class="card" role="group" aria-labelledby="patientH">
           <h3 id="patientH"><svg class="ic" aria-hidden="true">
               <use href="icons.svg#user" />
@@ -173,6 +178,8 @@
                 spellcheck="false" required aria-required="true">
             </div>
           </div>
+          <label for="pAddress">Address</label>
+          <textarea id="pAddress" maxlength="500" autocomplete="street-address" placeholder="Patient address"></textarea>
           <div class="row">
             <div><label for="pAge">Age</label><input id="pAge" type="number" min="0" max="120" placeholder="e.g. 34">
             </div>
@@ -192,6 +199,7 @@
             </svg>Diagnosis / Procedure</h3>
           <input id="dx" maxlength="500" placeholder="e.g. Acute pulpitis 36 – RCT started" autocapitalize="sentences"
             enterkeyhint="next">
+          <fieldset class="rx-treatment-fieldset"><legend>Common treatments</legend><div id="rxTreatments" class="rx-treatment-list"></div></fieldset>
           <div class="chips" id="dxChips"></div>
         </div>
 
@@ -433,6 +441,7 @@
     </div>
   </div>
 
+  <script src="js/clinic-profile.js"></script>
   <script src="js/core.js"></script>
   <script src="js/language.js"></script>
   <script src="js/form.js"></script>

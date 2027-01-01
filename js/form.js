@@ -1,3 +1,34 @@
+function initClinicProfileSelectors() {
+  const profile = window.SILVER_OAK_PROFILE;
+  if (!profile) return;
+  const doctorSelect = $('rxDoctor'), branchSelect = $('rxBranch');
+  doctorSelect.innerHTML = profile.doctors.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('');
+  branchSelect.innerHTML = profile.branches.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join('');
+  doctorSelect.value = 'aditi-ghodake';
+  branchSelect.value = 'islampur';
+  const refresh = () => {
+    const doctor = profile.doctors.find(d => d.id === doctorSelect.value);
+    $('rxDoctorQualification').textContent = doctor ? doctor.qualification : '';
+    renderPaper();
+  };
+  doctorSelect.addEventListener('change', refresh);
+  branchSelect.addEventListener('change', refresh);
+  const treatmentHost = $('rxTreatments');
+  treatmentHost.innerHTML = (profile.treatments || []).map((name, index) => '<label class="rx-treatment-option"><input type="checkbox" data-treatment-index="' + index + '"><span>' + esc(name) + '</span></label>').join('');
+  treatmentHost.querySelectorAll('[data-treatment-index]').forEach(input => {
+    input.addEventListener('change', () => {
+      const name = profile.treatments[Number(input.dataset.treatmentIndex)];
+      const entries = $('dx').value.split(',').map(value => value.trim()).filter(Boolean);
+      const exists = entries.includes(name);
+      if (input.checked && !exists) entries.push(name);
+      if (!input.checked && exists) entries.splice(entries.indexOf(name), 1);
+      $('dx').value = entries.join(', ');
+      renderPaper();
+    });
+  });
+  refresh();
+}
+
 // ---------- form ----------
 function renderChips() {
   $('tplChips').innerHTML = TEMPLATES.map((t, i) => `<button data-i="${i}">+ ${esc(t.n)}</button>`).join('');
@@ -30,24 +61,29 @@ function renderMeds(newIdx = -1) {
 }
 $('addMed').onclick = () => addMed({ n: '', f: '1-0-1', d: '5 days', i: 'After food' });
 
-const curPatient = () => ({ name: $('pName').value.trim(), phone: $('pPhone').value.trim(), age: $('pAge').value, gender: $('pGen').value, allergies: $('pAll').value.trim() });
-const curRx = () => ({ date: today(), patient: curPatient(), dx: $('dx').value.trim(), meds: meds.filter(m => m.n.trim()), advice: $('advice').value.trim(), follow: $('follow').value });
+const curPatient = () => ({ name: $('pName').value.trim(), address: $('pAddress').value.trim(), phone: $('pPhone').value.trim(), age: $('pAge').value, gender: $('pGen').value, allergies: $('pAll').value.trim() });
+const selectedDoctor = () => (window.SILVER_OAK_PROFILE?.doctors || []).find(d => d.id === $('rxDoctor')?.value);
+const selectedBranch = () => (window.SILVER_OAK_PROFILE?.branches || []).find(b => b.id === $('rxBranch')?.value);
+const curRx = () => ({ date: today(), patient: curPatient(), doctor: selectedDoctor() || null, branch: selectedBranch() || null, dx: $('dx').value.trim(), meds: meds.filter(m => m.n.trim()), advice: $('advice').value.trim(), follow: $('follow').value });
 
 function paperHTML(r) {
   const s = db.settings, p = r.patient;
+  const doctor = r.doctor || { name: s.doc, qualification: s.qual };
+  const branch = r.branch || { address: s.addr, phone: s.phone };
   return `
-   <div class="hd"><div class="cn">${esc(s.clinic)}</div>
-    <div class="dn"><b>${esc(s.doc)}</b>${s.qual ? `, ${esc(s.qual)}` : ''}${s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
-    <small>${esc(s.addr)}${s.phone ? ' · ' + esc(s.phone) : ''}</small><div class="gold"></div></div>
+   <div class="hd"><img src="tooth.svg" alt="" width="30" height="30"><div class="cn">${esc(window.SILVER_OAK_PROFILE?.identity?.name || s.clinic)}</div><div class="dn">${esc(window.SILVER_OAK_PROFILE?.identity?.alternateName || "Dr Kavathekar Dental")}</div><small>${esc(window.SILVER_OAK_PROFILE?.identity?.subtitle || "")}</small>
+    <div class="dn"><b>${esc(doctor.name || s.doc)}</b>${doctor.qualification ? `, ${esc(doctor.qualification)}` : ''}${!r.doctor && s.reg ? ` · ${rxText('Reg. No.')} ${esc(s.reg)}` : ''}</div>
+    <small>${esc(branch.address || s.addr)}${branch.phone ? ' · ' + esc(branch.phone) : ''}</small><div class="gold"></div></div>
    <div class="meta"><span><b>${esc(p.name) || rxText('Patient name')}</b>${p.age ? `, ${esc(p.age)} ${esc(rxText('yrs'))}` : ''}${p.gender ? `, ${esc(rxText(p.gender))}` : ''}</span><span>${esc(r.date)}</span></div>
+   ${p.address ? `<div class="meta"><span><b>Address:</b> ${esc(p.address)}</span></div>` : ''}
    ${p.allergies ? `<div class="meta"><span><b>${rxText('Allergies:')}</b> ${esc(p.allergies)}</span></div>` : ''}
    ${r.dx ? `<div class="meta"><span><b>${rxText('Diagnosis:')}</b> ${esc(r.dx)}</span></div>` : ''}
    <div class="rx">℞</div>
    <ol>${r.meds.map(m => `<li><b>${esc(m.n)}</b> — ${esc(m.f)} × ${esc(m.d)}<br><small>${esc(rxText(m.i))}</small></li>`).join('') || '<li style="color:#aaa;list-style:none;margin-left:-22px">' + esc(rxText('Add medicines…')) + '</li>'}</ol>
    ${r.advice ? `<div class="adv"><b>${rxText('Advice')}</b><br>${esc(rxAdviceText(r.advice)).replace(/\n/g, '<br>')}</div>` : ''}
    ${r.follow ? `<p><b>${rxText('Next visit:')}</b> ${fmtDate(r.follow)}</p>` : ''}
-   <div class="sig"><b>${esc(s.doc)}</b><br><small>${esc(s.qual)}</small></div>
-   <div class="ft">Get well soon · ${esc(s.clinic)}</div>`;
+   <div class="sig"><b>${esc(doctor.name || s.doc)}</b><br><small>${esc(doctor.qualification || s.qual)}</small></div>
+   <div class="ft">Get well soon · ${esc(window.SILVER_OAK_PROFILE?.identity?.name || s.clinic)} · Patients by appointment only</div>`;
 }
 function renderPaper() {
   const r = curRx(), w = allergyWarnings();
@@ -56,7 +92,7 @@ function renderPaper() {
   $('paper').innerHTML = paperHTML(r);
   if (lastAdded >= 0) { const li = $('paper').querySelectorAll('ol li')[lastAdded]; if (li) li.classList.add('new'); lastAdded = -1 }
 }
-['pName', 'pPhone', 'pAge', 'pGen', 'pAll', 'dx', 'advice', 'follow'].forEach(id => $(id).addEventListener('input', renderPaper));
+['pName', 'pAddress', 'pPhone', 'pAge', 'pGen', 'pAll', 'dx', 'advice', 'follow'].forEach(id => $(id).addEventListener('input', renderPaper));
 
 function renderPatientSelect() {
   $('pDl').innerHTML = db.patients.map(p => `<option value="${esc(p.name)} (${esc(p.phone)})"></option>`).join('');
@@ -67,7 +103,7 @@ const pickSaved = () => {
   if (p) { fillPatient(p); $('pSel').blur() }
 };
 $('pSel').addEventListener('input', pickSaved); $('pSel').addEventListener('change', pickSaved);
-function fillPatient(p) { $('pName').value = p.name; $('pPhone').value = p.phone; $('pAge').value = p.age || ''; $('pGen').value = p.gender || 'Male'; $('pAll').value = p.allergies || ''; renderPaper() }
+function fillPatient(p) { $('pName').value = p.name; $('pAddress').value = p.address || ''; $('pPhone').value = p.phone; $('pAge').value = p.age || ''; $('pGen').value = p.gender || 'Male'; $('pAll').value = p.allergies || ''; renderPaper() }
 const findPatient = p => db.patients.findIndex(x => normPhone(x.phone) === normPhone(p.phone) && x.name.toLowerCase() === p.name.toLowerCase());
 // A returning patient typed by hand must not lose the allergy already on file.
 function restoreAllergy() {
@@ -88,3 +124,4 @@ function upsertPatient(p) {
   return mark(obj);
 }
 
+initClinicProfileSelectors();

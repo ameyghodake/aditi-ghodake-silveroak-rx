@@ -18,7 +18,7 @@ test("production homepage is a customer-facing clinic website with working conta
   });
 
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Ishwarpur");
+  await expect(page).toHaveTitle("Silver Oak — Dentistry Beyond Artistry | Dental Clinic");
   await expect.poll(() => page.locator("#root").innerText()).not.toContain("The homepage is starting");
   const inlineExecutableScripts = await page.locator("script:not([src])").count();
   expect(inlineExecutableScripts, "CSP-compatible production HTML must not contain inline scripts").toBe(0);
@@ -29,18 +29,18 @@ test("production homepage is a customer-facing clinic website with working conta
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Find us" })).toHaveAttribute("href", "#visit-us");
   await expect(page.getByRole("link", { name: "Your visit" }).first()).toHaveAttribute("href", "#your-visit");
   const phoneLinks = page.locator('a[href="tel:+917798363387"]');
-  await expect(phoneLinks).toHaveCount(5);
+  await expect(phoneLinks).toHaveCount(4);
   await expect(phoneLinks.first()).toBeVisible();
   await expect(phoneLinks.last()).toBeVisible();
-  await expect(page.locator('a[href*="google.com/maps/place/Silver+oak+dentistry"]')).toHaveCount(2);
+  await expect(page.locator('a[href*="google.com/maps/search/"]')).toHaveCount(2);
   await expect(page.locator(".hero-section")).toBeVisible();
   await expect(page.locator(".site-header")).toBeVisible();
-  await expect(page.locator(".visit-details-card address")).toContainText("Uran Ishwarpur");
+  await expect(page.locator(".visit-details-card address")).toContainText("Islampur");
 
   const homepageIllustrations = page.locator(
     ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
   );
-  await expect(homepageIllustrations).toHaveCount(6);
+  await expect(homepageIllustrations).toHaveCount(4);
   await homepageIllustrations.evaluateAll(images => {
     images.forEach(image => { (image as HTMLImageElement).loading = "eager"; });
   });
@@ -55,7 +55,7 @@ test("production homepage is a customer-facing clinic website with working conta
   );
   expect(illustrationSources.every(source => !source.startsWith("/")),
     "homepage illustrations must use base-path-safe relative URLs").toBe(true);
-  await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("10:30 AM");
+  await expect(page.locator(".visit-detail").filter({ hasText: "OPENING HOURS" })).toContainText("By appointment");
   await expect(page.locator(".site-nav")).not.toContainText(/prescription|workspace|clinical/i);
   await expect(page.locator("body")).not.toContainText(/prescription maker|prescription desk|private clinical workspace/i);
   await expect(page.locator('a[href*="prescription-runtime"]')).toHaveCount(1);
@@ -118,7 +118,35 @@ test("expanded homepage stays usable without horizontal overflow across key view
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
     }));
-    expect(dimensions.content, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport);
+    const overflowingElements = await page.evaluate(() => {
+      const viewportWidth = document.documentElement.clientWidth;
+      return Array.from(document.querySelectorAll<HTMLElement>("body *"))
+        .map(element => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id,
+            className: typeof element.className === "string" ? element.className : "",
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            minWidth: style.minWidth,
+            position: style.position,
+            overflowX: style.overflowX,
+            text: (element.textContent || "").trim().slice(0, 80),
+            ancestors: [element.parentElement, element.parentElement?.parentElement, element.parentElement?.parentElement?.parentElement]
+              .filter((parent): parent is HTMLElement => Boolean(parent))
+              .map(parent => ({ tag: parent.tagName.toLowerCase(), id: parent.id, className: typeof parent.className === "string" ? parent.className : "" })),
+          };
+        })
+        .filter(element => element.right > viewportWidth + 1 && element.width > 0)
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 12);
+    });
+    expect(
+      dimensions.content,
+      `horizontal overflow at ${width}px; offending elements: ${JSON.stringify(overflowingElements)}`,
+    ).toBeLessThanOrEqual(dimensions.viewport);
     expect(await page.locator("h1").count()).toBe(1);
   }
 });
@@ -132,14 +160,14 @@ test("homepage SVG illustrations render on a narrow mobile viewport", async ({ p
   const illustrations = page.locator(
     ".dental-care-artwork img, .approach-artwork img, .visit-map-frame img",
   );
-  await expect(illustrations).toHaveCount(6);
+  await expect(illustrations).toHaveCount(4);
 
   await expect.poll(async () => illustrations.evaluateAll(images =>
     images.every(image => {
       const img = image as HTMLImageElement;
       return img.complete && img.naturalWidth > 0 && img.naturalHeight > 0;
     }),
-  ), { message: "all six SVG illustrations should load on mobile without lazy-load deferral" }).toBe(true);
+  ), { message: "all homepage SVG illustrations should load on mobile without lazy-load deferral" }).toBe(true);
 
   for (const illustration of await illustrations.all()) {
     await illustration.scrollIntoViewIfNeeded();

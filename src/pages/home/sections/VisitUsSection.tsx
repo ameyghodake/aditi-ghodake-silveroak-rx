@@ -28,7 +28,7 @@ export default function VisitUsSection() {
             <em>starts here.</em>
           </motion.h2>
           <motion.p className="visit-us-description" variants={reveal}>
-            Thoughtful dental care, a little closer to home. Find us near Shirala Naka in Uran Ishwarpur, and call ahead if you need help planning your visit.
+            Thoughtful dental care, a little closer to home. Our Islampur branch is one of several Silver Oak locations. Choose your preferred branch above and contact the team to confirm appointment availability.
           </motion.p>
 
           <motion.div className="visit-us-actions" variants={reveal}>
@@ -80,7 +80,7 @@ export default function VisitUsSection() {
                 <div className="visit-card-heading">
                   <span className="visit-card-kicker">COME VISIT</span>
                   <strong>Silver Oak Dentistry</strong>
-                  <span className="visit-card-location">Uran Ishwarpur, Maharashtra</span>
+                  <span className="visit-card-location">Islampur, Maharashtra</span>
                 </div>
                 <span className="visit-rating" aria-label={`${clinicDetails.rating}, ${clinicDetails.reviewCount} Google reviews`}>
                   <strong>{clinicDetails.rating}</strong>

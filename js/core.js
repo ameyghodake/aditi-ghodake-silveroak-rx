@@ -14,7 +14,7 @@ addEventListener('error', ev => { logError('error', ev.error || ev.message); try
 addEventListener('unhandledrejection', ev => { logError('promise', ev.reason); try { toast('Something went wrong. Your data is safe; try again or reload the page.') } catch (_) { } });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = 'dentrx.v1';
-const DEFAULTS = { clinic: 'Silver Oak Dental Clinic', doc: 'Dr. Aditi Ghodake', qual: 'BDS', reg: '', addr: 'Ishwarpur', phone: '', cc: '91' };
+const DEFAULTS = { clinic: 'Silver Oak — Dentistry Beyond Artistry', doc: 'Dr. Aditi Ghodake', qual: 'BDS · RCT & Dental Microsurgery', reg: '', addr: 'Behind ST Stand, above Ajinkya Bazar, near Dr. Ravi Yadav Hospital, Islampur', phone: '77983 63387', cc: '91' };
 // Cloud mode = Supabase keys present in config.js. Otherwise local mode (browser only).
 const CLOUD_ON = !!(window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url && window.SUPABASE_CONFIG.anon);
 const CLOUD = { sb: null, clinic: null, user: null, ready: false, busy: false };

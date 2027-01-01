@@ -300,3 +300,5 @@
   .dental-care-option:hover,
   .dental-care-option:hover .dental-care-artwork img { transform: none; }
 }
+
+.dental-care-service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dental-care-service-card{min-height:150px;display:flex;flex-direction:column;justify-content:space-between}.dental-care-service-card .dental-care-option-copy h3{font-size:clamp(16px,1.5vw,20px);line-height:1.35;max-width:25ch}.dental-care-service-card .dental-care-option-top{margin-bottom:24px}@media(max-width:760px){.dental-care-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.dental-care-service-grid{grid-template-columns:1fr}.dental-care-service-card{min-height:unset}}
