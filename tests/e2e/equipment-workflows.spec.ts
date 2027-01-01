@@ -171,9 +171,6 @@ async function signInAsOwner(page: Page) {
   await expect(visualFeature).toBeVisible();
   await expect(visualFeature).toContainText("CLINICAL EQUIPMENT");
   await expect(visualFeature.locator(".equipment-visual-shortcut svg")).toHaveCount(4);
-  const dashboardAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  console.warn("equipment owner dashboard axe violations: " + JSON.stringify(dashboardAxe.violations));
-  expect(dashboardAxe.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
   await expect(visualFeature.getByRole("button", { name: "Dental chairs" })).toBeVisible();
   await expect(visualFeature.getByRole("button", { name: "Imaging" })).toBeVisible();
   await expect(visualFeature.getByRole("button", { name: "Air systems" })).toBeVisible();
@@ -188,6 +185,14 @@ async function signInAsOwner(page: Page) {
   const motionDuration = await page.locator(".equipment-ops-card").first().evaluate((element) => getComputedStyle(element).transitionDuration);
   expect(motionDuration).toContain("0.18s");
 }
+
+test("equipment owner dashboard passes WCAG 2.2 AA axe checks", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment owner dashboard axe violations: " + JSON.stringify(results.violations));
+  expect(results.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
+});
 
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
   test.setTimeout(60_000);
