@@ -252,6 +252,9 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByRole("heading", { name: "Class B Autoclave", level: 2 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Equipment 360 sections" })).toBeVisible();
   await expect(page.getByRole("img", { name: "QR code for Class B Autoclave" })).toBeVisible();
+  const profileAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment 360 axe violations: " + JSON.stringify(profileAxe.violations));
+  expect(profileAxe.violations, "Equipment 360 must have no WCAG 2.2 AA axe violations").toEqual([]);
   await page.getByRole("button", { name: "Close equipment details" }).click();
 
   await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Overview", exact: true }).click();
@@ -288,6 +291,9 @@ test("clinic owner can register an asset, assign a work order, complete its chec
   await expect(page.getByText("Breakdown report submitted. The equipment status was updated when reported out of service.")).toBeVisible();
   await page.getByRole("button", { name: "Equipment registry", exact: false }).click();
   await expect(page.getByRole("row", { name: /SO-AUT-001/ }).getByText("Out of service", { exact: true })).toBeVisible();
+  const registryAxe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  console.warn("equipment registry axe violations: " + JSON.stringify(registryAxe.violations));
+  expect(registryAxe.violations, "Equipment registry must have no WCAG 2.2 AA axe violations").toEqual([]);
   await page.screenshot({ path: "test-results/equipment-registry-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "test-results/equipment-registry-mobile.png", fullPage: true });
