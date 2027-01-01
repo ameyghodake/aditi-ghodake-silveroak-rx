@@ -639,16 +639,10 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
     {!loading && <>
       {section === "overview" && <div className="equipment-ops-section">
         <div className="equipment-ops-kpis">
-          <article className="equipment-ops-kpi-static"><span>Total equipment</span><strong>{assets.length}</strong><small>Registered in this clinic</small></article>
-          <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>Available for use</small></article>
-          <article className="equipment-ops-kpi-static"><span>Out of service</span><strong>{outOfServiceAssets.length}</strong><small>Not available for use</small></article>
-          <button onClick={() => setSection("maintenance")}><span>Upcoming service</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Next 30 days</small></button>
-          <button onClick={() => setSection("maintenance")}><span>Overdue work orders</span><strong>{dueOrders.filter((item) => new Date(text(item, "scheduled_at")).getTime() < Date.now()).length}</strong><small>Requires scheduling attention</small></button>
-          <button onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
-          <button onClick={() => setSection("assurance")}><span>Warranty expiring</span><strong>{expiringWarranties.length}</strong><small>Within 60 days</small></button>
-          <button onClick={() => setSection("assurance")}><span>Service contracts expiring</span><strong>{expiringContracts.length}</strong><small>Within 60 days</small></button>
-          <button onClick={() => setSection("assurance")}><span>Calibration due</span><strong>{dueCalibrations.length}</strong><small>Overdue or due within 30 days</small></button>
-          <button onClick={() => setSection("costs")}><span>Monthly expenses</span><strong>{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(monthlySpend)}</strong><small>Recorded this month</small></button>
+          <article className="equipment-ops-kpi-static"><span>Needs attention</span><strong>{outOfServiceAssets.length + overdueOrders.length + openIncidents.length + dueCalibrations.length + expiringWarranties.length + expiringContracts.length}</strong><small>Open issues, overdue work and due checks</small></article>
+          <button type="button" onClick={() => setSection("maintenance")}><span>Upcoming maintenance</span><strong>{dueOrders.filter((item) => dueWithin(text(item, "scheduled_at"), 30)).length}</strong><small>Scheduled in the next 30 days</small></button>
+          <button type="button" onClick={() => setSection("breakdowns")}><span>Open breakdowns</span><strong>{openIncidents.length}</strong><small>Unresolved service tickets</small></button>
+          <article className="equipment-ops-kpi-static"><span>In service</span><strong>{assets.filter((asset) => asset.status === "ACTIVE").length}</strong><small>{outOfServiceAssets.length} currently out of service</small></article>
         </div>
         <section className="equipment-visual-feature" aria-label="Clinical equipment care and readiness">
           <div className="equipment-visual-copy">
@@ -675,7 +669,6 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           </div>
         </section>
         <div className="equipment-ops-grid">
-          <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="gauge" />Equipment availability</h3><p>Current state of registered assets</p></div></div><div className="equipment-availability">{(["ACTIVE","UNDER_MAINTENANCE","OUT_OF_SERVICE","RETIRED"] as const).map((status) => <div key={status}><span>{labelCase(status)}</span><strong>{assets.filter((asset) => asset.status === status).length}</strong></div>)}</div></article>
           <article className="equipment-ops-card"><div className="equipment-ops-card-title"><div><h3><EquipmentIcon name="activity" />Action queue</h3><p>Operational items needing attention</p></div></div><div className="equipment-action-list">
             {outOfServiceAssets.length > 0 && <button onClick={() => { setSection("breakdowns"); setReturnAsset(outOfServiceAssets[0].id); }}><b>{outOfServiceAssets.length} asset(s) out of service</b><small>Review incidents and owner approval</small></button>}
             {openIncidents.filter((row) => text(row,"severity") === "CRITICAL" || text(row,"severity") === "HIGH").length > 0 && <button onClick={() => setSection("breakdowns")}><b>High-severity breakdowns</b><small>Review and assign critical or high-priority issues</small></button>}
