@@ -4,7 +4,7 @@ test("production root and legacy entry expose only the public clinic homepage", 
   await page.goto("/legacy.html");
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/");
-  await expect(page).toHaveTitle("Silver Oak Dentistry | Uran Ishwarpur");
+  await expect(page).toHaveTitle("Silver Oak — Dentistry Beyond Artistry | Dental Clinic");
   await expect(page.getByRole("heading", { name: /A healthier smile starts with/i })).toBeVisible();
   await expect(page.locator(".site-nav")).toContainText("Dental care");
   await expect(page.locator(".site-nav")).toContainText("Your visit");
