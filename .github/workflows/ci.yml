@@ -23,8 +23,11 @@ jobs:
       - name: Browser, regression, responsive and accessibility baseline tests
         run: npm run test
       - name: Production build
+        id: production_build
+        if: always()
         run: npm run build
       - name: Production preview smoke tests
+        if: always() && steps.production_build.outcome == 'success'
         run: npm run test:production
       - name: Upload Playwright diagnostics
         if: always()
