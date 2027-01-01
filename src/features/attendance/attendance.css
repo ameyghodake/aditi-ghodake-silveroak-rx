@@ -758,3 +758,6 @@
     transition: none !important;
   }
 }
+.att-first-run .att-kicker {
+  color: #4b665d !important;
+}
