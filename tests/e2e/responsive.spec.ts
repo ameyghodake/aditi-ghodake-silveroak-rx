@@ -36,6 +36,17 @@ test("workspace navigation changes the active clinical section", async ({ page }
 });
 
 
+test("mobile clinical navigation keeps concise labels visible and usable", async ({ page }) => {
+  await useLocalTestMode(page);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto("/prescription-runtime.html");
+  for (const [tab, label] of [["new", "New Rx"], ["patients", "Patients"], ["history", "History"], ["reports", "Reports"], ["settings", "Settings"]]) {
+    const button = page.locator('#nav button[data-t="' + tab + '"]');
+    await expect(button.locator(".short")).toBeVisible();
+    await expect(button).toHaveAccessibleName(label);
+  }
+});
+
 test("clinical workspace uses calm solid surfaces and restrained entrance motion", async ({ page }) => {
   await useLocalTestMode(page);
   await page.goto("/prescription-runtime.html");
