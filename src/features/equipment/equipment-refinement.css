@@ -1,0 +1,63 @@
+/* Equipment refinement: calmer hierarchy, readable data, clear urgency. No motion on safety warnings. */
+.equipment-shell, .equipment-auth { -webkit-font-smoothing: antialiased; }
+.equipment-shell .equipment-wordmark, .equipment-shell .equipment-wordmark:visited { color: #173d35; text-decoration: none; white-space: nowrap; }
+
+/* ---------- one clear page title, then sections ---------- */
+.equipment-shell .equipment-ops-heading { margin-top: 18px; }
+.equipment-shell .equipment-ops-heading .equipment-kicker { display: none; }
+.equipment-shell .equipment-ops-heading h2 { margin-top: 0; font-size: 22px; }
+
+/* ---------- readable text ---------- */
+.equipment-shell .equipment-ops-heading p, .equipment-shell .equipment-section-toolbar p, .equipment-shell .equipment-ops-card p, .equipment-shell .equipment-ops-card-title p, .equipment-shell .equipment-muted { font-size: 13px; }
+.equipment-shell .equipment-ops-kpis span { font-size: 12.5px; }
+.equipment-shell .equipment-ops-kpis small { font-size: 12px; }
+.equipment-shell .equipment-action-list > button b { font-size: 13.5px; }
+.equipment-shell .equipment-action-list > button small, .equipment-shell .equipment-mini-row small, .equipment-shell .equipment-status { font-size: 12px; }
+.equipment-shell .equipment-mini-row b { font-size: 13.5px; }
+.equipment-shell .equipment-ops-nav button, .equipment-shell .equipment-backlink { font-size: 12.5px; }
+.equipment-shell label, .equipment-auth label { font-size: 13px; }
+.equipment-shell input:not([type=checkbox]):not([type=file]), .equipment-shell select, .equipment-shell textarea, .equipment-auth input { min-height: var(--so-touch); font-size: 14px; }
+.equipment-shell table th { font-size: 12px; }
+.equipment-shell table td { font-size: 13px; }
+
+/* ---------- interaction ---------- */
+.equipment-shell button, .equipment-shell a.equipment-backlink, .equipment-auth button { transition: background-color var(--so-fast) var(--so-ease), border-color var(--so-fast) var(--so-ease), color var(--so-fast) var(--so-ease), transform var(--so-fast) var(--so-ease), box-shadow var(--so-fast) var(--so-ease); }
+.equipment-shell .equipment-primary:active:not(:disabled), .equipment-shell .equipment-quiet:active:not(:disabled) { transform: scale(.975); }
+.equipment-shell .equipment-primary:hover:not(:disabled) { box-shadow: var(--so-shadow-m); }
+.equipment-shell button:disabled { cursor: not-allowed; }
+.equipment-shell :focus-visible { outline: 3px solid #2f7a61; outline-offset: 2px; }
+.equipment-shell table tbody tr { transition: background-color var(--so-fast) var(--so-ease); }
+.equipment-shell table tbody tr:hover { background: #f1f5ef; }
+
+/* ---------- urgency: a rule plus the written label, never colour alone ---------- */
+.equipment-ops-kpis > [data-attention="true"] { border-color: #e3bfae; box-shadow: inset 0 3px 0 #a84a33; }
+.equipment-ops-kpis > [data-attention="true"] strong { color: #8f3a25; }
+.equipment-shell .equipment-action-list > button { display: block; position: relative; padding: 13px 28px 13px 14px; border-left: 3px solid #c8923d; margin-top: 8px; border-top: 0; background: #fbf7ee; border-radius: 0 var(--so-radius-s) var(--so-radius-s) 0; }
+.equipment-shell .equipment-action-list > button[data-level="high"] { border-left-color: #a84a33; background: #fbf0ec; }
+.equipment-shell .equipment-action-list > button::after { content: "›"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #5e7065; }
+.equipment-shell .equipment-action-list > button:hover { background: #f3eee0; }
+
+/* ---------- compact shortcuts banner ---------- */
+.equipment-shell .equipment-visual-feature { padding-block: 16px; min-height: 0; }
+
+/* ---------- drawers and view changes ---------- */
+.equipment-overlay { animation: so-fade var(--so-standard) var(--so-ease); }
+.equipment-drawer { animation: so-slide-in 300ms var(--so-enter) backwards; box-shadow: var(--so-shadow-l); }
+.equipment-ops-section, .equipment-panel { animation: so-rise var(--so-standard) var(--so-ease); }
+.equipment-safety-note, .equipment-error { animation: none; }
+
+@media (max-width: 760px) {
+  .equipment-shell .equipment-topbar { height: auto; flex-wrap: wrap; gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  .equipment-shell .equipment-top-actions { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .equipment-shell .equipment-top-actions > span { display: none; }
+  .equipment-shell .equipment-top-actions > a, .equipment-shell .equipment-top-actions > button { display: flex; align-items: center; justify-content: center; min-height: var(--so-touch); white-space: normal; text-align: center; }
+  .equipment-shell .equipment-ops-nav button { min-height: var(--so-touch); }
+  .equipment-shell .equipment-heading p { display: none; }
+}
+
+/* Status tones: problems must never look like healthy states. */
+.equipment-shell .equipment-status:is(.status-overdue, .status-critical, .status-high, .status-out_of_service, .status-fail, .status-failed, .status-rejected, .status-expired) { color: #8f3a25; background: #fbebe6; border-color: #e8c3b7; }
+.equipment-shell .equipment-status:is(.status-due_soon, .status-medium, .status-reported, .status-pending, .status-under_maintenance, .status-waiting_for_parts, .status-in_progress, .status-assigned, .status-submitted) { color: #7a5416; background: #fbf2df; border-color: #ead6a8; }
+
+/* contrast: secondary text must reach 4.5:1 */
+.equipment-shell .equipment-action-list > button small, .equipment-shell .equipment-work-main small, .equipment-shell .equipment-work-meta span, .equipment-shell .equipment-mini-row small, .equipment-shell div > small, .equipment-shell .equipment-drawer > p { color: #5f6f65; }

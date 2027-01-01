@@ -132,3 +132,14 @@
   .preview-toolbar .cap { white-space: nowrap; margin: 0; }
   .preview-toolbar .rx-language-label { display: none; }
 }
+@media screen {
+  /* contrast: 4.5:1 minimum for report and table labels */
+  .app-main th, #repBody th, #repBody .heatleg, #repBody .kt .l, #repBody .kt .d, #repBody .sub { color: #56695f !important; }
+  #repBody .seg div[style*="127, 160, 178"], #repBody .seg div[style*="#7fa0b2"] { color: #0c232f !important; }
+}
+@media screen { #repBody .heat > span { color: #56695f !important; } }
+
+/* Print safety: leaving screen media must not restart any entrance animation, or the page prints blank. */
+@media print {
+  .app-main, .app-main *, .paperwrap, .paper, .paper * { animation: none !important; transition: none !important; }
+}

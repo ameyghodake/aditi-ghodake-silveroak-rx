@@ -535,3 +535,22 @@ test("CSV import accepts valid calendar dates", async ({ page }) => {
   });
   await expect(page.getByText("1 equipment record(s) imported.", { exact: false })).toBeVisible();
 });
+
+test("asset drawer takes focus, keeps it, closes on Escape and returns it", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Equipment registry", exact: false }).click();
+  const opener = page.getByRole("button", { name: "Register equipment" }).first();
+  await opener.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 40; i += 1) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  page.once("dialog", (confirmation) => void confirmation.dismiss());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  page.once("dialog", (confirmation) => void confirmation.accept());
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});

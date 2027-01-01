@@ -1,4 +1,4 @@
-import "../css/tokens.css";
+import "./styles/tokens.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import AttendanceWorkspace from "./features/attendance/AttendanceWorkspace";

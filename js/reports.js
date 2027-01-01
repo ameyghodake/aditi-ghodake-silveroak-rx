@@ -66,13 +66,13 @@ function colChart(host, items, { h = 240 } = {}) {
   items.forEach((it, i) => {
     const x = m.l + i * slot, bx = x + (slot - bw) / 2, bh = ih * it.v / top, y = m.t + ih - bh, r = Math.min(4, bw / 2, bh), y0 = m.t + ih;
     const ti = addTip(it.title, [{ k: it.unit, v: String(it.v), c: '#0c232f' }]);
-    g += `<g class="col" data-ti="${ti}" tabindex="0" aria-label="${esc(it.title)}: ${it.v}">`;
+    g += `<g class="col" data-ti="${ti}" tabindex="0" role="img" aria-label="${esc(it.title)}: ${it.v}">`;
     if (it.v > 0) g += `<path class="bar" fill="#0c232f" d="M${bx},${y0}V${y + r}Q${bx},${y} ${bx + r},${y}H${bx + bw - r}Q${bx + bw},${y} ${bx + bw},${y + r}V${y0}Z"/>`;
     g += `<rect x="${x}" y="${m.t}" width="${slot}" height="${ih}" fill="transparent"/></g>`;
     if (i === mx && it.v > 0) g += `<text x="${bx + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="#10222c">${it.v}</text>`;
     if (i % every === 0) g += `<text x="${x + slot / 2}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#666">${esc(it.label)}</text>`;
   });
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Column chart">${g}</svg>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${h}" role="group" aria-label="Column chart">${g}</svg>`;
 }
 function hbars(rows, total, unit) {
   if (!rows.length) return '<p class="note">No data in this range.</p>';

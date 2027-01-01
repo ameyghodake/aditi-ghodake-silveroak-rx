@@ -33,8 +33,10 @@ export default function QuickActions() {
     return () => { edgeObserver.disconnect(); sectionObserver.disconnect(); };
   }, []);
 
+  // not in the document until needed, so hidden duplicate links never reach assistive technology or crawlers
+  if (!visible) return null;
   return (
-    <nav className={visible ? "quick-actions is-visible" : "quick-actions"} aria-label="Quick contact">
+    <nav className="quick-actions" aria-label="Quick contact">
       <a href="tel:+917798363387">Call</a>
       <a href={clinicDetails.mapsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
       <a href="https://wa.me/917798363387" target="_blank" rel="noopener noreferrer">WhatsApp</a>

@@ -63,3 +63,6 @@
 /* keep worked hours visible on narrow phones */
 @media (max-width: 390px) { .att-shell .att-team-row .att-time-cell:nth-child(6) { display: block; grid-column: 4; grid-row: 2; } }
 .att-kiosk .att-kiosk-head { width: min(100%, 600px); }
+.att-shell .att-calendar-grid button i { color: #4d6168; }
+.att-modal label span { color: #5e6b64; }
+.att-kiosk .att-kiosk-head .att-kicker, .att-kiosk .att-kicker { color: #4f6b5c; }
