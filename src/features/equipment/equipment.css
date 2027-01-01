@@ -435,7 +435,7 @@
   color: var(--so-eq-forest);
 }
 .equipment-ops-section { gap: 14px; }
-.equipment-ops-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
+.equipment-ops-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .equipment-ops-kpis button,
 .equipment-ops-kpi-static {
   min-width: 0;
