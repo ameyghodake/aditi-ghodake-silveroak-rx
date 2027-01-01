@@ -1,17 +1,17 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Spectral:wght@500;600;700&display=swap");
 
 :root {
-  --att-forest: #286f72;
-  --att-forest-deep: #142d3a;
-  --att-blue: #23475b;
-  --att-cream: #f3f5f4;
-  --att-paper: #fffefc;
-  --att-sage: #e6f0ef;
-  --att-muted: #5e7178;
-  --att-ink: #203742;
-  --att-line: #dce6e5;
-  --att-gold: #b58b5c;
-  --att-shadow: 0 12px 36px rgba(20, 45, 58, .065);
+  --att-forest: #173d35;
+  --att-forest-deep: #102d27;
+  --att-blue: #172d46;
+  --att-cream: #f6f4ed;
+  --att-paper: #fffefa;
+  --att-sage: #e5ece5;
+  --att-muted: #5e7065;
+  --att-ink: #20332d;
+  --att-line: #e5e8df;
+  --att-gold: #b89156;
+  --att-shadow: 0 12px 36px rgba(25, 49, 39, .055);
 }
 * { box-sizing: border-box; }
 .att-shell, .att-kiosk, .att-login, .att-loading { font-family: "Open Sans", "Open Sans", sans-serif; color: var(--att-ink); }
