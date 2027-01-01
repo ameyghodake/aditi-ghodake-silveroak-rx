@@ -864,3 +864,16 @@
 .equipment-ops-card .equipment-muted {
   color: #5e7065;
 }
+/* WCAG AA: readable helper text, table headings, and equipment metadata. */
+.equipment-calendar-weekday,
+.equipment-ops-form.equipment-ops-card > p,
+.equipment-profile-summary small,
+.equipment-panel-heading > div > p,
+.equipment-search-hint,
+.equipment-table th,
+.equipment-table td small,
+.equipment-master-data > div > p,
+.equipment-master-list > span,
+.equipment-qr-label small {
+  color: #596c60;
+}
