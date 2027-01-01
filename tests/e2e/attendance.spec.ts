@@ -199,7 +199,7 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await expect(page.getByText("Currently working")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Connect the reception tablet" })).toBeVisible();
   await expect(page.locator(".att-metrics article")).toHaveCount(5);
-  await expect(page.locator(".att-team-row")).toContainText("Aarav");
+  await expect(page.locator(".att-team-row").filter({ hasText: "Aarav" })).toContainText("Aarav");
   await expect(page.locator(".att-status.working")).toContainText("Working");
 
   for (const width of [320, 360, 375, 390, 430, 768, 1024, 1440, 1920]) {
@@ -225,6 +225,12 @@ test("owner dashboard shows the five-second attendance summary and remains respo
   await addMissedAttendance.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Add missed attendance" })).toBeVisible();
+  await expect(page.locator("#correct-in")).toBeFocused();
+  await page.getByRole("button", { name: "Close" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Add attendance record" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Close" })).toBeFocused();
   await page.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("button", { name: "Team" }).click();
