@@ -52,12 +52,16 @@ export function parseCsv(source: string): CsvRow[] {
     if (values.length !== headers.length) {
       throw new Error("CSV row " + (index + 2) + " has " + values.length + " fields; expected " + headers.length + ".");
     }
-    return Object.fromEntries(headers.map((header, column) => [header, values[column].trim()]));
+    return Object.fromEntries(headers.map((header, column) => [header, values[column].trim().replace(/^'(?=[=+\-@])/, "")]));
   });
 }
 
+const FORMULA_START = /^[=+\-@\t\r]/;
+
 export function csvEscape(value: unknown): string {
-  const text = String(value ?? "");
+  let text = String(value ?? "");
+  // Spreadsheet apps run text beginning with these characters as a formula.
+  if (typeof value === "string" && FORMULA_START.test(text)) text = "'" + text;
   return '"' + text.replaceAll('"', '""') + '"';
 }
 

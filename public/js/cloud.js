@@ -19,13 +19,23 @@ async function syncNow() {
       if (error) throw error; dp.forEach((p, i) => { if (p._dirty === vp[i]) delete p._dirty });
     }
     const dr = db.rx.filter(r => r._dirty), vr = dr.map(r => r._dirty);
+    // a patient deleted before first sync must still exist (then be soft-deleted) or the prescription insert fails forever
+    const gone = new Set((db._del || []).filter(d => d.t === 'patients').map(d => d.id));
+    const orphans = new Map(dr.filter(r => gone.has(r.patientUid)).map(r => [r.patientUid, r.patient]));
+    if (orphans.size) {
+      const { error } = await sb.from('patients').upsert([...orphans].map(([id, p]) => ({ id, clinic_id: cid, name: p.name, phone: p.phone || '', age: String(p.age || ''), gender: p.gender || '', allergies: p.allergies || '' })), { ignoreDuplicates: true });
+      if (error) throw error;
+    }
     if (dr.length) {
       const { error } = await sb.from('prescriptions').upsert(dr.map(r => ({ id: r.uid, clinic_id: cid, patient_id: r.patientUid || null, rx_time: new Date(r.id).toISOString(), patient: r.patient, diagnosis: r.dx || '', meds: r.meds, advice: r.advice || '', follow_up: r.follow || null, sent: !!r.sent })));
       if (error) throw error; dr.forEach((r, i) => { if (r._dirty === vr[i]) delete r._dirty });
     }
     if (db.settings._dirty) {
-      const v = db.settings._dirty, { _dirty, ...s } = db.settings;
-      const { error } = await sb.from('clinic_settings').upsert({ clinic_id: cid, settings: s });
+      const v = db.settings._dirty;
+      // this screen owns only its own fields; other modules (attendance hours) share the same JSON column
+      const own = Object.fromEntries(Object.keys(DEFAULTS).map(k => [k, db.settings[k] ?? '']));
+      const cur = await sb.from('clinic_settings').select('settings').eq('clinic_id', cid).maybeSingle(); if (cur.error) throw cur.error;
+      const { error } = await sb.from('clinic_settings').upsert({ clinic_id: cid, settings: { ...(cur.data && cur.data.settings), ...own } });
       if (error) throw error; if (db.settings._dirty === v) delete db.settings._dirty;
     }
     const dels = (db._del || []).slice();

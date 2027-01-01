@@ -20,12 +20,27 @@ const CLOUD_ON = !!(window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url && wind
 const CLOUD = { sb: null, clinic: null, user: null, ready: false, busy: false };
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) });
 const mark = o => { if (CLOUD_ON) o._dirty = (o._dirty || 0) + 1; return o };   // flags a record as "not yet saved to the database"
-let db;
-try { db = CLOUD_ON ? null : JSON.parse(localStorage.getItem(LS) || 'null') } catch (e) { db = null }
+let db, storageBlocked = false;
+try { db = CLOUD_ON ? null : JSON.parse(localStorage.getItem(LS) || 'null') } catch (e) {
+  db = null;
+  // Keep the unreadable data for recovery before anything can overwrite it; if that fails, do not write at all.
+  try { localStorage.setItem(LS + '.corrupt-' + Date.now(), localStorage.getItem(LS)) } catch (_) { storageBlocked = true }
+  setTimeout(() => toast('Saved data on this device could not be read. It has not been deleted. Restore a backup or contact support.'), 0);
+}
 db = db || { settings: {}, patients: [], rx: [] };
 db.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(db.settings || {}).filter(([, v]) => v)) };
 const cacheKey = () => CLOUD.user ? 'dentrx.cache.' + CLOUD.user.id : null;
-function writeCache() { const k = CLOUD_ON ? cacheKey() : LS; if (k) try { localStorage.setItem(k, JSON.stringify(db)) } catch (e) { } }
+function writeCache() {
+  const k = CLOUD_ON ? cacheKey() : LS; if (!k) return;
+  try {
+    if (storageBlocked) throw new Error('Local storage is blocked to protect unreadable data');
+    localStorage.setItem(k, JSON.stringify(db));
+  } catch (e) {
+    logError('storage', e);
+    // deferred so this warning is not immediately replaced by a "saved" message
+    setTimeout(() => toast('NOT saved on this device. Export a backup from Settings now and do not close this page.'), 0);
+  }
+}
 const save = () => { writeCache(); if (CLOUD_ON && CLOUD.ready) scheduleSync() };
 let meds = [], lastAdded = -1;
 
@@ -92,6 +107,8 @@ const ALLERGY_MAP = {
   aspirin: ['aspirin', 'ibuprofen', 'aceclofenac', 'diclofenac'],
   macrolide: ['azithromycin', 'erythromycin', 'clarithromycin']
 };
+ALLERGY_MAP.sulpha = ALLERGY_MAP.sulfa;
+const ALLERGY_DRUGS = [...new Set(Object.values(ALLERGY_MAP).flat())];
 function allergyWarnings() {
   const a = $('pAll').value.toLowerCase();
   if (!a.trim()) return [];
@@ -101,6 +118,8 @@ function allergyWarnings() {
     let hit = false;
     a.split(/[,;/\n]+/).map(s => s.trim()).filter(Boolean).forEach(tok => {
       if (n.includes(tok)) hit = true;
+      // free text such as "allergic to amoxicillin" still names the drug
+      if (ALLERGY_DRUGS.some(x => tok.includes(x) && n.includes(x))) hit = true;
       Object.keys(ALLERGY_MAP).forEach(k => { if (tok.includes(k) && ALLERGY_MAP[k].some(x => n.includes(x))) hit = true });
     });
     if (hit) out.push(m.n);

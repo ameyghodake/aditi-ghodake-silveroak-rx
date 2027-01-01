@@ -3,9 +3,15 @@ function renderChips() {
   $('tplChips').innerHTML = TEMPLATES.map((t, i) => `<button data-i="${i}">+ ${esc(t.n)}</button>`).join('');
   $('tplChips').querySelectorAll('button').forEach(b => b.onclick = () => addMed({ ...TEMPLATES[b.dataset.i] }));
   $('dxChips').innerHTML = DX.map(d => `<button>${esc(d)}</button>`).join('');
-  $('dxChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('dx').value = $('dx').value ? $('dx').value + ', ' + b.textContent : b.textContent; renderPaper() });
+  $('dxChips').querySelectorAll('button').forEach(b => b.onclick = () => appendText('dx', b.textContent, ', '));
   $('advChips').innerHTML = ADV.map(d => `<button>${esc(d)}</button>`).join('');
-  $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => { $('advice').value += ($('advice').value ? '\n' : '') + b.textContent; renderPaper() });
+  $('advChips').querySelectorAll('button').forEach(b => b.onclick = () => appendText('advice', b.textContent, '\n'));
+}
+// chips must respect the same limit as typing: an over-long record is rejected by the database and stalls sync
+function appendText(id, text, sep) {
+  const el = $(id), next = el.value ? el.value + sep + text : text;
+  if (el.maxLength > 0 && next.length > el.maxLength) { toast('This field is full'); return }
+  el.value = next; renderPaper();
 }
 function addMed(m) { meds.push(m); lastAdded = meds.length - 1; renderMeds(lastAdded); renderPaper() }
 function renderMeds(newIdx = -1) {
@@ -17,8 +23,9 @@ function renderMeds(newIdx = -1) {
    <button class="btn x" data-del="${i}" title="Remove">✕</button></div></div>`).join('');
   $('meds').querySelectorAll('[data-k]').forEach(el => el.oninput = () => { meds[el.dataset.i][el.dataset.k] = el.value; lastAdded = -1; renderPaper() });
   $('meds').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const i = +b.dataset.del; b.closest('.med').classList.add('out');
-    setTimeout(() => { meds.splice(i, 1); lastAdded = -1; renderMeds(); renderPaper() }, 230);
+    // remove by object, not position: rows shift if another removal finishes during the animation
+    const med = meds[+b.dataset.del]; b.disabled = true; b.closest('.med').classList.add('out');
+    setTimeout(() => { const i = meds.indexOf(med); if (i < 0) return; meds.splice(i, 1); lastAdded = -1; renderMeds(); renderPaper() }, 230);
   });
 }
 $('addMed').onclick = () => addMed({ n: '', f: '1-0-1', d: '5 days', i: 'After food' });
@@ -61,11 +68,22 @@ const pickSaved = () => {
 };
 $('pSel').addEventListener('input', pickSaved); $('pSel').addEventListener('change', pickSaved);
 function fillPatient(p) { $('pName').value = p.name; $('pPhone').value = p.phone; $('pAge').value = p.age || ''; $('pGen').value = p.gender || 'Male'; $('pAll').value = p.allergies || ''; renderPaper() }
+const findPatient = p => db.patients.findIndex(x => normPhone(x.phone) === normPhone(p.phone) && x.name.toLowerCase() === p.name.toLowerCase());
+// A returning patient typed by hand must not lose the allergy already on file.
+function restoreAllergy() {
+  const p = curPatient(); if (!p.name || p.allergies) return false;
+  const saved = db.patients[findPatient(p)];
+  if (!saved || !saved.allergies) return false;
+  $('pAll').value = saved.allergies; renderPaper();
+  toast('Recorded allergy restored. If it no longer applies, type “None”.');
+  return true;
+}
+['pName', 'pPhone'].forEach(id => $(id).addEventListener('change', restoreAllergy));
 function upsertPatient(p) {
-  const key = normPhone(p.phone);
-  const i = db.patients.findIndex(x => normPhone(x.phone) === key && x.name.toLowerCase() === p.name.toLowerCase());
+  const i = findPatient(p);
   let obj;
-  if (i >= 0) obj = db.patients[i] = { ...db.patients[i], ...p };
+  // blank incoming fields never erase recorded details
+  if (i >= 0) obj = db.patients[i] = { ...db.patients[i], ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v != null)) };
   else { obj = { ...p, uid: uuid() }; db.patients.push(obj) }
   return mark(obj);
 }

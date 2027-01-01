@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import type { EquipmentAsset } from "./types";
 import EquipmentIcon from "./EquipmentIcon";
 import type { EquipmentSupabaseClient } from "./EquipmentWorkspace";
+import { csvEscape } from "./utils/csv";
+import { dueTime, localDate } from "./utils/dates";
 
 type Row = Record<string, unknown>;
 type Section = "overview" | "maintenance" | "breakdowns" | "assurance" | "costs";
@@ -11,13 +13,12 @@ const number = (row: Row, key: string) => typeof row[key] === "number" ? row[key
 const list = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 const labelCase = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const dateLabel = (value: string) => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: value.includes("T") ? "short" : undefined }).format(new Date(value)) : "Not scheduled";
-const todayIso = () => new Date().toISOString().slice(0, 10);
-const csvCell = (value: unknown) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+const todayIso = () => localDate(new Date());
 
 function downloadCsv(filename: string, rows: Row[]) {
   if (!rows.length) return;
   const columns = [...new Set(rows.flatMap((row) => Object.keys(row)))];
-  const csv = [columns.map(csvCell).join(","), ...rows.map((row) => columns.map((key) => csvCell(row[key])).join(","))].join("\r\n");
+  const csv = [columns.map(csvEscape).join(","), ...rows.map((row) => columns.map((key) => csvEscape(row[key])).join(","))].join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -30,7 +31,7 @@ function downloadCsv(filename: string, rows: Row[]) {
 
 function dueWithin(date: string, days: number) {
   if (!date) return false;
-  const due = new Date(date).getTime();
+  const due = dueTime(date);
   const now = Date.now();
   return due >= now && due <= now + days * 86_400_000;
 }
@@ -849,7 +850,7 @@ export default function EquipmentOperations({ client, assets, onRefreshAssets, o
           const providerName = providers.find((provider) => text(provider,"id") === text(row,"provider_id"));
           return <div className="equipment-mini-row" key={text(row,"id")}><div><b>{providerName ? text(providerName,"name") : "Service provider"} · {text(row,"contract_reference")}</b><small>Ends {dateLabel(text(row,"ends_on"))} · Annual cost {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(number(row,"annual_cost"))}</small></div><StatusPill value={text(row,"status")} /></div>;
         })}{contracts.length===0 && <p className="equipment-muted">No service contracts recorded.</p>}</div>
-        <div className="equipment-ops-card"><h3>Warranty register</h3>{warranties.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</b><small>{labelCase(text(row,"warranty_type"))} · Coverage ends {dateLabel(text(row,"ends_on"))}</small></div><StatusPill value={new Date(text(row,"ends_on")).getTime() < Date.now() ? "EXPIRED" : dueWithin(text(row,"ends_on"),60) ? "EXPIRING_SOON" : "ACTIVE"} /></div>)}{warranties.length===0 && <p className="equipment-muted">No warranty records.</p>}
+        <div className="equipment-ops-card"><h3>Warranty register</h3>{warranties.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</b><small>{labelCase(text(row,"warranty_type"))} · Coverage ends {dateLabel(text(row,"ends_on"))}</small></div><StatusPill value={dueTime(text(row,"ends_on")) < Date.now() ? "EXPIRED" : dueWithin(text(row,"ends_on"),60) ? "EXPIRING_SOON" : "ACTIVE"} /></div>)}{warranties.length===0 && <p className="equipment-muted">No warranty records.</p>}
           {canManage && warranties.length>0 && <form className="equipment-claim-form" onSubmit={saveWarrantyClaim}><h4>Submit warranty claim</h4><select required name="warranty_id" aria-label="Warranty"><option value="">Select warranty</option>{warranties.map((row)=><option key={text(row,"id")} value={text(row,"id")}>{assetName(text(row,"equipment_id"))} · {text(row,"provider")}</option>)}</select><input required name="claim_reference" placeholder="Claim reference" /><input required name="description" placeholder="Claim description" /><input name="claimed_amount" type="number" min="0" step="0.01" placeholder="Claim amount (INR)" /><button className="equipment-primary" disabled={saving}>Record claim</button></form>}
           <div className="equipment-claims-register"><h4>Warranty claims</h4>{claims.map((row) => <div className="equipment-mini-row" key={text(row,"id")}><div><b>{text(row,"claim_reference")} · {text(row,"description")}</b><small>{dateLabel(text(row,"submitted_on"))} · Claimed {new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(number(row,"claimed_amount"))}</small></div>{canManage ? <select aria-label={"Claim status " + text(row,"claim_reference")} value={text(row,"status")} onChange={(event) => void updateWarrantyClaim(row,event.target.value)}><option>SUBMITTED</option><option>UNDER_REVIEW</option><option>APPROVED</option><option>REJECTED</option><option>SETTLED</option><option>CLOSED</option></select> : <StatusPill value={text(row,"status")} />}</div>)}{claims.length === 0 && <p className="equipment-muted">No warranty claims recorded.</p>}</div>
         </div>

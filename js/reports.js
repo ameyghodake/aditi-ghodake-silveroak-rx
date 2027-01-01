@@ -190,11 +190,12 @@ $('fTable').onclick = () => { REP.tbl = !REP.tbl; renderReports() };
 // CSV export of the current slice
 $('fCsv').onclick = () => {
   const { cur } = repData(); if (!cur.length) { toast('Nothing to export for this range'); return }
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  // a leading = + - @ would be run as a formula by spreadsheet apps
+  const q = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"' };
   const rows = [['Date', 'Time', 'Patient', 'Phone', 'Age', 'Gender', 'Allergies', 'Diagnosis', 'Medicines', 'Advice', 'Next visit', 'Opened in WhatsApp']];
   cur.slice().sort((a, b) => rxTime(a) - rxTime(b)).forEach(r => {
     const d = new Date(rxTime(r));
-    rows.push([d.toISOString().slice(0, 10), d.toTimeString().slice(0, 5), r.patient.name, r.patient.phone, r.patient.age, r.patient.gender, r.patient.allergies, r.dx, r.meds.map(m => `${m.n} ${m.f} x ${m.d}`).join('; '), r.advice, r.follow, r.sent ? 'Yes' : 'No'])
+    rows.push([d.toLocaleDateString('en-CA'), d.toTimeString().slice(0, 5), r.patient.name, r.patient.phone, r.patient.age, r.patient.gender, r.patient.allergies, r.dx, r.meds.map(m => `${m.n} ${m.f} x ${m.d}`).join('; '), r.advice, r.follow, r.sent ? 'Yes' : 'No'])
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));

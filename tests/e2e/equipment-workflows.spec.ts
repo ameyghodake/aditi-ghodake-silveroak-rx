@@ -524,3 +524,14 @@ test("equipment icon controls execute their parent actions across workspace, ope
     await expect(tab).toHaveAttribute("aria-current", "page");
   }
 });
+
+test("CSV import accepts valid calendar dates", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  await page.getByRole("navigation", { name: "Equipment workspace" }).getByRole("button", { name: "Equipment registry", exact: false }).click();
+  await page.locator('input[type="file"][accept*="csv"]').setInputFiles({
+    name: "assets.csv", mimeType: "text/csv",
+    buffer: Buffer.from("asset_code,name,purchase_date\nSO-CSV-1,Curing light,2026-03-15\n"),
+  });
+  await expect(page.getByText("1 equipment record(s) imported.", { exact: false })).toBeVisible();
+});

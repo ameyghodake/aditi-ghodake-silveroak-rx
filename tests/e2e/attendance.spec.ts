@@ -269,3 +269,44 @@ test("owner dashboard shows the five-second attendance summary and remains respo
       "owner dashboard overflow: " + JSON.stringify(dimensions)).toBeLessThanOrEqual(dimensions.viewport);
   }
 });
+
+async function openKiosk(page: import("@playwright/test").Page, mode: "lost-response" | "offline") {
+  await page.route("**/config.js", route => route.fulfill({ contentType: "application/javascript", body: "window.SUPABASE_CONFIG = { url: 'https://clinic-test.supabase.co', anon: 'test-anon' };" }));
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js", route => route.abort());
+  await page.addInitScript((scenario) => {
+    const ids: string[] = [];
+    (window as unknown as { __ids: string[] }).__ids = ids;
+    (window as unknown as { supabase: unknown }).supabase = { createClient: () => ({
+      auth: { getSession: async () => ({ data: { session: null }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }) },
+      rpc: async (name: string, args: { p_request_id: string }) => {
+        if (name === "attendance_kiosk_employees") {
+          return scenario === "offline" ? { data: null, error: { message: "Failed to fetch" } }
+            : { data: [{ id: "employee-1", full_name: "Aarav", role: "Assistant" }], error: null };
+        }
+        ids.push(args.p_request_id);
+        if (ids.length === 1) return { data: null, error: { message: "Failed to fetch" } };
+        return { data: { ok: true, event: "CHECK_IN", employee: "Aarav", timestamp: "2026-12-31T05:00:00.000Z" }, error: null };
+      },
+    }) };
+  }, mode);
+  await page.goto("/attendance.html?mode=kiosk#setup=test-kiosk-token-which-is-long-enough-for-the-kiosk");
+}
+
+test("retrying after a lost response reuses the request ID, so check-in cannot become check-out", async ({ page }) => {
+  await openKiosk(page, "lost-response");
+  await page.getByLabel("Your name").selectOption("employee-1");
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await page.getByLabel("Personal PIN").fill("123456");
+    await page.getByRole("button", { name: "Record attendance" }).click();
+    await expect(page.getByRole(attempt ? "status" : "alert")).toBeVisible();
+  }
+  const ids = await page.evaluate(() => (window as unknown as { __ids: string[] }).__ids);
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).toBe(ids[0]);
+});
+
+test("a network failure does not disconnect the reception tablet", async ({ page }) => {
+  await openKiosk(page, "offline");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("silveroak.attendance.kiosk-token"))).toContain("test-kiosk-token");
+});

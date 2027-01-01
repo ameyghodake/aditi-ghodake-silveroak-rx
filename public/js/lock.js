@@ -31,13 +31,15 @@ $('imp').onchange = e => {
   f.text().then(t => {
     try {
       const d = JSON.parse(t); if (!d.settings || !Array.isArray(d.patients) || !Array.isArray(d.rx)) throw 0;
+      // one malformed record would break every list after import, so reject the whole file before replacing anything
+      if (!d.patients.every(p => p && typeof p.name === 'string') || !d.rx.every(r => r && r.patient && typeof r.patient.name === 'string' && Array.isArray(r.meds))) throw 0;
       if (CLOUD_ON) {
         const n = d.rx.filter(r => !r.demo).length;
         if (!confirm(`Add ${n} prescription(s) from this backup to the clinic database?`)) return;
         importDb(d);
       } else {
         if (!confirm('This replaces all data on this device with the backup. Continue?')) return;
-        db = d; save(); loadSettings(); renderPatientSelect(); renderPaper(); toast('Backup imported');
+        db = { ...d, settings: { ...DEFAULTS, ...d.settings } }; save(); loadSettings(); renderPatientSelect(); renderPaper(); toast('Backup imported');
       }
     } catch { toast('Invalid backup file') } e.target.value = ''
   });
