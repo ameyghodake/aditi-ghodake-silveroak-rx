@@ -1,0 +1,62 @@
+/* Public site refinement: readable type, a restored headline accent, and phone contact actions. */
+.site-shell { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.home-page h1, .home-page h2, .home-page h3 { text-wrap: balance; }
+.home-page p { text-wrap: pretty; }
+
+/* The accent had inherited the description paragraph's 13px. */
+.hero-section .hero-copy h1 em { display: block; max-width: none; margin: 2px 0 0; color: #b9d0c9; font: italic 500 1em/1.08 var(--serif); letter-spacing: -1px; }
+
+/* ---------- body copy ---------- */
+.hero-section .hero-description { font-size: clamp(15px, 1.2vw, 17px); line-height: 1.75; max-width: 460px; }
+.home-page .dental-care-section p, .home-page .approach-section p, .home-page .patient-guide-section p, .home-page .visit-us-section p { font-size: 14px; line-height: 1.75; }
+.home-page .visit-us-section address { font-size: 14px; line-height: 1.65; }
+.home-page .patient-guide-section strong { font-size: 14px; line-height: 1.5; }
+.home-page .patient-guide-item-copy small { font-size: 13px; line-height: 1.6; }
+.home-page .patient-guide-panel-foot p, .home-page .patient-guide-panel-foot p span { font-size: 12.5px; }
+.home-page .hero-note strong { font-size: 13px; }
+.home-page .hero-note small { font-size: 12px; }
+
+/* ---------- actions and navigation ---------- */
+.site-header .site-nav a { font-size: 13px; }
+.site-header .header-cta, .home-page .button-primary, .home-page .text-link { font-size: 13px; }
+.home-page .dental-care-call-link, .home-page .dental-care-footer-link, .home-page .visit-message-button, .home-page .visit-card-directions, .home-page .patient-guide-panel-foot a, .site-footer .footer-nav a { font-size: 13px; }
+.home-page .visit-directions-button strong, .home-page .visit-call-button strong { font-size: 13.5px; }
+.home-page .visit-directions-button small, .home-page .visit-call-button small { font-size: 12px; }
+.home-page .button-primary, .home-page .text-link, .site-header .header-cta { min-height: var(--so-touch); display: inline-flex; align-items: center; gap: 10px; transition: transform var(--so-fast) var(--so-ease), background-color var(--so-standard) var(--so-ease), border-color var(--so-standard) var(--so-ease); }
+.home-page .button-primary span, .home-page .text-link span, .site-header .header-cta span { transition: transform var(--so-standard) var(--so-ease); }
+.home-page .button-primary:hover span, .site-header .header-cta:hover span { transform: translate(2px, -2px); }
+.home-page .text-link:hover span { transform: translateY(3px); }
+.home-page a:active { transform: scale(.98); }
+.site-header .site-nav a { min-height: 36px; display: inline-flex; align-items: center; }
+.site-header .site-nav a[aria-current="location"] { box-shadow: inset 0 -2px #5f8799; }
+
+/* ---------- small labels: 11px floor ---------- */
+.home-page .eyebrow, .home-page .dental-care-eyebrow, .home-page .approach-eyebrow, .home-page .patient-guide-eyebrow, .home-page .visit-us-eyebrow { font-size: 11.5px; letter-spacing: .14em; }
+.home-page .art-panel-top span:first-child, .home-page .art-caption span, .home-page .hero-bottom span, .home-page .hero-bottom a,
+.home-page .patient-guide-aside-kicker, .home-page .patient-guide-panel-kicker, .home-page .patient-guide-count, .home-page .patient-guide-count span, .home-page .patient-guide-item-number,
+.home-page .visit-card-kicker, .home-page .visit-detail-label, .home-page .visit-route-caption, .home-page .dental-care-category { font-size: 11px; letter-spacing: .08em; }
+.home-page .dental-care-detail, .home-page .dental-care-note, .home-page .dental-care-footer-copy p, .home-page .approach-principle-note, .home-page .visit-us-note, .home-page .visit-rating small, .home-page .visit-rating small span, .home-page .visit-card-location, .home-page .visit-hours small, .site-footer > p, .site-footer > span { font-size: 12px; }
+.home-page .art-caption-out, .home-page .floating-seal small { display: none; } /* decorative text too small to read */
+
+/* ---------- phone quick actions ---------- */
+.quick-actions { display: none; }
+@media (max-width: 680px) {
+  .quick-actions { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 25; display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; padding: 6px; border-radius: var(--so-radius-l); background: #0c232f; box-shadow: var(--so-shadow-l); visibility: hidden; opacity: 0; transform: translateY(12px); transition: opacity var(--so-standard) var(--so-ease), transform var(--so-standard) var(--so-ease), visibility 0s linear var(--so-standard); }
+  .quick-actions.is-visible { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .quick-actions a { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--so-radius-m); color: #f7f5ee; font-size: 14px; font-weight: 700; text-decoration: none; }
+  .quick-actions a:first-child { background: #e7ece5; color: #0c232f; }
+  .quick-actions a:focus-visible { outline: 3px solid #d9c18f; outline-offset: -3px; }
+  .site-footer { padding-bottom: 96px; }
+  .site-header .site-nav a { font-size: 12.5px; }
+  .hero-section .hero-inner { padding-top: 44px; }
+}
+@media (max-width: 760px) {
+  /* a 205px flex-basis became 205px of height once stacked */
+  .home-page .visit-us-actions .visit-directions-button, .home-page .visit-us-actions .visit-call-button { flex: 0 0 auto; }
+  .home-page .visit-us-actions { flex-direction: column; align-items: stretch; }
+  .home-page .visit-us-actions .visit-directions-button, .home-page .visit-us-actions .visit-call-button { width: 100%; }
+}
+
+.home-page .dental-care-intro-copy p, .home-page .dental-care-option-copy p { font-size: 14.5px; line-height: 1.75; }
+.home-page .visit-us-section .visit-us-copy h2 { font-size: clamp(40px, 4.4vw, 60px); }
+@media (max-width: 680px) { .site-shell .site-header .header-cta { display: none; } }

@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import Brand from "./components/Brand";
 import HomePage from "./pages/HomePage";
+import QuickActions from "./components/QuickActions";
 import "./styles/homepage-navigation.css";
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
       >
         <HomePage />
       </motion.main>
+      <QuickActions />
     </div>
   );
 }
