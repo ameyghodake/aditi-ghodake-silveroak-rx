@@ -194,6 +194,19 @@ test("equipment owner dashboard passes WCAG 2.2 AA axe checks", async ({ page })
   expect(results.violations, "Equipment owner dashboard must have no WCAG 2.2 AA axe violations").toEqual([]);
 });
 
+test("equipment maintenance, breakdown, assurance and reports sections pass WCAG 2.2 AA", async ({ page }) => {
+  await installMockClinicBackend(page);
+  await signInAsOwner(page);
+  const navigation = page.getByRole("navigation", { name: "Equipment operations sections" });
+  for (const section of ["Maintenance", "Breakdowns", "Warranty & calibration", "Costs & reports"]) {
+    await navigation.getByRole("button", { name: section, exact: true }).click();
+    await expect(page.locator(".equipment-ops-section")).toBeVisible();
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    console.warn("equipment " + section + " axe violations: " + JSON.stringify(results.violations));
+    expect(results.violations, "Equipment " + section + " must have no WCAG 2.2 AA axe violations").toEqual([]);
+  }
+});
+
 test("clinic owner can register an asset, assign a work order, complete its checklist and report a breakdown", async ({ page }) => {
   test.setTimeout(60_000);
   await installMockClinicBackend(page);
