@@ -54,38 +54,36 @@ test("mobile clinical navigation keeps concise labels visible and usable", async
   }
 });
 
-test("private clinic workspaces share the deep-ocean Silver Oak color tokens", async ({ page }) => {
+test("only employee attendance uses the new deep-ocean color palette", async ({ page }) => {
   await useLocalTestMode(page);
 
   await page.goto("/prescription-runtime.html");
   const prescriptionTheme = await page.evaluate(() => ({
     deep: getComputedStyle(document.documentElement).getPropertyValue("--so-deep").trim(),
     accent: getComputedStyle(document.documentElement).getPropertyValue("--so-accent").trim(),
-    canvas: getComputedStyle(document.body).backgroundColor,
-    sidebar: getComputedStyle(document.querySelector(".app-sidebar")!).backgroundColor,
   }));
-  expect(prescriptionTheme.deep).toBe("#142d3a");
-  expect(prescriptionTheme.accent).toBe("#286f72");
-  expect(prescriptionTheme.canvas).toBe("rgb(243, 245, 244)");
-  expect(prescriptionTheme.sidebar).toBe("rgb(20, 45, 58)");
+  expect(prescriptionTheme.deep).toBe("#102d27");
+  expect(prescriptionTheme.accent).toBe("#286b58");
 
   await page.goto("/attendance.html");
   await expect(page.locator(".att-login")).toBeVisible();
   const attendanceTheme = await page.evaluate(() => ({
     deep: getComputedStyle(document.documentElement).getPropertyValue("--att-forest-deep").trim(),
     accent: getComputedStyle(document.documentElement).getPropertyValue("--att-forest").trim(),
+    browserTheme: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
   }));
   expect(attendanceTheme.deep).toBe("#142d3a");
   expect(attendanceTheme.accent).toBe("#286f72");
+  expect(attendanceTheme.browserTheme).toBe("#142d3a");
 
   await page.goto("/equipment.html");
   await expect(page.locator(".equipment-auth")).toBeVisible();
   const equipmentTheme = await page.evaluate(() => ({
-    deep: getComputedStyle(document.documentElement).getPropertyValue("--so-eq-deep").trim(),
-    accent: getComputedStyle(document.documentElement).getPropertyValue("--so-eq-primary").trim(),
+    canvas: getComputedStyle(document.querySelector(".equipment-auth")!).backgroundColor,
+    brand: getComputedStyle(document.querySelector(".equipment-brand-mark")!).backgroundColor,
   }));
-  expect(equipmentTheme.deep).toBe("#142d3a");
-  expect(equipmentTheme.accent).toBe("#286f72");
+  expect(equipmentTheme.canvas).toBe("rgb(244, 243, 237)");
+  expect(equipmentTheme.brand).toBe("rgb(23, 61, 53)");
 });
 
 test("clinical workspace uses calm solid surfaces and restrained entrance motion", async ({ page }) => {
