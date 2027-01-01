@@ -62,7 +62,7 @@ export default function ClinicServicesSection() {
                 <span className="dental-care-category">{option.category}</span>
               </div>
               <div className="dental-care-artwork" aria-hidden="true">
-                <img src={option.image} alt={option.imageAlt} loading="lazy" />
+                <img src={option.image} alt={option.imageAlt} loading="eager" />
               </div>
               <div className="dental-care-option-copy">
                 <h3>{option.title}</h3>
